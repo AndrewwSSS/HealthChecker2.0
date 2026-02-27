@@ -33,7 +33,7 @@ INSTALLED_APPS = [
     'account'
 ]
 
-AUTH_USER_MODEL = 'account.User'
+AUTH_USER_MODEL = 'account.Account'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
