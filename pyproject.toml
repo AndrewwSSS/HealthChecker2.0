@@ -1,0 +1,23 @@
+[project]
+name = "healthchecker2-0"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "\"AndrewwSSS\"",email = "\"clash2clans1one@gmail.com\""}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django (>=6.0.2,<7.0.0)",
+    "djangorestframework (>=3.16.1,<4.0.0)",
+    "markdown (>=3.10.2,<4.0.0)",
+    "django-filter (>=25.2,<26.0)"
+]
+
+[tool.poetry]
+packages = [{include = "healthchecker2"}]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
