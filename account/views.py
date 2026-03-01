@@ -11,8 +11,9 @@ from account.selectors import user_get, user_list
 from account.services import user_create, user_update
 from account.services import user_create
 from app.pagination import get_paginated_response
+from app.mixins import ApiAuthMixin
 
-class UserDetailApi(APIView):
+class UserDetailApi(ApiAuthMixin, APIView):
     class OutputSerializer(serializers.Serializer):
         id = serializers.IntegerField()
         email = serializers.CharField()
@@ -29,7 +30,7 @@ class UserDetailApi(APIView):
         return Response(data)
     
 
-class UserListApi(APIView):
+class UserListApi(ApiAuthMixin, APIView):
     class Pagination(LimitOffsetPagination):
         default_limit = 1
 
@@ -79,11 +80,9 @@ class UserCreateApi(APIView):
         return Response(data)
     
 
-class UserUpdateApi(APIView):
+class UserUpdateApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        # Note: Currently, those are not actual user fields, but rather an example
         username = serializers.CharField(required=True)
-        # last_name = serializers.CharField(required=True)
 
     def post(self, request, user_id):
         serializer = self.InputSerializer(data=request.data)
