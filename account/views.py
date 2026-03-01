@@ -10,8 +10,8 @@ from account.models import Account
 from account.selectors import user_get, user_list
 from account.services import user_create, user_update
 from account.services import user_create
-from app.pagination import get_paginated_response
-from app.mixins import ApiAuthMixin
+from common.pagination import get_paginated_response
+from common.mixins import ApiAuthMixin
 
 class UserDetailApi(ApiAuthMixin, APIView):
     class OutputSerializer(serializers.Serializer):
