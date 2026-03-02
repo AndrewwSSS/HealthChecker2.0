@@ -70,7 +70,7 @@ class UserCreateApi(APIView):
     def post(self, request):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        print(serializer.validated_data)
+        
         user = user_create(
             **serializer.validated_data
         )
