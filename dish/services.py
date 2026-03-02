@@ -7,7 +7,7 @@ from dish.models import Dish
 
 @transaction.atomic
 def dish_update(*, dish: Dish, data) -> Dish:
-    fields = ['name', 'description', 'calories', 'carbohydrates', 'proteins', 'fats']
+    fields = ["name", "description", "calories", "carbohydrates", "proteins", "fats"]
     dish, has_updated = model_update(instance=dish, fields=fields, data=data)
 
     return dish
