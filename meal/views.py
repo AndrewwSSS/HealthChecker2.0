@@ -8,10 +8,15 @@ from rest_framework.pagination import LimitOffsetPagination
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
-from dish.models import Dish
 from meal.models import Meal
 from meal.serializers import MealListOutputSerializer
-from meal.services import meal_totals_queryset
+from meal.services import (
+    meal_add_dish,
+    meal_remove_dish,
+    meal_totals_queryset,
+    meal_delete,
+    meal_update_dish
+)
 
 
 class MealCreateApi(ApiAuthMixin, APIView):
@@ -48,12 +53,10 @@ class MealAddDishApi(ApiAuthMixin, APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        meal = get_object_or_404(Meal, id=meal_id, user=request.user)
-        dish = get_object_or_404(Dish, id=serializer.validated_data["dish_id"])
-
-        meal.dishes.add(
-            dish,
-            through_defaults={"grams": serializer.validated_data["grams"]},
+        meal_add_dish(
+            meal_id=meal_id,
+            dish_id=serializer.validated_data["dish_id"],
+            grams=serializer.validated_data["grams"],
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -83,7 +86,28 @@ class MealsListApi(ApiAuthMixin, APIView):
 
 class MealDeleteApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int) -> Response:
-        meal = get_object_or_404(Meal, id=meal_id, user=request.user)
-        meal.delete()
+        meal_delete(meal_id)
+        
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+class MealRemoveDishApi(ApiAuthMixin, APIView):
+    def delete(self, request, meal_id: int, dish_id: int) -> Response:
+        meal_remove_dish(meal_id, dish_id)
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+class MealUpdateDishApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        grams = serializers.IntegerField(min_value=1)
+
+    def put(self, request, meal_id: int, dish_id: int) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal_update_dish(
+            meal_id=meal_id,
+            dish_id=dish_id,
+            grams=serializer.validated_data["grams"],
+        )
+
+        return Response(status=status.HTTP_200_OK)
