@@ -35,7 +35,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "account",
     "dish",
-    "meal", 
+    "meal",
 ]
 
 AUTH_USER_MODEL = "account.Account"

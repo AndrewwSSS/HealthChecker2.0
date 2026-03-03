@@ -1,7 +1,6 @@
 from django.urls import path
 from dish.views import CreateDishApi, DishDeleteApi, DishListApi, DishUpdateApi
 
-
 urlpatterns = [
     path("dishes/", DishListApi.as_view(), name="dish-list"),
     path("dishes/create/", CreateDishApi.as_view(), name="dish-create"),

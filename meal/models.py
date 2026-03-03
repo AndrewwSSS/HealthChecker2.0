@@ -2,9 +2,10 @@ from django.db import models
 from django.db.models import F, ExpressionWrapper, Sum
 from django.forms import FloatField
 
+
 class MealQuerySet(models.QuerySet):
     def with_totals(self):
-      return self.annotate(
+        return self.annotate(
             total_calories=Sum(
                 ExpressionWrapper(
                     F("mealdish__dish__calories") * F("mealdish__grams") / 100,
@@ -35,9 +36,7 @@ class MealQuerySet(models.QuerySet):
 class Meal(models.Model):
     date = models.DateTimeField()
     user = models.ForeignKey(
-        "account.Account",
-        on_delete=models.CASCADE,
-        related_name="meals"
+        "account.Account", on_delete=models.CASCADE, related_name="meals"
     )
     objects = MealQuerySet.as_manager()
 

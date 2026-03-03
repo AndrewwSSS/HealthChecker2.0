@@ -30,7 +30,7 @@ class MealCreateApi(ApiAuthMixin, APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        meal =Meal.objects.create(
+        meal = Meal.objects.create(
             date=serializer.validated_data["date"],
             user=request.user,
         )
@@ -47,7 +47,7 @@ class MealAddDishApi(ApiAuthMixin, APIView):
     def post(self, request, meal_id: int) -> Response:
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        
+
         meal = get_object_or_404(Meal, id=meal_id, user=request.user)
         dish = get_object_or_404(Dish, id=serializer.validated_data["dish_id"])
 
@@ -62,7 +62,6 @@ class MealAddDishApi(ApiAuthMixin, APIView):
 class MealsListApi(ApiAuthMixin, APIView):
     class Pagination(LimitOffsetPagination):
         default_limit = 50
-
 
     def get(self, request) -> Response:
         meals = Meal.objects.filter(
@@ -80,7 +79,7 @@ class MealsListApi(ApiAuthMixin, APIView):
             request=request,
             view=self,
         )
-    
+
 
 class MealDeleteApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int) -> Response:
@@ -88,4 +87,3 @@ class MealDeleteApi(ApiAuthMixin, APIView):
         meal.delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
-

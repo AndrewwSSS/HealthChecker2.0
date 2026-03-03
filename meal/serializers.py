@@ -1,5 +1,4 @@
 from rest_framework import serializers
-
 from meal.models import MealDish
 
 
@@ -14,13 +13,14 @@ class MealListOutputSerializer(serializers.Serializer):
         class Meta:
             model = MealDish
             fields = ("id", "name", "description", "grams")
-            
+
     id = serializers.IntegerField()
     date = serializers.DateTimeField()
     user_id = serializers.IntegerField()
 
     dishes = MealDishOutputSerializer(many=True, source="mealdish_set")
+
     total_calories = serializers.FloatField()
     total_protein = serializers.FloatField()
     total_carbs = serializers.FloatField()
-    total_fat = serializers.FloatField() 
+    total_fat = serializers.FloatField()

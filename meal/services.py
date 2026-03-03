@@ -2,6 +2,7 @@ from django.db.models import QuerySet, Sum, F
 
 from meal.models import Meal
 
+
 def meal_totals_queryset(meal_qs: QuerySet[Meal]) -> QuerySet[Meal]:
     return meal_qs.annotate(
         total_calories=Sum(F("dishes__calories") * F("mealdish__grams") / 100),

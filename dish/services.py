@@ -12,5 +12,6 @@ def dish_update(*, dish: Dish, data) -> Dish:
 
     return dish
 
+
 def dish_get_or_404(dish_id: int) -> Dish | None:
     return get_object_or_404(Dish, id=dish_id)
