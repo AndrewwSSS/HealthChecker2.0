@@ -1,6 +1,5 @@
 from datetime import datetime
 
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -90,12 +89,14 @@ class MealDeleteApi(ApiAuthMixin, APIView):
         
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+
 class MealRemoveDishApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, dish_id: int) -> Response:
         meal_remove_dish(meal_id, dish_id)
 
         return Response(status=status.HTTP_204_NO_CONTENT)
-    
+
+
 class MealUpdateDishApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
         grams = serializers.IntegerField(min_value=1)
