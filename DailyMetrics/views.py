@@ -6,58 +6,33 @@ from rest_framework.response import Response
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.views import APIView
 
+from django.shortcuts import get_object_or_404
+
 from DailyMetrics.models import DailyMetricsRecord
-from DailyMetrics.services import daily_metrics_update
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
+from DailyMetrics.serializers import (
+    DailyMetricsRecordReadSerializer,
+    DailyMetricsSerializer,
+)
+
 
 
 class DailyMetricsGetApi(ApiAuthMixin, APIView):
-    class InputSerializer(serializers.Serializer):
-        date = serializers.DateField(
-            required=False,
-            default=lambda: timezone.now().date(),
-            # input_formats=["%Y-%m-%d"],
-        )
-
-    class OutputSerializer(serializers.Serializer):
-        date = serializers.DateField()
-        watter = serializers.IntegerField()
-        steps = serializers.IntegerField()
-
     def get(self, request):
-        input_serializer = self.InputSerializer(data=request.query_params)
-        input_serializer.is_valid(raise_exception=True)
-
-        record, created = DailyMetricsRecord.objects.get_or_create(
-            user=request.user, date=input_serializer.validated_data.get("date")
+        data = {**request.query_params.dict(), **request.data}
+        create_serializer = DailyMetricsSerializer(
+            data=data,
+            context={"request": request}
         )
 
-        serializer = self.OutputSerializer(record)
+        if not create_serializer.is_valid():
+            return Response(create_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        record = create_serializer.save()        
+
+        serializer = DailyMetricsRecordReadSerializer(record)
         return Response(serializer.data)
-
-
-class DailyMetricsUpdateApi(ApiAuthMixin, APIView):
-    class InputSerializer(serializers.Serializer):
-        watter = serializers.IntegerField(required=False)
-        steps = serializers.IntegerField(required=False)
-        weight = serializers.FloatField(required=False, min_value=10)
-
-    def put(self, request):
-        date_serializer = DailyMetricsGetApi.InputSerializer(data=request.data)
-        input_serializer = self.InputSerializer(data=request.data)
-
-        date_serializer.is_valid(raise_exception=True)
-        input_serializer.is_valid(raise_exception=True)
-
-        record = daily_metrics_update(
-            date=date_serializer.validated_data.get("date"),
-            user=request.user,
-            data=input_serializer.validated_data
-        )
-
-        output_serializer = DailyMetricsGetApi.OutputSerializer(record)
-        return Response(output_serializer.data, status=status.HTTP_200_OK)
 
 
 class DailyMetricsListApi(ApiAuthMixin, APIView):
@@ -75,8 +50,30 @@ class DailyMetricsListApi(ApiAuthMixin, APIView):
 
         return get_paginated_response(
             pagination_class=self.Pagination,
-            serializer_class=DailyMetricsGetApi.OutputSerializer,
+            serializer_class=DailyMetricsRecordReadSerializer,
             queryset=records,
             request=request,
             view=self,
         )
+
+
+class DailyMetricsUpdateApi(ApiAuthMixin, APIView):
+    def post(self, request):
+        record = get_object_or_404(
+            DailyMetricsRecord,
+            date=request.data.get("date", timezone.now().date()),
+            user=request.user
+        )
+
+        serializer = DailyMetricsSerializer(
+            instance=record,
+            data=request.data,
+            context={"request": request}
+        )
+        
+        serializer.is_valid(raise_exception=True)
+        record = serializer.save()
+
+        read_serializer = DailyMetricsRecordReadSerializer(record)
+        return Response(read_serializer.data)
+
