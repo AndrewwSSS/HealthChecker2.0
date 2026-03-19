@@ -16,15 +16,15 @@ class DailyMetricsViewTests(APITestCase):
         self.client.force_authenticate(user=self.user)
 
     def test_get_daily_metrics(self):
-        url = reverse("daily-metrics-get")
-        response = self.client.get(url)
+        url = reverse("daily-metrics-get-or-create")
+        response = self.client.post(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(DailyMetricsRecord.objects.count(), 1)
 
     def test_update_daily_metrics(self):
         url = reverse("daily-metrics-update")
         data = {"watter": 2000, "steps": 10000}
-        response = self.client.put(url, data)
+        response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         record = DailyMetricsRecord.objects.get(user=self.user)
         self.assertEqual(record.watter, 2000)

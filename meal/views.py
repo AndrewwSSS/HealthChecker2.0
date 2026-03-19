@@ -7,10 +7,11 @@ from rest_framework.pagination import LimitOffsetPagination
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
-from meal.models import Meal
 from meal.serializers import MealListOutputSerializer
+from meal.selectors import meal_list
 from meal.services import (
     meal_add_dish,
+    meal_create,
     meal_remove_dish,
     meal_totals_queryset,
     meal_delete,
@@ -34,7 +35,7 @@ class MealCreateApi(ApiAuthMixin, APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        meal = Meal.objects.create(
+        meal = meal_create(
             date=serializer.validated_data["date"],
             user=request.user,
         )
@@ -66,12 +67,7 @@ class MealsListApi(ApiAuthMixin, APIView):
         default_limit = 50
 
     def get(self, request) -> Response:
-        meals = Meal.objects.filter(
-            user=request.user,
-            date__date__month=datetime.now().month,
-            date__date__year=datetime.now().year,
-        )
-
+        meals = meal_list(user=request.user)
         meals = meal_totals_queryset(meals)
 
         return get_paginated_response(

@@ -17,19 +17,17 @@ from DailyMetrics.serializers import (
 )
 
 
-
-class DailyMetricsGetApi(ApiAuthMixin, APIView):
-    def get(self, request):
-        data = {**request.query_params.dict(), **request.data}
+class DailyMetricsGetOrCreateApi(ApiAuthMixin, APIView):
+    def post(self, request):
         create_serializer = DailyMetricsSerializer(
-            data=data,
+            data=request.data,
             context={"request": request}
         )
 
         if not create_serializer.is_valid():
             return Response(create_serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        
-        record = create_serializer.save()        
+
+        record = create_serializer.save()
 
         serializer = DailyMetricsRecordReadSerializer(record)
         return Response(serializer.data)
@@ -76,4 +74,3 @@ class DailyMetricsUpdateApi(ApiAuthMixin, APIView):
 
         read_serializer = DailyMetricsRecordReadSerializer(record)
         return Response(read_serializer.data)
-

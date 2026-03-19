@@ -11,7 +11,7 @@ from DailyMetrics.models import (
 
 class DailyMetricsSerializer(serializers.ModelSerializer):
     date = serializers.DateField(required=False, default=lambda: timezone.now().date())
-    measurements = serializers.DictField(write_only=True)
+    measurements = serializers.DictField(write_only=True, required=False, default=dict)
 
     class Meta:
         model = DailyMetricsRecord
