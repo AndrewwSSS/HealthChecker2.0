@@ -23,7 +23,7 @@ class DishViewTests(APITestCase):
         )
 
     def test_create_dish(self):
-        url = reverse("dish-create")
+        url = reverse("dish-list")
         data = {
             "name": "Steak",
             "calories": 250,
@@ -44,7 +44,7 @@ class DishViewTests(APITestCase):
         self.assertEqual(response.data["results"][0]["name"], self.dish.name)
 
     def test_update_dish(self):
-        url = reverse("dish-update", kwargs={"dish_id": self.dish.id})
+        url = reverse("dish-detail", kwargs={"pk": self.dish.id})
         data = {"name": "Updated Chicken"}
         response = self.client.put(url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -52,7 +52,7 @@ class DishViewTests(APITestCase):
         self.assertEqual(self.dish.name, "Updated Chicken")
 
     def test_delete_dish(self):
-        url = reverse("dish-delete", kwargs={"dish_id": self.dish.id})
+        url = reverse("dish-detail", kwargs={"pk": self.dish.id})
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(Dish.objects.count(), 0)

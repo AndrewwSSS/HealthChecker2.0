@@ -1,10 +1,12 @@
-from urllib import request
-
 from django.db.models import QuerySet, Sum, F
 from django.shortcuts import get_object_or_404
 
 from dish.models import Dish
 from meal.models import Meal, MealDish
+
+
+def meal_create(*, user, date) -> Meal:
+    return Meal.objects.create(user=user, date=date)
 
 
 def meal_totals_queryset(meal_qs: QuerySet[Meal]) -> QuerySet[Meal]:

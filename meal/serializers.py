@@ -5,7 +5,7 @@ from meal.models import MealDish
 class MealListOutputSerializer(serializers.Serializer):
     class MealDishOutputSerializer(serializers.ModelSerializer):
         id = serializers.IntegerField(source="dish.id")
-        name = serializers.CharField(source="dish.__str__")
+        name = serializers.CharField(source="dish.name")
         description = serializers.CharField(source="dish.description")
 
         grams = serializers.IntegerField()
