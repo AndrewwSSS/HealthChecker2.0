@@ -1,170 +1,99 @@
-from rest_framework import serializers, status
-from rest_framework.exceptions import PermissionDenied
-from rest_framework.pagination import LimitOffsetPagination
-from rest_framework.response import Response
+from django.shortcuts import render
+
 from rest_framework.views import APIView
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.response import Response
+from rest_framework import request, serializers
+from rest_framework import status
+from rest_framework.pagination import LimitOffsetPagination
 
-from ai.registry import get_ai_provider
+from dish.models import Dish
 from common.mixins import ApiAuthMixin
-from dish.models import Dish, Product
-from dish.selectors import dish_list, product_list
-from dish.services import dish_create, dish_update, product_create, product_update
+from common.pagination import get_paginated_response
+from dish.services import dish_get_or_404, dish_update
 
 
-class ProductViewSet(ApiAuthMixin, ModelViewSet):
-    class InputSerializer(serializers.ModelSerializer):
-        class Meta:
-            model = Product
-            fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo")
+class CreateDishApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        name = serializers.CharField(required=True, max_length=100, min_length=5)
+        description = serializers.CharField(
+            required=False, max_length=500, allow_blank=True
+        )
 
-    class OutputSerializer(serializers.ModelSerializer):
-        class Meta:
-            model = Product
-            fields = ("id", "name", "description", "is_public", "owner_id", "calories", "carbohydrates", "proteins", "fats", "photo")
+        calories = serializers.IntegerField(required=True, min_value=1)
+        carbohydrates = serializers.IntegerField(required=True, min_value=1)
+        proteins = serializers.IntegerField(required=True, min_value=1)
+        fats = serializers.IntegerField(required=True, min_value=1)
 
+    def post(self, request):
+        data = self.InputSerializer(data=request.data)
+
+        if not data.is_valid():
+            return Response(data.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        Dish.objects.create(**data.validated_data, created_by=request.user)
+
+        return Response(status=status.HTTP_201_CREATED)
+
+
+class DishListApi(ApiAuthMixin, APIView):
     class Pagination(LimitOffsetPagination):
         default_limit = 50
 
-    http_method_names = ["get", "post", "put", "delete"]
-    pagination_class = Pagination
-
-    def get_queryset(self):
-        filters = {}
-        params = self.request.query_params
-        if params.get("search"):
-            filters["search"] = params["search"]
-        if params.get("calories_min") is not None:
-            filters["calories_min"] = int(params["calories_min"])
-        if params.get("calories_max") is not None:
-            filters["calories_max"] = int(params["calories_max"])
-        if params.get("is_system") is not None:
-            filters["is_system"] = params["is_system"].lower() == "true"
-        return product_list(user=self.request.user, filters=filters or None)
-
-    def get_serializer_class(self):
-        if self.action in ("list", "retrieve"):
-            return self.OutputSerializer
-        return self.InputSerializer
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        product = product_create(data=dict(serializer.validated_data), user=request.user)
-        return Response(self.OutputSerializer(product).data, status=status.HTTP_201_CREATED)
-
-    def update(self, request, *args, **kwargs):
-        serializer = self.InputSerializer(data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        product = self.get_object()
-        if product.owner != request.user:
-            raise PermissionDenied("You can only update your own products.")
-        product = product_update(product=product, data=dict(serializer.validated_data))
-        return Response(self.OutputSerializer(product).data)
-
-    def destroy(self, request, *args, **kwargs):
-        product = self.get_object()
-        if product.owner != request.user:
-            raise PermissionDenied("You can only delete your own products.")
-        return super().destroy(request, *args, **kwargs)
-
-
-class DishViewSet(ApiAuthMixin, ModelViewSet):
-    class InputSerializer(serializers.Serializer):
-        name = serializers.CharField(max_length=255)
-        description = serializers.CharField(allow_blank=True, required=False, default="")
-        receipt = serializers.CharField(allow_blank=True, required=False, default="")
-        is_public = serializers.BooleanField(required=False, default=False)
-        calories = serializers.IntegerField()
-        carbohydrates = serializers.IntegerField()
-        proteins = serializers.IntegerField()
-        fats = serializers.IntegerField()
-        photo = serializers.ImageField(required=False, allow_null=True)
-        product_ids = serializers.ListField(
-            child=serializers.IntegerField(), required=False, default=list
-        )
-
     class OutputSerializer(serializers.ModelSerializer):
-        products = serializers.SerializerMethodField()
-
-        def get_products(self, obj):
-            return list(obj.products.values("id", "name"))
-
         class Meta:
             model = Dish
             fields = (
-                "id", "name", "description", "receipt", "is_public",
-                "owner_id", "calories", "carbohydrates", "proteins", "fats", "photo", "products",
+                "id",
+                "name",
+                "description",
+                "calories",
+                "carbohydrates",
+                "proteins",
+                "fats",
             )
 
-    class Pagination(LimitOffsetPagination):
-        default_limit = 50
+    def get(self, request):
 
-    http_method_names = ["get", "post", "put", "delete"]
-    pagination_class = Pagination
+        dishes = Dish.objects.all().filter(created_by=request.user)
 
-    def get_queryset(self):
-        filters = {}
-        params = self.request.query_params
-        if params.get("search"):
-            filters["search"] = params["search"]
-        if params.get("calories_min") is not None:
-            filters["calories_min"] = int(params["calories_min"])
-        if params.get("calories_max") is not None:
-            filters["calories_max"] = int(params["calories_max"])
-        if params.get("is_system") is not None:
-            filters["is_system"] = params["is_system"].lower() == "true"
-        return dish_list(user=self.request.user, filters=filters or None)
-
-    def get_serializer_class(self):
-        if self.action in ("list", "retrieve"):
-            return self.OutputSerializer
-        return self.InputSerializer
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        dish = dish_create(data=dict(serializer.validated_data), user=request.user)
-        return Response(self.OutputSerializer(dish).data, status=status.HTTP_201_CREATED)
-
-    def update(self, request, *args, **kwargs):
-        serializer = self.InputSerializer(data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        dish = self.get_object()
-        if dish.owner != request.user:
-            raise PermissionDenied("You can only update your own dishes.")
-        dish = dish_update(dish=dish, data=dict(serializer.validated_data))
-        return Response(self.OutputSerializer(dish).data)
-
-    def destroy(self, request, *args, **kwargs):
-        dish = self.get_object()
-        if dish.owner != request.user:
-            raise PermissionDenied("You can only delete your own dishes.")
-        return super().destroy(request, *args, **kwargs)
-
-
-class DishSuggestNutritionApi(ApiAuthMixin, APIView):
-    class OutputSerializer(serializers.Serializer):
-        calories = serializers.IntegerField()
-        proteins = serializers.IntegerField()
-        fats = serializers.IntegerField()
-        carbohydrates = serializers.IntegerField()
-        explanation = serializers.CharField()
-
-    def post(self, request, dish_id: int) -> Response:
-        from django.db.models import Q
-        from django.shortcuts import get_object_or_404
-        dish = get_object_or_404(
-            Dish,
-            Q(owner=request.user) | Q(owner__isnull=True) | Q(is_public=True),
-            id=dish_id,
+        return get_paginated_response(
+            serializer_class=self.OutputSerializer,
+            queryset=dishes,
+            request=request,
+            pagination_class=self.Pagination,
+            view=self,
         )
-        product_names = list(dish.products.values_list("name", flat=True))
-        provider = get_ai_provider()
-        suggestion = provider.suggest_dish_nutrition(
-            name=dish.name,
-            description=dish.description,
-            receipt=dish.receipt,
-            products=product_names,
+
+
+class DishUpdateApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        name = serializers.CharField(required=False, max_length=100, min_length=5)
+        description = serializers.CharField(
+            required=False, max_length=500, allow_blank=True
         )
-        return Response(self.OutputSerializer(suggestion).data)
+
+        calories = serializers.IntegerField(min_value=1, required=False)
+        carbohydrates = serializers.IntegerField(required=False, min_value=1)
+        proteins = serializers.IntegerField(required=False, min_value=1)
+        fats = serializers.IntegerField(required=False, min_value=1)
+
+    def put(self, request, dish_id: int):
+        data = self.InputSerializer(data=request.data)
+
+        if not data.is_valid():
+            return Response(data.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        dish = dish_get_or_404(dish_id)
+
+        dish = dish_update(dish=dish, data=data.validated_data)
+
+        data = DishListApi.OutputSerializer(dish).data
+        return Response(data=data, status=status.HTTP_200_OK)
+
+
+class DishDeleteApi(ApiAuthMixin, APIView):
+    def delete(self, request, dish_id: int):
+        dish = dish_get_or_404(dish_id)
+        dish.delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
