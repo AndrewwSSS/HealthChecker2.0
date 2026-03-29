@@ -4,6 +4,7 @@
     "pk": 1,
     "fields": {
       "name": "weight",
+      "owner": null,
       "unit": "kg",
       "category": "body",
       "description": "Body weight",
@@ -16,6 +17,7 @@
     "pk": 2,
     "fields": {
       "name": "body_fat",
+      "owner": null,
       "unit": "%",
       "category": "body",
       "description": "Body fat percentage",
@@ -28,6 +30,7 @@
     "pk": 3,
     "fields": {
       "name": "waist",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Waist circumference",
@@ -40,6 +43,7 @@
     "pk": 4,
     "fields": {
       "name": "hips",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Hip circumference",
@@ -52,6 +56,7 @@
     "pk": 5,
     "fields": {
       "name": "chest",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Chest circumference",
@@ -64,6 +69,7 @@
     "pk": 6,
     "fields": {
       "name": "biceps",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Biceps circumference",
@@ -76,6 +82,7 @@
     "pk": 7,
     "fields": {
       "name": "thigh",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Thigh circumference",
@@ -88,6 +95,7 @@
     "pk": 8,
     "fields": {
       "name": "calf",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Calf circumference",
@@ -100,6 +108,7 @@
     "pk": 9,
     "fields": {
       "name": "neck",
+      "owner": null,
       "unit": "cm",
       "category": "body",
       "description": "Neck circumference",
@@ -112,6 +121,7 @@
     "pk": 10,
     "fields": {
       "name": "water",
+      "owner": null,
       "unit": "ml",
       "category": "nutrition",
       "description": "Water consumed during the day",
@@ -124,6 +134,7 @@
     "pk": 11,
     "fields": {
       "name": "steps",
+      "owner": null,
       "unit": "steps",
       "category": "activity",
       "description": "Number of steps walked",
