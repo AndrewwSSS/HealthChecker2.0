@@ -38,7 +38,8 @@ INSTALLED_APPS = [
     "dish",
     "meal",
     "DailyMetrics",
-    "GoalRecords"
+    "GoalRecords",
+    "training",
 ]
 
 AUTH_USER_MODEL = "account.Account"
