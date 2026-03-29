@@ -28,7 +28,17 @@ class ProductViewSet(ApiAuthMixin, ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        return product_list(user=self.request.user)
+        filters = {}
+        params = self.request.query_params
+        if params.get("search"):
+            filters["search"] = params["search"]
+        if params.get("calories_min") is not None:
+            filters["calories_min"] = int(params["calories_min"])
+        if params.get("calories_max") is not None:
+            filters["calories_max"] = int(params["calories_max"])
+        if params.get("is_system") is not None:
+            filters["is_system"] = params["is_system"].lower() == "true"
+        return product_list(user=self.request.user, filters=filters or None)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):
@@ -91,7 +101,17 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        return dish_list(user=self.request.user)
+        filters = {}
+        params = self.request.query_params
+        if params.get("search"):
+            filters["search"] = params["search"]
+        if params.get("calories_min") is not None:
+            filters["calories_min"] = int(params["calories_min"])
+        if params.get("calories_max") is not None:
+            filters["calories_max"] = int(params["calories_max"])
+        if params.get("is_system") is not None:
+            filters["is_system"] = params["is_system"].lower() == "true"
+        return dish_list(user=self.request.user, filters=filters or None)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):

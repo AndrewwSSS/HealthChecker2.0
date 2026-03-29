@@ -60,7 +60,15 @@ class MealsListApi(ApiAuthMixin, APIView):
         default_limit = 50
 
     def get(self, request) -> Response:
-        meals = meal_list(user=request.user)
+        filters = {}
+        params = request.query_params
+        if params.get("date_from"):
+            filters["date_from"] = params["date_from"]
+        if params.get("date_to"):
+            filters["date_to"] = params["date_to"]
+        if params.get("meal_type"):
+            filters["meal_type"] = params["meal_type"]
+        meals = meal_list(user=request.user, filters=filters or None)
         meals = meal_totals_queryset(meals)
 
         return get_paginated_response(

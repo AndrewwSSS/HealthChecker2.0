@@ -1,4 +1,4 @@
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
 from GoalRecords.models import DailyGoalRecord
-from GoalRecords.selectors import goal_list
+from GoalRecords.selectors import goal_list, goal_statistics
 from GoalRecords.serializers import GoalInputSerializer, GoalOutputSerializer
 from GoalRecords.services import goal_create, goal_delete, goal_get_or_404, goal_update
 
@@ -64,3 +64,15 @@ class GoalDetailApi(ApiAuthMixin, APIView):
     def delete(self, request, goal_id: int) -> Response:
         goal_delete(goal_id=goal_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class GoalStatisticsApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        date = serializers.DateField(required=False)
+
+    def get(self, request) -> Response:
+        serializer = self.InputSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        for_date = serializer.validated_data.get("date")
+        data = goal_statistics(user=request.user, for_date=for_date)
+        return Response(data)

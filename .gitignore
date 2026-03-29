@@ -5,6 +5,7 @@ __pycache__/
 
 .*/
 CLAUDE.md
+requirements
 
 # C extensions
 *.so
