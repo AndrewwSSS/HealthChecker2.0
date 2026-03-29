@@ -3,11 +3,13 @@ from django.urls import path
 from meal.views import (
     MealAddDishApi,
     MealAddProductApi,
+    MealAnalyzePhotoApi,
     MealCreateApi,
     MealDeleteApi,
     MealRemoveDishApi,
     MealRemoveProductApi,
     MealsListApi,
+    MealUpdateAiNutritionApi,
     MealUpdateDishApi,
     MealUpdateProductApi,
     SavedMealDetailApi,
@@ -28,4 +30,6 @@ urlpatterns = [
     path("saved-meals/", SavedMealListCreateApi.as_view(), name="saved-meals-list-create"),
     path("saved-meals/<int:saved_meal_id>/", SavedMealDetailApi.as_view(), name="saved-meal-detail"),
     path("saved-meals/<int:saved_meal_id>/load/", SavedMealLoadApi.as_view(), name="saved-meal-load"),
+    path("meals/<int:meal_id>/analyze-photo/", MealAnalyzePhotoApi.as_view(), name="meal-analyze-photo"),
+    path("meals/<int:meal_id>/ai-nutrition/", MealUpdateAiNutritionApi.as_view(), name="meal-ai-nutrition"),
 ]

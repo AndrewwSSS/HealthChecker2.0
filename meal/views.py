@@ -12,12 +12,14 @@ from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
 from meal.services import (
     meal_add_dish,
     meal_add_product,
+    meal_analyze_photo,
     meal_create,
     meal_create_from_saved,
     meal_delete,
     meal_remove_dish,
     meal_remove_product,
     meal_totals_queryset,
+    meal_update_ai_nutrition,
     meal_update_dish,
     meal_update_product,
     saved_meal_create_from_meal,
@@ -232,3 +234,42 @@ class SavedMealLoadApi(ApiAuthMixin, APIView):
             Meal.objects.filter(id=meal.id)
         ).first()
         return Response(MealListOutputSerializer(meal_with_totals).data, status=status.HTTP_201_CREATED)
+
+
+class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        photo = serializers.ImageField()
+
+    def post(self, request, meal_id: int) -> Response:
+        from django.shortcuts import get_object_or_404
+        meal = get_object_or_404(Meal, id=meal_id, user=request.user)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        photo = serializer.validated_data["photo"]
+        photo_bytes = photo.read()
+
+        meal = meal_analyze_photo(meal=meal, photo_bytes=photo_bytes)
+
+        meal_with_totals = meal_totals_queryset(Meal.objects.filter(id=meal.id)).first()
+        return Response(MealListOutputSerializer(meal_with_totals).data)
+
+
+class MealUpdateAiNutritionApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        calories = serializers.FloatField(required=False, min_value=0)
+        proteins = serializers.FloatField(required=False, min_value=0)
+        fats = serializers.FloatField(required=False, min_value=0)
+        carbohydrates = serializers.FloatField(required=False, min_value=0)
+        explanation = serializers.CharField(required=False, allow_blank=True)
+
+    def put(self, request, meal_id: int) -> Response:
+        from django.shortcuts import get_object_or_404
+        meal = get_object_or_404(Meal, id=meal_id, user=request.user)
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal = meal_update_ai_nutrition(meal=meal, **serializer.validated_data)
+
+        meal_with_totals = meal_totals_queryset(Meal.objects.filter(id=meal.id)).first()
+        return Response(MealListOutputSerializer(meal_with_totals).data)

@@ -2,8 +2,10 @@ from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
+from ai.registry import get_ai_provider
 from common.mixins import ApiAuthMixin
 from dish.models import Dish, Product
 from dish.selectors import dish_list, product_list
@@ -139,3 +141,30 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         if dish.owner != request.user:
             raise PermissionDenied("You can only delete your own dishes.")
         return super().destroy(request, *args, **kwargs)
+
+
+class DishSuggestNutritionApi(ApiAuthMixin, APIView):
+    class OutputSerializer(serializers.Serializer):
+        calories = serializers.IntegerField()
+        proteins = serializers.IntegerField()
+        fats = serializers.IntegerField()
+        carbohydrates = serializers.IntegerField()
+        explanation = serializers.CharField()
+
+    def post(self, request, dish_id: int) -> Response:
+        from django.db.models import Q
+        from django.shortcuts import get_object_or_404
+        dish = get_object_or_404(
+            Dish,
+            Q(owner=request.user) | Q(owner__isnull=True) | Q(is_public=True),
+            id=dish_id,
+        )
+        product_names = list(dish.products.values_list("name", flat=True))
+        provider = get_ai_provider()
+        suggestion = provider.suggest_dish_nutrition(
+            name=dish.name,
+            description=dish.description,
+            receipt=dish.receipt,
+            products=product_names,
+        )
+        return Response(self.OutputSerializer(suggestion).data)

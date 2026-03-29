@@ -37,6 +37,13 @@ class MealListOutputSerializer(serializers.Serializer):
     total_carbohydrates = serializers.FloatField()
     total_fats = serializers.FloatField()
 
+    is_ai_calculated = serializers.BooleanField()
+    ai_calories = serializers.FloatField(allow_null=True)
+    ai_proteins = serializers.FloatField(allow_null=True)
+    ai_fats = serializers.FloatField(allow_null=True)
+    ai_carbohydrates = serializers.FloatField(allow_null=True)
+    ai_explanation = serializers.CharField()
+
 
 class SavedMealOutputSerializer(serializers.ModelSerializer):
     class SavedMealProductOutputSerializer(serializers.ModelSerializer):
