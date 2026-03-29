@@ -1,5 +1,7 @@
 from .settings import *
 
+AI_PROVIDER = "stub"
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",

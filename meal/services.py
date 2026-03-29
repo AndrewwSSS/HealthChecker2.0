@@ -157,3 +157,35 @@ def meal_create_from_saved(*, saved_meal_id: int, date, meal_type: str, user) ->
 def saved_meal_delete(*, saved_meal_id: int, user) -> None:
     saved_meal = get_object_or_404(SavedMeal, id=saved_meal_id, user=user)
     saved_meal.delete()
+
+
+def meal_analyze_photo(*, meal: Meal, photo_bytes: bytes) -> Meal:
+    from ai.registry import get_ai_provider
+    provider = get_ai_provider()
+    suggestion = provider.analyze_meal_photo(photo_bytes=photo_bytes)
+    meal.is_ai_calculated = True
+    meal.ai_calories = suggestion.calories
+    meal.ai_proteins = suggestion.proteins
+    meal.ai_fats = suggestion.fats
+    meal.ai_carbohydrates = suggestion.carbohydrates
+    meal.ai_explanation = suggestion.explanation
+    meal.save(update_fields=["is_ai_calculated", "ai_calories", "ai_proteins", "ai_fats", "ai_carbohydrates", "ai_explanation"])
+    return meal
+
+
+def meal_update_ai_nutrition(*, meal: Meal, calories: float = None, proteins: float = None, fats: float = None, carbohydrates: float = None, explanation: str = None) -> Meal:
+    if not meal.is_ai_calculated:
+        from rest_framework.exceptions import ValidationError
+        raise ValidationError("This meal was not calculated by AI.")
+    if calories is not None:
+        meal.ai_calories = calories
+    if proteins is not None:
+        meal.ai_proteins = proteins
+    if fats is not None:
+        meal.ai_fats = fats
+    if carbohydrates is not None:
+        meal.ai_carbohydrates = carbohydrates
+    if explanation is not None:
+        meal.ai_explanation = explanation
+    meal.save(update_fields=["ai_calories", "ai_proteins", "ai_fats", "ai_carbohydrates", "ai_explanation"])
+    return meal

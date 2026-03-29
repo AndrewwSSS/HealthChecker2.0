@@ -62,6 +62,14 @@ class Meal(models.Model):
     user = models.ForeignKey(
         "account.Account", on_delete=models.CASCADE, related_name="meals"
     )
+
+    is_ai_calculated = models.BooleanField(default=False)
+    ai_calories = models.FloatField(null=True, blank=True)
+    ai_proteins = models.FloatField(null=True, blank=True)
+    ai_fats = models.FloatField(null=True, blank=True)
+    ai_carbohydrates = models.FloatField(null=True, blank=True)
+    ai_explanation = models.TextField(blank=True)
+
     objects = MealQuerySet.as_manager()
 
     products = models.ManyToManyField(
