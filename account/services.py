@@ -29,13 +29,3 @@ def user_update(*, user: Account, data) -> Account:
     )
 
     return user
-
-
-def user_update_password(*, user: Account, current_password: str, new_password) -> bool:
-    if not user.check_password(current_password):
-        return False
-
-    user.set_password(new_password)
-    user.save()
-    return True
-

@@ -1,12 +1,9 @@
 from django.urls import path
-from rest_framework.routers import DefaultRouter
+from dish.views import CreateDishApi, DishDeleteApi, DishListApi, DishUpdateApi
 
-from dish.views import DishSuggestNutritionApi, DishViewSet, ProductViewSet
-
-router = DefaultRouter()
-router.register("products", ProductViewSet, basename="product")
-router.register("dishes", DishViewSet, basename="dish")
-
-urlpatterns = router.urls + [
-    path("dishes/<int:dish_id>/suggest-nutrition/", DishSuggestNutritionApi.as_view(), name="dish-suggest-nutrition"),
+urlpatterns = [
+    path("dishes/", DishListApi.as_view(), name="dish-list"),
+    path("dishes/create/", CreateDishApi.as_view(), name="dish-create"),
+    path("dishes/<int:dish_id>/update/", DishUpdateApi.as_view(), name="dish-update"),
+    path("dishes/<int:dish_id>/", DishDeleteApi.as_view(), name="dish-delete"),
 ]

@@ -1,4 +1,5 @@
-from rest_framework import serializers, status
+from django.http import Http404
+from rest_framework import serializers
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -7,7 +8,8 @@ from rest_framework.views import APIView
 from account.filters import BaseAccountFilter
 from account.models import Account
 from account.selectors import user_get, user_list
-from account.services import user_create, user_update, user_update_password
+from account.services import user_create, user_update
+from account.services import user_create
 from common.pagination import get_paginated_response
 from common.mixins import ApiAuthMixin
 
@@ -20,6 +22,9 @@ class UserDetailApi(ApiAuthMixin, APIView):
 
     def get(self, request, user_id: int) -> Response:
         user = user_get(user_id)
+
+        if user is None:
+            raise Http404
 
         data = self.OutputSerializer(user).data
 
@@ -84,45 +89,12 @@ class UserUpdateApi(ApiAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
 
         user = user_get(user_id)
+
+        # if user is None:
+        #     raise Http404
+
         user = user_update(user=user, data=serializer.validated_data)
 
         data = UserDetailApi.OutputSerializer(user).data
 
         return Response(data)
-
-
-class UserUpdateMeApi(ApiAuthMixin, APIView):
-    class InputSerializer(serializers.Serializer):
-        username = serializers.CharField(required=False)
-
-    def post(self, request):
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        user = user_update(user=request.user, data=serializer.validated_data)
-
-        data = UserDetailApi.OutputSerializer(user).data
-        return Response(data)
-
-
-class UserUpdatePasswordApi(ApiAuthMixin, APIView):
-    class InputSerializer(serializers.Serializer):
-        current_password = serializers.CharField(required=True)
-        new_password = serializers.CharField(required=True)
-
-    def post(self, request):
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        success = user_update_password(
-            user=request.user,
-            **serializer.validated_data,
-        )
-
-        if not success:
-            return Response(
-                {"detail": "Incorrect password"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        return Response({"detail": "Password updated successfully"})
