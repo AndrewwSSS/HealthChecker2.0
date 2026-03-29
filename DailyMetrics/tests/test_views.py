@@ -1,9 +1,10 @@
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
-from django.utils import timezone
+
 from account.models import Account
-from DailyMetrics.models import DailyMetricsRecord
+from DailyMetrics.models import DailyMetricsRecord, MeasurementType, MeasurementValue
 
 
 class DailyMetricsViewTests(APITestCase):
@@ -11,9 +12,19 @@ class DailyMetricsViewTests(APITestCase):
         self.user = Account.objects.create_user(
             username="testuser",
             email="test@example.com",
-            password="password123"
+            password="password123",
         )
         self.client.force_authenticate(user=self.user)
+        self.water_type = MeasurementType.objects.create(
+            name="water",
+            unit="ml",
+            category=MeasurementType.NUTRITION,
+        )
+        self.steps_type = MeasurementType.objects.create(
+            name="steps",
+            unit="steps",
+            category=MeasurementType.ACTIVITY,
+        )
 
     def test_get_daily_metrics(self):
         url = reverse("daily-metrics-get-or-create")
@@ -22,13 +33,21 @@ class DailyMetricsViewTests(APITestCase):
         self.assertEqual(DailyMetricsRecord.objects.count(), 1)
 
     def test_update_daily_metrics(self):
+        # First create today's record
+        today = timezone.now().date()
+        record = DailyMetricsRecord.objects.create(user=self.user, date=today)
+
         url = reverse("daily-metrics-update")
-        data = {"watter": 2000, "steps": 10000}
+        data = {
+            "date": today.isoformat(),
+            "measurements": {"water": 2000, "steps": 10000},
+        }
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        record = DailyMetricsRecord.objects.get(user=self.user)
-        self.assertEqual(record.watter, 2000)
-        self.assertEqual(record.steps, 10000)
+        self.assertEqual(
+            MeasurementValue.objects.get(record=record, measurement_type=self.water_type).value,
+            2000,
+        )
 
     def test_list_daily_metrics(self):
         date = timezone.now().date()

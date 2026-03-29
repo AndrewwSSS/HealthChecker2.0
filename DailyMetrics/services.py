@@ -1,25 +1,19 @@
 from datetime import date
 
-from common.services import model_update
-from DailyMetrics.models import DailyMetricsRecord
+from django.shortcuts import get_object_or_404
+
+from DailyMetrics.models import DailyMetricsRecord, MeasurementType, MeasurementValue
 
 
-def daily_metrics_update(*, date: date, user, data) -> DailyMetricsRecord:
-    # todo: optimize to one query if not created before instead of get_or_create + update
-    
-    record, created = DailyMetricsRecord.objects.get_or_create(
-        user=user,
-        date=date,
-        defaults=data
-    )
+def daily_metrics_update(*, date: date, user, data: dict) -> DailyMetricsRecord:
+    record, _ = DailyMetricsRecord.objects.get_or_create(user=user, date=date)
 
-    updatable_fields = [
-        "watter",
-        "steps",
-    ]
-
-    record, has_updated = model_update(
-        instance=record, fields=updatable_fields, data=data
-    )
+    for name, value in data.items():
+        measurement_type = get_object_or_404(MeasurementType, name=name)
+        MeasurementValue.objects.update_or_create(
+            record=record,
+            measurement_type=measurement_type,
+            defaults={"value": value},
+        )
 
     return record
