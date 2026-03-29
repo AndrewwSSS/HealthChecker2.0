@@ -14,12 +14,12 @@ class ProductViewSet(ApiAuthMixin, ModelViewSet):
     class InputSerializer(serializers.ModelSerializer):
         class Meta:
             model = Product
-            fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats")
+            fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo")
 
     class OutputSerializer(serializers.ModelSerializer):
         class Meta:
             model = Product
-            fields = ("id", "name", "description", "is_public", "owner_id", "calories", "carbohydrates", "proteins", "fats")
+            fields = ("id", "name", "description", "is_public", "owner_id", "calories", "carbohydrates", "proteins", "fats", "photo")
 
     class Pagination(LimitOffsetPagination):
         default_limit = 50
@@ -77,6 +77,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         carbohydrates = serializers.IntegerField()
         proteins = serializers.IntegerField()
         fats = serializers.IntegerField()
+        photo = serializers.ImageField(required=False, allow_null=True)
         product_ids = serializers.ListField(
             child=serializers.IntegerField(), required=False, default=list
         )
@@ -91,7 +92,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
             model = Dish
             fields = (
                 "id", "name", "description", "receipt", "is_public",
-                "owner_id", "calories", "carbohydrates", "proteins", "fats", "products",
+                "owner_id", "calories", "carbohydrates", "proteins", "fats", "photo", "products",
             )
 
     class Pagination(LimitOffsetPagination):

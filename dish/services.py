@@ -12,7 +12,7 @@ def product_create(*, data: dict, user: Account) -> Product:
 
 @transaction.atomic
 def product_update(*, product: Product, data: dict) -> Product:
-    fields = ["name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats"]
+    fields = ["name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo"]
     product, _ = model_update(instance=product, fields=fields, data=data)
     return product
 
@@ -33,7 +33,7 @@ def dish_create(*, data: dict, user: Account) -> Dish:
 @transaction.atomic
 def dish_update(*, dish: Dish, data: dict) -> Dish:
     product_ids = data.pop("product_ids", None)
-    fields = ["name", "description", "receipt", "is_public", "calories", "carbohydrates", "proteins", "fats"]
+    fields = ["name", "description", "receipt", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo"]
     dish, _ = model_update(instance=dish, fields=fields, data=data)
     if product_ids is not None:
         dish.products.set(product_ids)

@@ -18,6 +18,8 @@ class Product(models.Model):
     proteins = models.IntegerField()
     fats = models.IntegerField()
 
+    photo = models.ImageField(upload_to="products/", null=True, blank=True)
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -50,6 +52,8 @@ class Dish(models.Model):
     carbohydrates = models.IntegerField()
     proteins = models.IntegerField()
     fats = models.IntegerField()
+
+    photo = models.ImageField(upload_to="dishes/", null=True, blank=True)
 
     products = models.ManyToManyField(
         Product, through="DishProduct", blank=True, related_name="dishes"
