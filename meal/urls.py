@@ -10,6 +10,9 @@ from meal.views import (
     MealsListApi,
     MealUpdateDishApi,
     MealUpdateProductApi,
+    SavedMealDetailApi,
+    SavedMealListCreateApi,
+    SavedMealLoadApi,
 )
 
 urlpatterns = [
@@ -22,4 +25,7 @@ urlpatterns = [
     path("meals/<int:meal_id>/add-dish/", MealAddDishApi.as_view(), name="meal-add-dish"),
     path("meals/<int:meal_id>/remove-dish/<int:dish_id>/", MealRemoveDishApi.as_view(), name="meal-remove-dish"),
     path("meals/<int:meal_id>/update-dish/<int:dish_id>/", MealUpdateDishApi.as_view(), name="meal-update-dish"),
+    path("saved-meals/", SavedMealListCreateApi.as_view(), name="saved-meals-list-create"),
+    path("saved-meals/<int:saved_meal_id>/", SavedMealDetailApi.as_view(), name="saved-meal-detail"),
+    path("saved-meals/<int:saved_meal_id>/load/", SavedMealLoadApi.as_view(), name="saved-meal-load"),
 ]

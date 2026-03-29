@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from meal.models import MealDish, MealProduct
+from meal.models import MealDish, MealProduct, SavedMeal, SavedMealDish, SavedMealProduct
 
 
 class MealListOutputSerializer(serializers.Serializer):
@@ -27,6 +27,7 @@ class MealListOutputSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     date = serializers.DateTimeField()
     user_id = serializers.IntegerField()
+    meal_type = serializers.CharField()
 
     products = MealProductOutputSerializer(many=True, source="mealproduct_set")
     dishes = MealDishOutputSerializer(many=True, source="mealdish_set")
@@ -35,3 +36,30 @@ class MealListOutputSerializer(serializers.Serializer):
     total_proteins = serializers.FloatField()
     total_carbohydrates = serializers.FloatField()
     total_fats = serializers.FloatField()
+
+
+class SavedMealOutputSerializer(serializers.ModelSerializer):
+    class SavedMealProductOutputSerializer(serializers.ModelSerializer):
+        product_id = serializers.IntegerField(source="product.id")
+        name = serializers.CharField(source="product.name")
+        grams = serializers.IntegerField()
+
+        class Meta:
+            model = SavedMealProduct
+            fields = ("product_id", "name", "grams")
+
+    class SavedMealDishOutputSerializer(serializers.ModelSerializer):
+        dish_id = serializers.IntegerField(source="dish.id")
+        name = serializers.CharField(source="dish.name")
+        grams = serializers.IntegerField()
+
+        class Meta:
+            model = SavedMealDish
+            fields = ("dish_id", "name", "grams")
+
+    products = SavedMealProductOutputSerializer(many=True, source="saved_products")
+    dishes = SavedMealDishOutputSerializer(many=True, source="saved_dishes")
+
+    class Meta:
+        model = SavedMeal
+        fields = ("id", "name", "products", "dishes")

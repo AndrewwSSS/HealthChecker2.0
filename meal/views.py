@@ -7,19 +7,23 @@ from rest_framework.views import APIView
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
-from meal.selectors import meal_list
-from meal.serializers import MealListOutputSerializer
+from meal.models import Meal, MealType
+from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
 from meal.services import (
     meal_add_dish,
     meal_add_product,
     meal_create,
+    meal_create_from_saved,
     meal_delete,
     meal_remove_dish,
     meal_remove_product,
     meal_totals_queryset,
     meal_update_dish,
     meal_update_product,
+    saved_meal_create_from_meal,
+    saved_meal_delete,
 )
+from meal.selectors import meal_list, saved_meal_list
 
 
 class MealCreateApi(ApiAuthMixin, APIView):
@@ -28,11 +32,15 @@ class MealCreateApi(ApiAuthMixin, APIView):
             default_timezone=datetime.now().astimezone().tzinfo,
             default=datetime.now().astimezone(),
         )
+        meal_type = serializers.ChoiceField(
+            choices=MealType.choices, default=MealType.SNACK
+        )
 
     class OutputSerializer(serializers.Serializer):
         id = serializers.IntegerField()
         date = serializers.DateTimeField()
         user_id = serializers.IntegerField()
+        meal_type = serializers.CharField()
 
     def post(self, request) -> Response:
         serializer = self.InputSerializer(data=request.data)
@@ -40,11 +48,11 @@ class MealCreateApi(ApiAuthMixin, APIView):
 
         meal = meal_create(
             date=serializer.validated_data["date"],
+            meal_type=serializer.validated_data["meal_type"],
             user=request.user,
         )
 
-        data = self.OutputSerializer(meal).data
-        return Response(data, status=status.HTTP_201_CREATED)
+        return Response(self.OutputSerializer(meal).data, status=status.HTTP_201_CREATED)
 
 
 class MealsListApi(ApiAuthMixin, APIView):
@@ -150,3 +158,69 @@ class MealUpdateDishApi(ApiAuthMixin, APIView):
         )
 
         return Response(status=status.HTTP_200_OK)
+
+
+class SavedMealListCreateApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        meal_id = serializers.IntegerField()
+        name = serializers.CharField(max_length=100)
+
+    class Pagination(LimitOffsetPagination):
+        default_limit = 50
+
+    def get(self, request) -> Response:
+        saved_meals = saved_meal_list(user=request.user)
+        return get_paginated_response(
+            pagination_class=self.Pagination,
+            serializer_class=SavedMealOutputSerializer,
+            queryset=saved_meals,
+            request=request,
+            view=self,
+        )
+
+    def post(self, request) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        from django.shortcuts import get_object_or_404
+        meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"])
+
+        saved_meal = saved_meal_create_from_meal(
+            meal=meal,
+            name=serializer.validated_data["name"],
+            user=request.user,
+        )
+        return Response(SavedMealOutputSerializer(saved_meal).data, status=status.HTTP_201_CREATED)
+
+
+class SavedMealDetailApi(ApiAuthMixin, APIView):
+    def delete(self, request, saved_meal_id: int) -> Response:
+        saved_meal_delete(saved_meal_id=saved_meal_id, user=request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SavedMealLoadApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        date = serializers.DateTimeField(
+            default_timezone=datetime.now().astimezone().tzinfo,
+            default=datetime.now().astimezone(),
+        )
+        meal_type = serializers.ChoiceField(
+            choices=MealType.choices, default=MealType.SNACK
+        )
+
+    def post(self, request, saved_meal_id: int) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal = meal_create_from_saved(
+            saved_meal_id=saved_meal_id,
+            date=serializer.validated_data["date"],
+            meal_type=serializer.validated_data["meal_type"],
+            user=request.user,
+        )
+
+        meal_with_totals = meal_totals_queryset(
+            Meal.objects.filter(id=meal.id)
+        ).first()
+        return Response(MealListOutputSerializer(meal_with_totals).data, status=status.HTTP_201_CREATED)
