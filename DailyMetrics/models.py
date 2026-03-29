@@ -1,10 +1,12 @@
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
 class MeasurementType(models.Model):
     """
     Defines a type of measurement that can be recorded for a user.
+    owner=None means system type (admin-managed); owner set means user-created type.
     """
 
     BODY = "body"
@@ -19,8 +21,15 @@ class MeasurementType(models.Model):
 
     name = models.CharField(
         max_length=50,
-        unique=True,
         help_text="Internal measurement name (weight, waist, steps, etc.)"
+    )
+
+    owner = models.ForeignKey(
+        "account.Account",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="measurement_types",
     )
 
     unit = models.CharField(
@@ -47,6 +56,20 @@ class MeasurementType(models.Model):
         default=False,
         help_text="True if measurement represents body composition"
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "owner"],
+                condition=Q(owner__isnull=False),
+                name="unique_measurement_type_name_per_owner",
+            ),
+            models.UniqueConstraint(
+                fields=["name"],
+                condition=Q(owner__isnull=True),
+                name="unique_measurement_type_name_system",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.unit})"

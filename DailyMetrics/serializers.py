@@ -1,5 +1,5 @@
-from django.shortcuts import get_object_or_404
 from rest_framework import serializers
+from django.db.models import Q
 from django.utils import timezone
 
 from DailyMetrics.models import (
@@ -40,9 +40,14 @@ class DailyMetricsSerializer(serializers.ModelSerializer):
 
         return instance
 
-    def _save_measurements(self, record, values_data):        
+    def _save_measurements(self, record, values_data):
+        user = self.context["request"].user
         for name, value in values_data.items():
-            measurement_type = get_object_or_404(MeasurementType, name=name)
+            measurement_type = MeasurementType.objects.filter(
+                Q(owner__isnull=True) | Q(owner=user), name=name
+            ).first()
+            if measurement_type is None:
+                raise serializers.ValidationError(f"Measurement type '{name}' not found.")
 
             MeasurementValue.objects.update_or_create(
                 record=record,

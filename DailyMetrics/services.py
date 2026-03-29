@@ -1,6 +1,8 @@
 from datetime import date
 
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError
 
 from DailyMetrics.models import DailyMetricsRecord, MeasurementType, MeasurementValue
 
@@ -9,7 +11,11 @@ def daily_metrics_update(*, date: date, user, data: dict) -> DailyMetricsRecord:
     record, _ = DailyMetricsRecord.objects.get_or_create(user=user, date=date)
 
     for name, value in data.items():
-        measurement_type = get_object_or_404(MeasurementType, name=name)
+        measurement_type = MeasurementType.objects.filter(
+            Q(owner__isnull=True) | Q(owner=user), name=name
+        ).first()
+        if measurement_type is None:
+            raise ValidationError(f"Measurement type '{name}' not found.")
         MeasurementValue.objects.update_or_create(
             record=record,
             measurement_type=measurement_type,
@@ -17,3 +23,31 @@ def daily_metrics_update(*, date: date, user, data: dict) -> DailyMetricsRecord:
         )
 
     return record
+
+
+def measurement_type_create(*, user, name: str, unit: str, category: str, description: str = "") -> MeasurementType:
+    if MeasurementType.objects.filter(owner__isnull=True, name=name).exists():
+        raise ValidationError(f"'{name}' is already a system measurement type.")
+    return MeasurementType.objects.create(
+        owner=user, name=name, unit=unit, category=category, description=description
+    )
+
+
+def measurement_type_update(*, measurement_type: MeasurementType, name: str = None, unit: str = None, category: str = None, description: str = None) -> MeasurementType:
+    if name is not None and name != measurement_type.name:
+        if MeasurementType.objects.filter(owner__isnull=True, name=name).exists():
+            raise ValidationError(f"'{name}' is already a system measurement type.")
+        measurement_type.name = name
+    if unit is not None:
+        measurement_type.unit = unit
+    if category is not None:
+        measurement_type.category = category
+    if description is not None:
+        measurement_type.description = description
+    measurement_type.save()
+    return measurement_type
+
+
+def measurement_type_delete(*, measurement_type_id: int, user) -> None:
+    mt = get_object_or_404(MeasurementType, id=measurement_type_id, owner=user)
+    mt.delete()
