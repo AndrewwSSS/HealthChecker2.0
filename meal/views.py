@@ -1,21 +1,24 @@
 from datetime import datetime
 
 from rest_framework import serializers, status
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.pagination import LimitOffsetPagination
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
-from meal.serializers import MealListOutputSerializer
 from meal.selectors import meal_list
+from meal.serializers import MealListOutputSerializer
 from meal.services import (
     meal_add_dish,
+    meal_add_product,
     meal_create,
-    meal_remove_dish,
-    meal_totals_queryset,
     meal_delete,
-    meal_update_dish
+    meal_remove_dish,
+    meal_remove_product,
+    meal_totals_queryset,
+    meal_update_dish,
+    meal_update_product,
 )
 
 
@@ -44,24 +47,6 @@ class MealCreateApi(ApiAuthMixin, APIView):
         return Response(data, status=status.HTTP_201_CREATED)
 
 
-class MealAddDishApi(ApiAuthMixin, APIView):
-    class InputSerializer(serializers.Serializer):
-        dish_id = serializers.IntegerField()
-        grams = serializers.IntegerField()
-
-    def post(self, request, meal_id: int) -> Response:
-        serializer = self.InputSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        meal_add_dish(
-            meal_id=meal_id,
-            dish_id=serializer.validated_data["dish_id"],
-            grams=serializer.validated_data["grams"],
-        )
-
-        return Response(status=status.HTTP_200_OK)
-
-
 class MealsListApi(ApiAuthMixin, APIView):
     class Pagination(LimitOffsetPagination):
         default_limit = 50
@@ -82,14 +67,71 @@ class MealsListApi(ApiAuthMixin, APIView):
 class MealDeleteApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int) -> Response:
         meal_delete(meal_id)
-        
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MealAddProductApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        product_id = serializers.IntegerField()
+        grams = serializers.IntegerField(min_value=1)
+
+    def post(self, request, meal_id: int) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal_add_product(
+            meal_id=meal_id,
+            product_id=serializer.validated_data["product_id"],
+            grams=serializer.validated_data["grams"],
+        )
+
+        return Response(status=status.HTTP_200_OK)
+
+
+class MealRemoveProductApi(ApiAuthMixin, APIView):
+    def delete(self, request, meal_id: int, product_id: int) -> Response:
+        meal_remove_product(meal_id, product_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MealUpdateProductApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        grams = serializers.IntegerField(min_value=1)
+
+    def put(self, request, meal_id: int, product_id: int) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal_update_product(
+            meal_id=meal_id,
+            product_id=product_id,
+            grams=serializer.validated_data["grams"],
+        )
+
+        return Response(status=status.HTTP_200_OK)
+
+
+class MealAddDishApi(ApiAuthMixin, APIView):
+    class InputSerializer(serializers.Serializer):
+        dish_id = serializers.IntegerField()
+        grams = serializers.IntegerField(min_value=1)
+
+    def post(self, request, meal_id: int) -> Response:
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        meal_add_dish(
+            meal_id=meal_id,
+            dish_id=serializer.validated_data["dish_id"],
+            grams=serializer.validated_data["grams"],
+        )
+
+        return Response(status=status.HTTP_200_OK)
 
 
 class MealRemoveDishApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, dish_id: int) -> Response:
         meal_remove_dish(meal_id, dish_id)
-
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

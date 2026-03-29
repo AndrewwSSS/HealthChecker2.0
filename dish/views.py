@@ -1,23 +1,25 @@
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
-from rest_framework.pagination import LimitOffsetPagination
 
 from common.mixins import ApiAuthMixin
-from dish.models import Dish
-from dish.services import dish_create, dish_update
+from dish.models import Dish, Product
+from dish.selectors import dish_list, product_list
+from dish.services import dish_create, dish_update, product_create, product_update
 
 
-class DishViewSet(ApiAuthMixin, ModelViewSet):
+class ProductViewSet(ApiAuthMixin, ModelViewSet):
     class InputSerializer(serializers.ModelSerializer):
         class Meta:
-            model = Dish
-            fields = ("name", "description", "calories", "carbohydrates", "proteins", "fats")
+            model = Product
+            fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats")
 
     class OutputSerializer(serializers.ModelSerializer):
         class Meta:
-            model = Dish
-            fields = ("id", "name", "description", "calories", "carbohydrates", "proteins", "fats")
+            model = Product
+            fields = ("id", "name", "description", "is_public", "owner_id", "calories", "carbohydrates", "proteins", "fats")
 
     class Pagination(LimitOffsetPagination):
         default_limit = 50
@@ -26,7 +28,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        return Dish.objects.filter(created_by=self.request.user)
+        return product_list(user=self.request.user)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):
@@ -36,12 +38,83 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        dish = dish_create(data=serializer.validated_data, user=request.user)
+        product = product_create(data=dict(serializer.validated_data), user=request.user)
+        return Response(self.OutputSerializer(product).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        serializer = self.InputSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        product = self.get_object()
+        if product.owner != request.user:
+            raise PermissionDenied("You can only update your own products.")
+        product = product_update(product=product, data=dict(serializer.validated_data))
+        return Response(self.OutputSerializer(product).data)
+
+    def destroy(self, request, *args, **kwargs):
+        product = self.get_object()
+        if product.owner != request.user:
+            raise PermissionDenied("You can only delete your own products.")
+        return super().destroy(request, *args, **kwargs)
+
+
+class DishViewSet(ApiAuthMixin, ModelViewSet):
+    class InputSerializer(serializers.Serializer):
+        name = serializers.CharField(max_length=255)
+        description = serializers.CharField(allow_blank=True, required=False, default="")
+        receipt = serializers.CharField(allow_blank=True, required=False, default="")
+        is_public = serializers.BooleanField(required=False, default=False)
+        calories = serializers.IntegerField()
+        carbohydrates = serializers.IntegerField()
+        proteins = serializers.IntegerField()
+        fats = serializers.IntegerField()
+        product_ids = serializers.ListField(
+            child=serializers.IntegerField(), required=False, default=list
+        )
+
+    class OutputSerializer(serializers.ModelSerializer):
+        products = serializers.SerializerMethodField()
+
+        def get_products(self, obj):
+            return list(obj.products.values("id", "name"))
+
+        class Meta:
+            model = Dish
+            fields = (
+                "id", "name", "description", "receipt", "is_public",
+                "owner_id", "calories", "carbohydrates", "proteins", "fats", "products",
+            )
+
+    class Pagination(LimitOffsetPagination):
+        default_limit = 50
+
+    http_method_names = ["get", "post", "put", "delete"]
+    pagination_class = Pagination
+
+    def get_queryset(self):
+        return dish_list(user=self.request.user)
+
+    def get_serializer_class(self):
+        if self.action in ("list", "retrieve"):
+            return self.OutputSerializer
+        return self.InputSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.InputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        dish = dish_create(data=dict(serializer.validated_data), user=request.user)
         return Response(self.OutputSerializer(dish).data, status=status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
         serializer = self.InputSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         dish = self.get_object()
-        dish = dish_update(dish=dish, data=serializer.validated_data)
+        if dish.owner != request.user:
+            raise PermissionDenied("You can only update your own dishes.")
+        dish = dish_update(dish=dish, data=dict(serializer.validated_data))
         return Response(self.OutputSerializer(dish).data)
+
+    def destroy(self, request, *args, **kwargs):
+        dish = self.get_object()
+        if dish.owner != request.user:
+            raise PermissionDenied("You can only delete your own dishes.")
+        return super().destroy(request, *args, **kwargs)
