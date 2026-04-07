@@ -49,6 +49,7 @@ services:
     command: >
         sh -c "python manage.py makemigrations &&
                python manage.py migrate &&
+               python manage.py loaddata fixtures/products.json fixtures/exercises.json fixtures/measurement_types.json --ignorenonexistent || true &&
                python manage.py runserver 0.0.0.0:8000"
     env_file:
       - .env
