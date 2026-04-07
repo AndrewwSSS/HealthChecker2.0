@@ -5,20 +5,40 @@ from meal.models import MealDish, MealProduct, SavedMeal, SavedMealDish, SavedMe
 
 class MealListOutputSerializer(serializers.Serializer):
     class MealProductOutputSerializer(serializers.ModelSerializer):
-        id = serializers.IntegerField(source="product.id")
-        name = serializers.CharField(source="product.name")
-        description = serializers.CharField(source="product.description")
+        id = serializers.IntegerField(source="product_id", allow_null=True)
+        name = serializers.SerializerMethodField()
+        description = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+
+        def get_name(self, obj):
+            if obj.product_id is not None and obj.product is not None:
+                return obj.product.name
+            return obj.name_snapshot
+
+        def get_description(self, obj):
+            if obj.product_id is not None and obj.product is not None:
+                return obj.product.description
+            return ""
 
         class Meta:
             model = MealProduct
             fields = ("id", "name", "description", "grams")
 
     class MealDishOutputSerializer(serializers.ModelSerializer):
-        id = serializers.IntegerField(source="dish.id")
-        name = serializers.CharField(source="dish.name")
-        description = serializers.CharField(source="dish.description")
+        id = serializers.IntegerField(source="dish_id", allow_null=True)
+        name = serializers.SerializerMethodField()
+        description = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+
+        def get_name(self, obj):
+            if obj.dish_id is not None and obj.dish is not None:
+                return obj.dish.name
+            return obj.name_snapshot
+
+        def get_description(self, obj):
+            if obj.dish_id is not None and obj.dish is not None:
+                return obj.dish.description
+            return ""
 
         class Meta:
             model = MealDish
@@ -47,18 +67,28 @@ class MealListOutputSerializer(serializers.Serializer):
 
 class SavedMealOutputSerializer(serializers.ModelSerializer):
     class SavedMealProductOutputSerializer(serializers.ModelSerializer):
-        product_id = serializers.IntegerField(source="product.id")
-        name = serializers.CharField(source="product.name")
+        product_id = serializers.IntegerField(allow_null=True)
+        name = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+
+        def get_name(self, obj):
+            if obj.product_id is not None and obj.product is not None:
+                return obj.product.name
+            return obj.name_snapshot
 
         class Meta:
             model = SavedMealProduct
             fields = ("product_id", "name", "grams")
 
     class SavedMealDishOutputSerializer(serializers.ModelSerializer):
-        dish_id = serializers.IntegerField(source="dish.id")
-        name = serializers.CharField(source="dish.name")
+        dish_id = serializers.IntegerField(allow_null=True)
+        name = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+
+        def get_name(self, obj):
+            if obj.dish_id is not None and obj.dish is not None:
+                return obj.dish.name
+            return obj.name_snapshot
 
         class Meta:
             model = SavedMealDish
