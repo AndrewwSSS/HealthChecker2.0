@@ -31,4 +31,7 @@ def meal_list(*, user, filters: dict = None) -> QuerySet[Meal]:
 
 
 def saved_meal_list(*, user) -> QuerySet[SavedMeal]:
-    return SavedMeal.objects.filter(user=user)
+    return SavedMeal.objects.filter(user=user).prefetch_related(
+        "saved_products__product",
+        "saved_dishes__dish",
+    )

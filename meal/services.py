@@ -20,7 +20,10 @@ def meal_create(*, user, date, meal_type: str = MealType.SNACK) -> Meal:
 
 
 def meal_totals_queryset(meal_qs: QuerySet[Meal]) -> QuerySet[Meal]:
-    return meal_qs.with_totals()
+    return meal_qs.with_totals().prefetch_related(
+        "mealproduct_set__product",
+        "mealdish_set__dish",
+    )
 
 
 def meal_delete(meal_id: int) -> None:
