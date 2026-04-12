@@ -91,6 +91,12 @@ class UserUpdateApi(ApiAuthMixin, APIView):
         return Response(data)
 
 
+class UserMeApi(ApiAuthMixin, APIView):
+    def get(self, request) -> Response:
+        data = UserDetailApi.OutputSerializer(request.user).data
+        return Response(data)
+
+
 class UserUpdateMeApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
         username = serializers.CharField(required=False)
