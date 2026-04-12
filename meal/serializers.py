@@ -9,6 +9,10 @@ class MealListOutputSerializer(serializers.Serializer):
         name = serializers.SerializerMethodField()
         description = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+        calories = serializers.SerializerMethodField()
+        proteins = serializers.SerializerMethodField()
+        fats = serializers.SerializerMethodField()
+        carbohydrates = serializers.SerializerMethodField()
 
         def get_name(self, obj):
             if obj.product_id is not None and obj.product is not None:
@@ -20,15 +24,27 @@ class MealListOutputSerializer(serializers.Serializer):
                 return obj.product.description
             return ""
 
+        def _calc(self, obj, field):
+            return round(getattr(obj, f"{field}_snapshot") * obj.grams / 100, 1)
+
+        def get_calories(self, obj): return self._calc(obj, "calories")
+        def get_proteins(self, obj): return self._calc(obj, "proteins")
+        def get_fats(self, obj): return self._calc(obj, "fats")
+        def get_carbohydrates(self, obj): return self._calc(obj, "carbohydrates")
+
         class Meta:
             model = MealProduct
-            fields = ("id", "name", "description", "grams")
+            fields = ("id", "name", "description", "grams", "calories", "proteins", "fats", "carbohydrates")
 
     class MealDishOutputSerializer(serializers.ModelSerializer):
         id = serializers.IntegerField(source="dish_id", allow_null=True)
         name = serializers.SerializerMethodField()
         description = serializers.SerializerMethodField()
         grams = serializers.IntegerField()
+        calories = serializers.SerializerMethodField()
+        proteins = serializers.SerializerMethodField()
+        fats = serializers.SerializerMethodField()
+        carbohydrates = serializers.SerializerMethodField()
 
         def get_name(self, obj):
             if obj.dish_id is not None and obj.dish is not None:
@@ -40,9 +56,17 @@ class MealListOutputSerializer(serializers.Serializer):
                 return obj.dish.description
             return ""
 
+        def _calc(self, obj, field):
+            return round(getattr(obj, f"{field}_snapshot") * obj.grams / 100, 1)
+
+        def get_calories(self, obj): return self._calc(obj, "calories")
+        def get_proteins(self, obj): return self._calc(obj, "proteins")
+        def get_fats(self, obj): return self._calc(obj, "fats")
+        def get_carbohydrates(self, obj): return self._calc(obj, "carbohydrates")
+
         class Meta:
             model = MealDish
-            fields = ("id", "name", "description", "grams")
+            fields = ("id", "name", "description", "grams", "calories", "proteins", "fats", "carbohydrates")
 
     id = serializers.IntegerField()
     date = serializers.DateTimeField()
