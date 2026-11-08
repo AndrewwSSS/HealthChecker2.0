@@ -2,7 +2,7 @@ COMPOSE := docker compose
 MANAGE  := $(COMPOSE) exec django python manage.py
 
 .DEFAULT_GOAL := help
-.PHONY: help env build up down restart rebuild logs ps migrations migrate superuser test shell bash psql
+.PHONY: help env build up down restart rebuild logs ps migrations migrate superuser test lint shell bash psql
 
 help: ## Show this list of commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -13,10 +13,10 @@ env: ## Create .env from .env.example (does not overwrite an existing .env)
 build: ## Build the Docker images
 	$(COMPOSE) build
 
-up: ## Start the database and Django in the background
+up: ## Start all services (db, MinIO, Django, frontend) in the background
 	$(COMPOSE) up -d
 
-down: ## Stop and remove the containers (no named DB volume yet, so DB data is lost)
+down: ## Stop and remove the containers (DB and MinIO data are kept in volumes)
 	$(COMPOSE) down
 
 restart: ## Restart all services
@@ -42,8 +42,11 @@ migrate: ## Apply migrations (needs: make up)
 superuser: ## Create an admin user (needs: make up)
 	$(MANAGE) createsuperuser
 
-test: ## Run the tests (needs: make up)
+test: ## Run the backend tests (needs: make up)
 	$(MANAGE) test
+
+lint: ## Run ESLint on the frontend (needs: make up)
+	$(COMPOSE) exec frontend npm run lint
 
 shell: ## Open the Django shell (needs: make up)
 	$(MANAGE) shell
