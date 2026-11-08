@@ -2,7 +2,7 @@ COMPOSE := docker compose
 MANAGE  := $(COMPOSE) exec django python manage.py
 
 .DEFAULT_GOAL := help
-.PHONY: help env build up down restart logs ps migrations migrate superuser test shell bash psql
+.PHONY: help env build up down restart rebuild logs ps migrations migrate superuser test shell bash psql
 
 help: ## Show this list of commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -21,6 +21,11 @@ down: ## Stop and remove the containers (no named DB volume yet, so DB data is l
 
 restart: ## Restart all services
 	$(COMPOSE) restart
+
+rebuild: ## Stop old containers, rebuild and start new ones in the background, then follow logs
+	$(COMPOSE) down
+	$(COMPOSE) up -d --build
+	$(COMPOSE) logs -f
 
 logs: ## Follow the logs of all services
 	$(COMPOSE) logs -f
