@@ -1,0 +1,18 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:5173"
+    volumes:
+      - ./src:/app/src
+      - ./index.html:/app/index.html
+    env_file:
+      - .env
+    networks:
+      - healthchecker20_default
+
+networks:
+  healthchecker20_default:
+    external: true
