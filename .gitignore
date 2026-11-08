@@ -1,0 +1,5 @@
+# Each app has its own .gitignore in backend/ and frontend/.
+.env
+.DS_Store
+.vscode/
+.idea/

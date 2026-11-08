@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
+
+# Local files
+.env
+.claude/settings.local.json
