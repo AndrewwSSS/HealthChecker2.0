@@ -11,6 +11,37 @@ services:
       timeout: 3s
       retries: 3
 
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      sh -c "
+        mc alias set local http://minio:9000 ${MINIO_ACCESS_KEY:-minioadmin} ${MINIO_SECRET_KEY:-minioadmin} &&
+        mc mb --ignore-existing local/${MINIO_BUCKET_NAME:-healthchecker} &&
+        mc anonymous set public local/${MINIO_BUCKET_NAME:-healthchecker}
+      "
+    env_file:
+      - .env
+
   django:
     build:
       context: .
@@ -18,6 +49,7 @@ services:
     command: >
         sh -c "python manage.py makemigrations &&
                python manage.py migrate &&
+               python manage.py loaddata fixtures/products.json fixtures/exercises.json fixtures/measurement_types.json --ignorenonexistent || true &&
                python manage.py runserver 0.0.0.0:8000"
     env_file:
       - .env
@@ -28,4 +60,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     restart: on-failure
+
+volumes:
+  minio_data:
