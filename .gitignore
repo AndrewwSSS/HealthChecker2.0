@@ -3,6 +3,10 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+.*/
+CLAUDE.md
+requirements
+
 # C extensions
 *.so
 
