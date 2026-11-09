@@ -3,3 +3,9 @@
 .DS_Store
 .vscode/
 .idea/
+
+# Screenshots from frontend/scripts/screenshot.mjs
+temporary screenshots/
+
+# Claude Code instructions (kept local, not in git)
+CLAUDE.md
