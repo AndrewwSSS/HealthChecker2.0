@@ -16,11 +16,11 @@
     "@fontsource/saira": "^5.3.0",
     "@mui/icons-material": "^7.3.9",
     "@mui/material": "^7.3.9",
-    "axios": "^1.14.0",
-    "dompurify": "^3.3.3",
+    "axios": "^1.21.1",
+    "dompurify": "^3.4.17",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "react-router-dom": "^7.14.0",
+    "react-router-dom": "^7.18.5",
     "recharts": "^3.8.1"
   },
   "devDependencies": {
