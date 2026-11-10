@@ -1,57 +1,75 @@
 import { useEffect, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, CircularProgress, Alert,
-  Stack, Grid, Chip, IconButton, InputAdornment,
-  Menu, MenuItem, ListItemIcon
-} from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFab } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
+import {
+  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, PageTitle, SegmentedControl, Spinner, Text, TextArea, TextField,
+  Window,
+} from '../../ui-kit';
 
 const EMPTY = { name: '', description: '', uses_weight: true, uses_reps: true, uses_duration: false };
 
-const CAPABILITY_LABELS = [
-  ['uses_weight', 'Weight'],
-  ['uses_reps', 'Reps'],
-  ['uses_duration', 'Duration'],
+const TRACKS = [
+  ['uses_weight', 'Weight', 'Kilograms per set'],
+  ['uses_reps', 'Reps', 'Repetitions per set'],
+  ['uses_duration', 'Time', 'Seconds per set, e.g. a plank'],
 ];
 
+const SHOW_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'mine', label: 'Mine' },
+  { value: 'system', label: 'System' },
+];
+
+const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
+
+function ExerciseWindow({ exercise, onEdit, onDelete }) {
+  const tracks = TRACKS.filter(([key]) => exercise[key]);
+  return (
+    <Window title={exercise.name} action={exercise.is_system ? <Chip>System</Chip> : null}>
+      {exercise.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-3">{exercise.description}</Text>}
+      <div className="flex flex-wrap gap-1.5">
+        {tracks.length === 0
+          ? <Text tone="muted" size="sm">Tracks nothing yet.</Text>
+          : tracks.map(([key, label]) => <Chip key={key} tone="system">{label}</Chip>)}
+      </div>
+      {!exercise.is_system && (
+        <div className="mt-4 flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => onEdit(exercise)} aria-label={`Edit ${exercise.name}`}>Edit</Button>
+          <Button size="sm" variant="danger" onClick={() => onDelete(exercise)} aria-label={`Delete ${exercise.name}`}>Delete</Button>
+        </div>
+      )}
+    </Window>
+  );
+}
+
 export default function ExercisesPage() {
-  const [exercises, setExercises] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const toast = useToast();
+  const [reload, setReload] = useState(0);
+  const [result, setResult] = useState({ loaded: false, items: [], failed: false });
+  const [query, setQuery] = useState('');
+  const [show, setShow] = useState('all');
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [menu, setMenu] = useState({ anchorEl: null, item: null });
 
-  const openMenu = (e, item) => { e.stopPropagation(); setMenu({ anchorEl: e.currentTarget, item }); };
-  const closeMenu = () => setMenu({ anchorEl: null, item: null });
-  const [alert, setAlert] = useState('');
+  // A personal list is small, so all of it is loaded and searched in the browser.
+  useEffect(() => {
+    let cancelled = false;
+    trainingsApi.listExercises({ limit: 500 })
+      .then((res) => ({ items: asList(res.data), failed: false }))
+      .catch(() => ({ items: [], failed: true }))
+      .then((r) => { if (!cancelled) setResult({ loaded: true, ...r }); });
+    return () => { cancelled = true; };
+  }, [reload]);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const res = await trainingsApi.listExercises();
-      const data = res.data;
-      setExercises(Array.isArray(data) ? data : data?.results || []);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { load(); }, []);
+  const refresh = () => setReload((n) => n + 1);
 
   const openCreate = () => {
     setEditItem(null);
@@ -67,181 +85,132 @@ export default function ExercisesPage() {
     setForm({
       name: item.name || '',
       description: item.description || '',
-      uses_weight: item.uses_weight ?? false,
-      uses_reps: item.uses_reps ?? false,
-      uses_duration: item.uses_duration ?? false,
+      uses_weight: Boolean(item.uses_weight),
+      uses_reps: Boolean(item.uses_reps),
+      uses_duration: Boolean(item.uses_duration),
     });
     setFormError('');
     setDialogOpen(true);
   };
 
-  const handleSave = async () => {
-    setFormError('');
-    if (!form.name.trim()) { setFormError('Name is required.'); return; }
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const name = form.name.trim();
+    if (!name) { setFormError('Name is required.'); return; }
+    if (!TRACKS.some(([key]) => form[key])) { setFormError('Pick at least one thing to track.'); return; }
 
-    const safe = sanitizeFormData(form);
+    const data = sanitizeFormData({ ...form, name });
     setSaving(true);
+    setFormError('');
     try {
-      if (editItem) {
-        await trainingsApi.updateExercise(editItem.id, safe);
-      } else {
-        await trainingsApi.createExercise(safe);
-      }
+      if (editItem) await trainingsApi.updateExercise(editItem.id, data);
+      else await trainingsApi.createExercise(data);
       setDialogOpen(false);
-      load();
-      setAlert(editItem ? 'Exercise updated.' : 'Exercise created.');
-      setTimeout(() => setAlert(''), 3000);
+      refresh();
+      toast(`Exercise "${name}" ${editItem ? 'updated' : 'created'}.`);
     } catch (err) {
-      const data = err.response?.data;
-      setFormError(data ? Object.values(data).flat().join(' ') : 'Save failed.');
+      setFormError(apiErrorMessage(err, 'Could not save the exercise. Please try again.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await trainingsApi.deleteExercise(deleteTarget.id);
-      setDeleteTarget(null);
-      load();
-    } catch {
-      setAlert('Cannot delete — exercise may be in use by a training.');
-      setTimeout(() => setAlert(''), 4000);
+      await trainingsApi.deleteExercise(target.id);
+      refresh();
+      toast(`Exercise "${target.name}" deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the exercise. Please try again.'), 'danger');
     }
   };
 
-  const filtered = exercises.filter((e) =>
-    e.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const q = query.trim().toLowerCase();
+  const shown = result.items.filter((ex) => (
+    (!q || ex.name.toLowerCase().includes(q))
+    && (show === 'all' || (show === 'system') === Boolean(ex.is_system))
+  ));
+  const filtered = Boolean(q) || show !== 'all';
 
   return (
-    <Box>
-      {alert && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+    <div className="grid gap-7">
+      <PageTitle title="Exercises" description="What you can add to a training, and what each set records." />
 
-      <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
-          placeholder="Search exercises…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          size="small"
-          sx={{ width: 560 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>
-            ),
-          }}
+          label="Search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          maxLength={100}
+          className="w-full sm:w-72"
         />
-      </Box>
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={setShow} className="pb-1" />
+      </div>
 
-      {loading ? (
-        <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-      ) : filtered.length === 0 ? (
-        <Box textAlign="center" py={6}>
-          <FitnessCenterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-          <Typography color="text.secondary">
-            {search ? 'No exercises match your search.' : 'No exercises yet. Create one with the + button.'}
-          </Typography>
-        </Box>
+      {!result.loaded ? (
+        <div className="grid place-items-center pt-10"><Spinner label="Loading exercises" /></div>
+      ) : result.failed ? (
+        <Alert>Could not load the exercises. Please reload the page.</Alert>
+      ) : shown.length === 0 ? (
+        <div className="grid justify-items-center gap-4 py-12 text-center">
+          <Text tone="muted">{filtered ? 'No exercises match.' : 'No exercises yet.'}</Text>
+          {!filtered && <Button variant="ghost" onClick={openCreate}>Add your first exercise</Button>}
+        </div>
       ) : (
-        <Grid container spacing={2}>
-          {filtered.map((ex) => (
-            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={ex.id}>
-              <Card sx={{
-                height: '100%', display: 'flex', flexDirection: 'column',
-                position: 'relative',
-                '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                '&:hover .card-actions': { opacity: 1 },
-              }}>
-                <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                  <IconButton size="small" onClick={(e) => openMenu(e, ex)} aria-label="exercise actions">
-                    <MoreVertIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-                <CardContent sx={{ flex: 1 }}>
-                  <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-                    {ex.name}
-                  </Typography>
-                  {ex.description && (
-                    <Typography variant="body2" color="text.secondary" mb={1}>
-                      {ex.description}
-                    </Typography>
-                  )}
-                  <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                    {CAPABILITY_LABELS.filter(([field]) => ex[field]).map(([field, label]) => (
-                      <Chip key={field} label={label} size="small" variant="outlined" color="primary" />
-                    ))}
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
+        <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((ex) => (
+            <ExerciseWindow key={ex.id} exercise={ex} onEdit={openEdit} onDelete={setDeleteTarget} />
           ))}
-        </Grid>
+        </div>
       )}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Exercise' : 'New Exercise'}</DialogTitle>
-        <DialogContent>
-          {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
-          <Stack spacing={2} mt={1}>
-            <TextField
-              label="Name"
-              value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              required
-              inputProps={{ maxLength: 255 }}
-              autoFocus
-            />
-            <TextField
-              label="Description"
-              value={form.description}
-              onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-              multiline
-              rows={2}
-              inputProps={{ maxLength: 1000 }}
-            />
-            <Box>
-              <Typography variant="body2" color="text.secondary" mb={1}>Tracks</Typography>
-              <Stack direction="row" spacing={1}>
-                {CAPABILITY_LABELS.map(([field, label]) => (
-                  <Button
-                    key={field}
-                    size="small"
-                    variant={form[field] ? 'contained' : 'outlined'}
-                    onClick={() => setForm((p) => ({ ...p, [field]: !p[field] }))}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </Stack>
-            </Box>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogActions>
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title={editItem ? 'Edit exercise' : 'New exercise'}>
+        <form onSubmit={handleSave} noValidate className="grid gap-4">
+          <TextField
+            label="Name"
+            value={form.name}
+            onChange={(e) => { setForm((p) => ({ ...p, name: e.target.value })); setFormError(''); }}
+            required
+            maxLength={100}
+            autoFocus
+          />
+          <TextArea
+            label="Description"
+            value={form.description}
+            onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+            rows={2}
+            maxLength={1000}
+          />
+          <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
+            <legend className="mb-2 p-0 font-display text-sm text-mist">Each set records</legend>
+            {TRACKS.map(([key, label, description]) => (
+              <Checkbox
+                key={key}
+                label={label}
+                description={description}
+                checked={form[key]}
+                onChange={(e) => { setForm((p) => ({ ...p, [key]: e.target.checked })); setFormError(''); }}
+              />
+            ))}
+          </fieldset>
+          {formError && <Alert>{formError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          </div>
+        </form>
       </Dialog>
-
-      <Menu anchorEl={menu.anchorEl} open={Boolean(menu.anchorEl)} onClose={closeMenu}>
-        <MenuItem onClick={() => { closeMenu(); openEdit(menu.item); }}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-          Edit
-        </MenuItem>
-        <MenuItem onClick={() => { closeMenu(); setDeleteTarget(menu.item); }} sx={{ color: 'error.main' }}>
-          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-          Delete
-        </MenuItem>
-      </Menu>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Exercise"
-        message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
+        title="Delete exercise"
+        message={`Delete "${deleteTarget?.name ?? ''}"? Trainings that use it keep the exercise name and sets.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </Box>
+    </div>
   );
 }
