@@ -4,7 +4,7 @@ The UI kit is the set of reusable components and design tokens that every page i
 
 The kit carries the "System window" design: dark glass windows with glowing blue frames, a light-blue accent, a red one for warnings and a gold one for achievements. The reference mockups are in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/) (open them with any local static server, for example `python3 -m http.server` in that folder).
 
-> **Status:** planned. Tailwind isn't installed yet and `src/ui-kit/` doesn't exist. Start with [One-time setup](#one-time-setup).
+> **Status:** Tailwind and the design tokens are set up ([Setup](#setup)). No components yet: add them as pages need them.
 
 ## The rule: kit first
 
@@ -178,75 +178,42 @@ App-level pieces (the top bar, `ProtectedRoute`) stay in `src/components/` and a
 
 When you add a component or a variant, add it to the preview page in the same commit.
 
-## One-time setup
+## Setup
 
-Not done yet. Do it as its own commit (`build(frontend): add Tailwind CSS and UI kit tokens`).
+Already done; this is how it works.
 
-1. Install Tailwind and its Vite plugin (in `frontend/`):
+| File | What it does |
+| --- | --- |
+| [`vite.config.js`](../vite.config.js) | Adds the `@tailwindcss/vite` plugin |
+| [`src/ui-kit/theme.css`](../src/ui-kit/theme.css) | Imports Tailwind and defines every [design token](#design-tokens) in `@theme`. Change token values here only |
+| [`src/main.jsx`](../src/main.jsx) | Imports the fonts (`@fontsource/chakra-petch` 500/600/700, `@fontsource/saira` 400/500/600) and `theme.css` |
+| [`src/App.jsx`](../src/App.jsx) | Wraps the app in `StyledEngineProvider enableCssLayer` and declares the CSS layer order with `GlobalStyles` |
 
-   ```bash
-   npm install -D tailwindcss @tailwindcss/vite
-   ```
+### MUI and Tailwind together
 
-2. Add the plugin in [`vite.config.js`](../vite.config.js):
+While MUI is still used, the CSS is split into layers, from lowest to highest priority: `theme`, `base` (Tailwind's reset), `mui`, `components`, `utilities`.
 
-   ```js
-   import tailwindcss from '@tailwindcss/vite';
+- MUI's styles beat Tailwind's reset, so old pages look exactly as before.
+- Tailwind utility classes beat MUI.
+- The order is declared twice on purpose: in `theme.css`, and by MUI's `GlobalStyles` in `App.jsx`. In development MUI adds its styles before `theme.css` loads; without `GlobalStyles` the `mui` layer would end up lowest and old pages would lose their padding and font weights.
+- `theme.css` resets `vertical-align` on MUI icons (`.MuiSvgIcon-root`), because Tailwind's reset changes it and MUI doesn't set it.
 
-   export default defineConfig({
-     plugins: [react(), tailwindcss()],
-     // ...
-   });
-   ```
+### After changing `package.json` or `vite.config.js`
 
-3. Create `src/ui-kit/theme.css` with the tokens from [Design tokens](#design-tokens). Its shape:
+The Docker container mounts only `src/` and `index.html`. After adding a package or changing the Vite config, rebuild the frontend container:
 
-   ```css
-   /* MUI and Tailwind together: MUI's styles sit in their own layer,
-      so Tailwind utilities win. Remove "mui" when MUI is gone. */
-   @layer theme, base, mui, components, utilities;
-   @import "tailwindcss";
-
-   @theme {
-     --color-*: initial;            /* no default palette */
-     --color-void: #050a16;
-     --color-system: #4fc3ff;
-     /* ...the rest of the color table... */
-
-     --font-display: "Chakra Petch", sans-serif;
-     --font-body: "Saira", sans-serif;
-
-     --shadow-glow: 0 0 0 1px rgb(79 195 255 / 0.55), 0 0 12px rgb(79 195 255 / 0.25),
-       0 8px 24px rgb(0 20 60 / 0.5);
-     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-     --animate-window-open: window-open 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
-
-     @keyframes window-open {
-       0%   { opacity: 0; transform: scale(0.2, 0.01); }
-       45%  { opacity: 1; transform: scale(1, 0.01); }
-       100% { opacity: 1; transform: scale(1, 1); }
-     }
-   }
-   ```
-
-   Copy the exact values from [`/mockups/solo-leveling/system.css`](../../mockups/solo-leveling/system.css).
-
-4. Import it once in [`src/main.jsx`](../src/main.jsx): `import './ui-kit/theme.css';`
-
-5. While MUI is still used, wrap the app in MUI's `StyledEngineProvider` with `enableCssLayer`, so MUI's styles go into the `mui` layer above. See MUI's guide "Tailwind CSS v4 integration".
-
-6. Install the fonts locally (for example `@fontsource/chakra-petch` and `@fontsource/saira`) and import the weights from the [type table](#type).
-
-7. Check: `npm run lint`, `npm run build`, and that existing MUI pages still look the same.
+```bash
+docker compose up -d --build frontend
+```
 
 ## Moving away from MUI
 
 Existing pages use MUI. They move to the kit one at a time.
 
-1. **Setup** (above). MUI pages keep working.
+1. **Setup** (done, see above). MUI pages look exactly as before.
 2. **Login page first.** It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
 3. **App shell and Dashboard together,** so the dark top bar never wraps a light MUI page for long.
 4. **The other pages, one at a time.** Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
-5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and the `mui` layer.
+5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and `GlobalStyles` from `App.jsx`, and remove the `mui` layer and the `.MuiSvgIcon-root` fix from `theme.css`.
 
 Until step 5 is done, the app mixes the old light look and the new dark look. Do the move on a feature branch and merge it when the main pages are done.

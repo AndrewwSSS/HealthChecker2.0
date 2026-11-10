@@ -1,0 +1,75 @@
+/* UI kit design tokens ("System window" design). See frontend/docs/ui-kit.md.
+   Values come from mockups/solo-leveling/system.css. */
+
+/* MUI's styles go into the "mui" layer (StyledEngineProvider enableCssLayer),
+   so Tailwind's reset stays below them and utilities stay above.
+   Remove "mui" when MUI is gone. */
+@layer theme, base, mui, components, utilities;
+@import "tailwindcss";
+
+/* Keeps MUI pages as they were: Tailwind's reset aligns svg to "middle",
+   MUI icons expect the browser default. Remove together with MUI. */
+@layer base {
+  .MuiSvgIcon-root {
+    vertical-align: baseline;
+  }
+}
+
+@theme {
+  /* Only our colors: no default Tailwind palette. */
+  --color-*: initial;
+  --color-void: #050a16;
+  --color-glass: #0a1a34;
+  --color-glass-raised: #10264a;
+  --color-system: #4fc3ff;
+  --color-system-deep: #1f7fd6;
+  --color-frost: #dcefff;
+  --color-mist: #8fa9cc;
+  --color-danger: #ff4060;
+  --color-gold: #ffd27a;
+  --color-aura: #8a6cff;
+
+  --font-display: "Chakra Petch", "Segoe UI", sans-serif;
+  --font-body: "Saira", "Segoe UI", sans-serif;
+
+  /* Only glow shadows: no default Tailwind shadows. */
+  --shadow-*: initial;
+  --shadow-glow:
+    0 0 0 1px rgb(79 195 255 / 0.55), 0 0 12px rgb(79 195 255 / 0.25),
+    0 8px 24px rgb(0 20 60 / 0.5);
+  --shadow-glow-lg:
+    0 0 0 1px rgb(79 195 255 / 0.55), 0 0 18px rgb(79 195 255 / 0.35),
+    0 0 48px rgb(79 195 255 / 0.12), 0 24px 60px rgb(0 10 40 / 0.7);
+  --shadow-glow-danger:
+    0 0 0 1px rgb(255 64 96 / 0.6), 0 0 18px rgb(255 64 96 / 0.35),
+    0 0 48px rgb(255 64 96 / 0.12), 0 24px 60px rgb(30 0 10 / 0.6);
+
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* A thin line of light widens, then unfolds to full height. */
+  --animate-window-open: window-open 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* Grows from 0 to the bar's own scaleX value. */
+  --animate-bar-fill: bar-fill 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes window-open {
+    0% {
+      opacity: 0;
+      transform: scale(0.2, 0.01);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1, 0.01);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1, 1);
+    }
+  }
+
+  @keyframes bar-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

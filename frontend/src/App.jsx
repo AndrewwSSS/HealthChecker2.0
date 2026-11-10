@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, CssBaseline } from '@mui/material';
+import { ThemeProvider, CssBaseline, StyledEngineProvider, GlobalStyles } from '@mui/material';
 import theme from './theme/theme';
 import { AuthProvider } from './contexts/AuthContext';
 import { FabProvider } from './contexts/FabContext';
@@ -19,6 +19,10 @@ import ProfilePage from './pages/Profile/ProfilePage';
 
 export default function App() {
   return (
+    // enableCssLayer puts MUI styles in the "mui" CSS layer. GlobalStyles declares the layer
+    // order before any MUI style is added, so Tailwind's reset (base) stays below MUI.
+    <StyledEngineProvider enableCssLayer>
+    <GlobalStyles styles="@layer theme, base, mui, components, utilities;" />
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AuthProvider>
@@ -56,5 +60,6 @@ export default function App() {
         </FabProvider>
       </AuthProvider>
     </ThemeProvider>
+    </StyledEngineProvider>
   );
 }
