@@ -1,20 +1,12 @@
 import { useEffect, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, CircularProgress, Alert,
-  Stack, Grid, Chip, IconButton, LinearProgress,
-  Select, MenuItem, FormControl, InputLabel, Menu, ListItemIcon
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { goalsApi } from '../../api/goals';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFab } from '../../contexts/fab';
+import {
+  Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
+  StatTile, StatusRibbon, Text, TextField, Window,
+} from '../../ui-kit';
 
 const GOAL_TYPES = ['weight', 'steps', 'water', 'carbohydrates', 'protein', 'fats', 'calories'];
 
@@ -29,77 +21,56 @@ const EMPTY = {
   end_date: '',
 };
 
+const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const formatNumber = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+// "2026-12-31" → "Dec 31, 2026" (read as a calendar date, so no time-zone shift).
+const formatDate = (d) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const TYPE_FILTER_OPTIONS = [
+  { value: '', label: 'All types' },
+  ...GOAL_TYPES.map((t) => ({ value: t, label: capitalize(t) })),
+];
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'true', label: 'Active' },
+  { value: 'false', label: 'Completed' },
+];
+
+const TYPE_FORM_OPTIONS = GOAL_TYPES.map((t) => ({ value: t, label: `${capitalize(t)} (${GOAL_TYPE_UNITS[t]})` }));
+
 function GoalCard({ goal, currentValue, onEdit, onDelete }) {
-  const [anchorEl, setAnchorEl] = useState(null);
   const current = currentValue ?? 0;
   const target = goal.target_value || 1;
-  const pct = Math.min(100, Math.round((current / target) * 100));
+  const progress = current / target;
   const unit = GOAL_TYPE_UNITS[goal.goal_type] || '';
-  const isComplete = pct >= 100;
+  const isComplete = progress >= 1;
 
   return (
-    <Card sx={{
-      position: 'relative',
-      '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-      '&:hover .card-actions': { opacity: 1 },
-    }}>
-      <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-        <IconButton size="small" onClick={(e) => setAnchorEl(e.currentTarget)} aria-label="goal actions">
-          <MoreVertIcon fontSize="small" />
-        </IconButton>
-      </Box>
-      <CardContent>
-        <Box display="flex" alignItems="flex-start" justifyContent="space-between" mb={1}>
-          <Box flex={1}>
-            <Typography variant="subtitle1" fontWeight={600}>{goal.name}</Typography>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip
-                label={goal.goal_type}
-                size="small"
-                color={isComplete ? 'success' : 'primary'}
-                variant="outlined"
-                sx={{ textTransform: 'capitalize' }}
-              />
-              {goal.end_date && (
-                <Chip label={`Until ${goal.end_date}`} size="small" variant="outlined" />
-              )}
-              {isComplete && (
-                <Chip icon={<EmojiEventsIcon />} label="Achieved!" size="small" color="success" />
-              )}
-            </Stack>
-          </Box>
-        </Box>
+    <Window title={goal.name}>
+      {isComplete && <StatusRibbon>Achieved</StatusRibbon>}
 
-        <Box mb={1}>
-          <Box display="flex" justifyContent="space-between" mb={0.5}>
-            <Typography variant="body2" color="text.secondary">
-              {current} / {target} {unit}
-            </Typography>
-            <Typography variant="body2" fontWeight={600}>{pct}%</Typography>
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={pct}
-            color={isComplete ? 'success' : 'primary'}
-            sx={{ height: 8, borderRadius: 4 }}
-          />
-        </Box>
+      <div className="flex flex-wrap gap-2">
+        <Chip tone={isComplete ? 'gold' : 'system'}>{capitalize(goal.goal_type)}</Chip>
+        {goal.end_date && <Chip>Until {formatDate(goal.end_date)}</Chip>}
+      </div>
 
-        <Typography variant="caption" color="text.secondary">
-          Started: {goal.start_date}
-        </Typography>
-      </CardContent>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-        <MenuItem onClick={() => { setAnchorEl(null); onEdit(goal); }}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
+      <StatTile plain value={formatNumber(current)} unit={`/ ${formatNumber(goal.target_value)} ${unit}`} className="mt-3" />
+      <ProgressBar label="Progress" value={progress} tone={isComplete ? 'gold' : 'system'} className="mt-2" />
+
+      <Text tone="muted" size="sm" className="mt-3">Started {formatDate(goal.start_date)}</Text>
+
+      <div className="mt-4 flex gap-2">
+        <Button size="sm" variant="ghost" onClick={() => onEdit(goal)} aria-label={`Edit ${goal.name}`}>
           Edit
-        </MenuItem>
-        <MenuItem onClick={() => { setAnchorEl(null); onDelete(goal); }} sx={{ color: 'error.main' }}>
-          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
+        </Button>
+        <Button size="sm" variant="danger" onClick={() => onDelete(goal)} aria-label={`Delete ${goal.name}`}>
           Delete
-        </MenuItem>
-      </Menu>
-    </Card>
+        </Button>
+      </div>
+    </Window>
   );
 }
 
@@ -114,9 +85,14 @@ export default function GoalsPage() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [alert, setAlert] = useState('');
+  const [notice, setNotice] = useState(null); // { text, tone }
 
   const [statsMap, setStatsMap] = useState({});
+
+  const showNotice = (text, tone = 'system') => {
+    setNotice({ text, tone });
+    setTimeout(() => setNotice(null), 3000);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -168,7 +144,8 @@ export default function GoalsPage() {
     setDialogOpen(true);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setFormError('');
     if (!form.name.trim()) { setFormError('Name is required.'); return; }
     if (form.target_value === '' || isNaN(Number(form.target_value))) {
@@ -193,11 +170,9 @@ export default function GoalsPage() {
       }
       setDialogOpen(false);
       load();
-      setAlert(editItem ? 'Goal updated.' : 'Goal created.');
-      setTimeout(() => setAlert(''), 3000);
+      showNotice(editItem ? 'Goal updated.' : 'Goal created.');
     } catch (err) {
-      const data = err.response?.data;
-      setFormError(data ? Object.values(data).flat().join(' ') : 'Save failed.');
+      setFormError(apiErrorMessage(err, 'Save failed. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -208,112 +183,85 @@ export default function GoalsPage() {
       await goalsApi.delete(deleteTarget.id);
       setDeleteTarget(null);
       load();
-      setAlert('Goal deleted.');
-      setTimeout(() => setAlert(''), 3000);
+      showNotice('Goal deleted.');
     } catch {
-      setAlert('Failed to delete.');
-      setTimeout(() => setAlert(''), 3000);
+      setDeleteTarget(null);
+      showNotice('Failed to delete.', 'danger');
     }
   };
 
+  const setField = (name) => (e) => setForm((p) => ({ ...p, [name]: e.target.value }));
+
   return (
-    <Box>
-      <Typography variant="h5" fontWeight={700} mb={2}>Goals</Typography>
+    <div className="grid gap-7">
+      <PageTitle title="Goals" description="Reach a target value, optionally before an end date." />
 
-      {alert && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-      <Box display="flex" gap={2} mb={3} flexWrap="wrap">
-        <FormControl size="small" sx={{ minWidth: 160 }}>
-          <InputLabel>Goal Type</InputLabel>
-          <Select value={filterType} label="Goal Type" onChange={(e) => setFilterType(e.target.value)}>
-            <MenuItem value="">All Types</MenuItem>
-            {GOAL_TYPES.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <InputLabel>Status</InputLabel>
-          <Select value={filterActive} label="Status" onChange={(e) => setFilterActive(e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            <MenuItem value="true">Active</MenuItem>
-            <MenuItem value="false">Completed</MenuItem>
-          </Select>
-        </FormControl>
-      </Box>
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        <SegmentedControl label="Show" options={STATUS_OPTIONS} value={filterActive} onChange={setFilterActive} />
+        <Select
+          label="Goal type"
+          options={TYPE_FILTER_OPTIONS}
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+          className="w-full sm:w-52"
+        />
+      </div>
 
       {loading ? (
-        <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
+        <div className="grid place-items-center pt-10">
+          <Spinner label="Loading goals" />
+        </div>
       ) : goals.length === 0 ? (
-        <Box textAlign="center" py={6}>
-          <EmojiEventsIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-          <Typography color="text.secondary">No goals found.</Typography>
-          <Button variant="outlined" sx={{ mt: 2 }} onClick={openCreate} startIcon={<AddIcon />}>
-            Create your first goal
-          </Button>
-        </Box>
+        <div className="grid justify-items-center gap-4 py-12 text-center">
+          <Text tone="muted">No goals found.</Text>
+          <Button variant="ghost" onClick={openCreate}>Create your first goal</Button>
+        </div>
       ) : (
-        <Grid container spacing={2}>
+        <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
           {goals.map((g) => (
-            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={g.id}>
-              <GoalCard goal={g} currentValue={statsMap[g.id]} onEdit={openEdit} onDelete={setDeleteTarget} />
-            </Grid>
+            <GoalCard key={g.id} goal={g} currentValue={statsMap[g.id]} onEdit={openEdit} onDelete={setDeleteTarget} />
           ))}
-        </Grid>
+        </div>
       )}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Goal' : 'New Goal'}</DialogTitle>
-        <DialogContent>
-          {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
-          <Stack spacing={2} mt={1}>
-            <TextField
-              label="Goal Name" value={form.name}
-              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              required inputProps={{ maxLength: 255 }}
-            />
-            <FormControl fullWidth>
-              <InputLabel>Goal Type</InputLabel>
-              <Select value={form.goal_type} label="Goal Type" onChange={(e) => setForm((p) => ({ ...p, goal_type: e.target.value }))}>
-                {GOAL_TYPES.map((t) => (
-                  <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>
-                    {t} ({GOAL_TYPE_UNITS[t]})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
-              label={`Target Value (${GOAL_TYPE_UNITS[form.goal_type]})`}
-              value={form.target_value}
-              onChange={(e) => setForm((p) => ({ ...p, target_value: e.target.value }))}
-              type="number" required
-              inputProps={{ min: 0, step: 'any' }}
-            />
-            <TextField
-              label="Start Date" type="date" value={form.start_date}
-              onChange={(e) => setForm((p) => ({ ...p, start_date: e.target.value }))}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="End Date (optional)" type="date" value={form.end_date}
-              onChange={(e) => setForm((p) => ({ ...p, end_date: e.target.value }))}
-              InputLabelProps={{ shrink: true }}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={editItem ? 'Edit goal' : 'New goal'}
+      >
+        <form onSubmit={handleSave} noValidate className="grid gap-4">
+          {formError && <Alert>{formError}</Alert>}
+          <TextField label="Goal name" value={form.name} onChange={setField('name')} required maxLength={255} />
+          <Select label="Goal type" options={TYPE_FORM_OPTIONS} value={form.goal_type} onChange={setField('goal_type')} />
+          <TextField
+            label={`Target value (${GOAL_TYPE_UNITS[form.goal_type]})`}
+            value={form.target_value}
+            onChange={setField('target_value')}
+            type="number"
+            required
+            min={0}
+            step="any"
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Start date" type="date" value={form.start_date} onChange={setField('start_date')} />
+            <TextField label="End date (optional)" type="date" value={form.end_date} onChange={setField('end_date')} />
+          </div>
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          </div>
+        </form>
       </Dialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Goal"
+        title="Delete goal"
         message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </Box>
+    </div>
   );
 }

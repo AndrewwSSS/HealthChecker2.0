@@ -37,7 +37,8 @@ export default function Layout() {
         }
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      {/* Extra bottom space when the + button is shown, so it never covers the last items. */}
+      <main className={`mx-auto max-w-6xl px-4 pt-8 sm:px-8 ${fabOnClick ? 'pb-28' : 'pb-8'}`}>
         <Outlet />
       </main>
 

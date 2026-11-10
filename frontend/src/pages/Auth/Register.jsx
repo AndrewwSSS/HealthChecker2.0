@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
+import { apiErrorMessage } from '../../utils/apiErrors';
 import { Alert, Button, PasswordField, Screen, TextField, TextLink, Window } from '../../ui-kit';
 
 export default function Register() {
@@ -36,14 +37,7 @@ export default function Register() {
       await register({ username: form.username, email: form.email, password: form.password });
       navigate('/login');
     } catch (err) {
-      // Field errors come as { field: ["message", ...] }. Anything else (e.g. a server
-      // crash page as plain text) gets the general message, never the raw response.
-      const data = err.response?.data;
-      const isFieldErrors = data && typeof data === 'object' && !Array.isArray(data);
-      const msgs = isFieldErrors
-        ? Object.values(data).flat().filter((m) => typeof m === 'string').join(' ')
-        : '';
-      setError(msgs || 'Registration failed. Please try again.');
+      setError(apiErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
       setLoading(false);
     }
