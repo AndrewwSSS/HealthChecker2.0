@@ -1,3 +1,5 @@
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
@@ -12,6 +14,14 @@ from account.selectors import user_get, user_list
 from account.services import user_create, user_update, user_update_password
 from common.pagination import get_paginated_response
 from common.mixins import ApiAdminMixin, ApiAuthMixin
+
+
+def check_password_rules(password: str, user: Account) -> None:
+    """Runs AUTH_PASSWORD_VALIDATORS; `user` lets them reject passwords like the username."""
+    try:
+        validate_password(password, user=user)
+    except DjangoValidationError as exc:
+        raise serializers.ValidationError(list(exc.messages))
 
 
 class UserDetailApi(ApiAdminMixin, APIView):
@@ -71,7 +81,7 @@ class UserCreateApi(APIView):
                 )
             ],
         )
-        password = serializers.CharField()
+        password = serializers.CharField(max_length=128, trim_whitespace=False)
         email = serializers.EmailField(
             validators=[
                 UniqueValidator(
@@ -81,6 +91,15 @@ class UserCreateApi(APIView):
                 )
             ],
         )
+
+        def validate(self, attrs):
+            # An unsaved user, so the rules can compare the password with the name and email.
+            user = Account(username=attrs["username"], email=attrs["email"])
+            try:
+                check_password_rules(attrs["password"], user)
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError({"password": exc.detail})
+            return attrs
 
     def post(self, request):
         serializer = self.InputSerializer(data=request.data)
@@ -173,11 +192,15 @@ class UserUpdateMeApi(ApiAuthMixin, APIView):
 
 class UserUpdatePasswordApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        current_password = serializers.CharField(required=True)
-        new_password = serializers.CharField(required=True)
+        current_password = serializers.CharField(required=True, trim_whitespace=False)
+        new_password = serializers.CharField(required=True, max_length=128, trim_whitespace=False)
+
+        def validate_new_password(self, value):
+            check_password_rules(value, self.context["request"].user)
+            return value
 
     def post(self, request):
-        serializer = self.InputSerializer(data=request.data)
+        serializer = self.InputSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
 
         success = user_update_password(

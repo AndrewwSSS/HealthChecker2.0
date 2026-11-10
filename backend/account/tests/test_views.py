@@ -45,6 +45,27 @@ class UserCreateApiTests(APITestCase):
         self.assertIn("email", response.data)
         self.assertEqual(Account.objects.count(), 1)
 
+    def test_weak_passwords_are_rejected(self):
+        weak = {
+            "short": "Ab1-xyz",
+            "common": "password123",
+            "numeric": "8264019375",
+            "like the username": "strongname1",
+        }
+        for reason, password in weak.items():
+            with self.subTest(reason):
+                response = self.client.post(
+                    self.url, {"username": "strongname1", "email": "s@example.com", "password": password}
+                )
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("password", response.data)
+        self.assertFalse(Account.objects.filter(username="strongname1").exists())
+
+    def test_password_spaces_are_kept(self):
+        # Login does not trim the password, so sign-up must not trim it either.
+        self.client.post(self.url, {"username": "spaces", "email": "sp@example.com", "password": " Pass-12345 "})
+        self.assertTrue(Account.objects.get(username="spaces").check_password(" Pass-12345 "))
+
     def test_database_conflict_returns_400_not_500(self):
         # Simulates two sign-ups with the same name at the same moment.
         with mock.patch("account.views.user_create", side_effect=IntegrityError):
@@ -178,3 +199,32 @@ class UserMeApiTests(APITestCase):
         self.client.force_authenticate(None)
         response = self.update({"username": "ghost"})
         self.assertIn(response.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
+
+
+class UserUpdatePasswordApiTests(APITestCase):
+    url = reverse("user-update-password")
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="me", email="me@example.com", password="Old-pass-123")
+        self.client.force_authenticate(self.user)
+
+    def test_changes_password(self):
+        response = self.client.post(self.url, {"current_password": "Old-pass-123", "new_password": "New-pass-456"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("New-pass-456"))
+
+    def test_wrong_current_password_is_rejected(self):
+        response = self.client.post(self.url, {"current_password": "wrong", "new_password": "New-pass-456"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Old-pass-123"))
+
+    def test_weak_new_password_is_rejected(self):
+        for password in ("1", "password123", "me@example.com"):
+            with self.subTest(password):
+                response = self.client.post(self.url, {"current_password": "Old-pass-123", "new_password": password})
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("new_password", response.data)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("Old-pass-123"))
