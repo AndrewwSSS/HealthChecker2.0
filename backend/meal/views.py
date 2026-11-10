@@ -84,7 +84,7 @@ class MealsListApi(ApiAuthMixin, APIView):
 
 class MealDeleteApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int) -> Response:
-        meal_delete(meal_id)
+        meal_delete(meal_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -101,6 +101,7 @@ class MealAddProductApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             product_id=serializer.validated_data["product_id"],
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -108,7 +109,7 @@ class MealAddProductApi(ApiAuthMixin, APIView):
 
 class MealRemoveProductApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, product_id: int) -> Response:
-        meal_remove_product(meal_id, product_id)
+        meal_remove_product(meal_id, product_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -124,6 +125,7 @@ class MealUpdateProductApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             product_id=product_id,
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -142,6 +144,7 @@ class MealAddDishApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             dish_id=serializer.validated_data["dish_id"],
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -149,7 +152,7 @@ class MealAddDishApi(ApiAuthMixin, APIView):
 
 class MealRemoveDishApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, dish_id: int) -> Response:
-        meal_remove_dish(meal_id, dish_id)
+        meal_remove_dish(meal_id, dish_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -165,6 +168,7 @@ class MealUpdateDishApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             dish_id=dish_id,
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -193,7 +197,7 @@ class SavedMealListCreateApi(ApiAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
 
         from django.shortcuts import get_object_or_404
-        meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"])
+        meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"], user=request.user)
 
         saved_meal = saved_meal_create_from_meal(
             meal=meal,

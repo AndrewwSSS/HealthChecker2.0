@@ -5,7 +5,7 @@ from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
-from dish.models import Dish, Product
+from dish.selectors import dish_list, product_list
 from meal.models import Meal, MealDish, MealProduct, MealType, SavedMeal, SavedMealDish, SavedMealProduct
 
 
@@ -26,14 +26,19 @@ def meal_totals_queryset(meal_qs: QuerySet[Meal]) -> QuerySet[Meal]:
     )
 
 
-def meal_delete(meal_id: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    meal.delete()
+def _user_meal(meal_id: int, user) -> Meal:
+    """The meal, only if it belongs to `user`. Others' meals give 404, so their IDs stay hidden."""
+    return get_object_or_404(Meal, id=meal_id, user=user)
 
 
-def meal_add_product(meal_id: int, product_id: int, grams: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    product = get_object_or_404(Product, id=product_id)
+def meal_delete(meal_id: int, *, user) -> None:
+    _user_meal(meal_id, user).delete()
+
+
+def meal_add_product(meal_id: int, product_id: int, grams: int, *, user) -> None:
+    meal = _user_meal(meal_id, user)
+    # Only products this user may see: their own, system and public ones.
+    product = get_object_or_404(product_list(user=user), id=product_id)
     MealProduct.objects.create(
         meal=meal,
         product=product,
@@ -46,20 +51,21 @@ def meal_add_product(meal_id: int, product_id: int, grams: int) -> None:
     )
 
 
-def meal_remove_product(meal_id: int, product_id: int) -> None:
-    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, product_id=product_id)
+def meal_remove_product(meal_id: int, product_id: int, *, user) -> None:
+    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, meal__user=user, product_id=product_id)
     meal_product.delete()
 
 
-def meal_update_product(meal_id: int, product_id: int, grams: int) -> None:
-    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, product_id=product_id)
+def meal_update_product(meal_id: int, product_id: int, grams: int, *, user) -> None:
+    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, meal__user=user, product_id=product_id)
     meal_product.grams = grams
     meal_product.save()
 
 
-def meal_add_dish(meal_id: int, dish_id: int, grams: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    dish = get_object_or_404(Dish, id=dish_id)
+def meal_add_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
+    meal = _user_meal(meal_id, user)
+    # Only dishes this user may see: their own, system and public ones.
+    dish = get_object_or_404(dish_list(user=user), id=dish_id)
     MealDish.objects.create(
         meal=meal,
         dish=dish,
@@ -72,13 +78,13 @@ def meal_add_dish(meal_id: int, dish_id: int, grams: int) -> None:
     )
 
 
-def meal_remove_dish(meal_id: int, dish_id: int) -> None:
-    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, dish_id=dish_id)
+def meal_remove_dish(meal_id: int, dish_id: int, *, user) -> None:
+    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, meal__user=user, dish_id=dish_id)
     meal_dish.delete()
 
 
-def meal_update_dish(meal_id: int, dish_id: int, grams: int) -> None:
-    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, dish_id=dish_id)
+def meal_update_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
+    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, meal__user=user, dish_id=dish_id)
     meal_dish.grams = grams
     meal_dish.save()
 
