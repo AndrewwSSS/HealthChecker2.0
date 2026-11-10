@@ -72,7 +72,7 @@ These apply whether a page still uses MUI or already uses the UI kit.
 - **Create and edit in a dialog.** Forms for new and edited items open in a dialog inside the same page, not on a separate route.
 - **Messages after an action.** The result of an action ("Template saved.", "Could not delete the meal.") is a toast: `const toast = useToast()` from [`src/contexts/toast.js`](../src/contexts/toast.js), then `toast(text)` or `toast(text, 'danger')`. Success hides after 3.5 s, errors after 7 s. Errors the user fixes in a form or dialog (a taken name, a duplicate meal) are an `Alert` inside that form, and the dialog stays open: a toast would disappear, and an open dialog covers it.
 - **Confirm before deleting.** Every delete asks for confirmation first, with the shared confirm dialog ([`ConfirmDialog`](../src/components/common/ConfirmDialog.jsx) today, its UI kit version after the move).
-- **Nutrition chips.** Protein, carbs, fat and calories are always shown with the shared macro badges ([`MacroBadges`](../src/components/common/MacroBadges.jsx) today).
+- **Nutrition chips.** Protein, carbs, fat and calories are always shown with [`NutritionChips`](../src/components/common/NutritionChips.jsx) (built from the kit `Chip`).
 - **Pagination and search.** List pages (Products, Dishes) pass `{ page, search }` to the API `list()` function.
 
 ## Styling

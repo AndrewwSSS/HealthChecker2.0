@@ -205,7 +205,7 @@ export default function ProductsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Products" description="Values are per 100 g. System products are shared with everyone." />
+      <PageTitle title="Products" description={"Values are per 100\u00a0g. System products are shared with everyone."} />
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField

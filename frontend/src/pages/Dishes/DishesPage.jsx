@@ -1,40 +1,133 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Grid, Typography, CircularProgress, Alert,
-  InputAdornment, IconButton, Stack, Pagination, Chip,
-  Autocomplete, Menu, MenuItem, ListItemIcon,
-  ToggleButtonGroup, ToggleButton
-} from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { useEffect, useState } from 'react';
 import { dishesApi } from '../../api/dishes';
 import { productsApi } from '../../api/products';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
-import MacroBadges from '../../components/common/MacroBadges';
+import { apiErrorMessage } from '../../utils/apiErrors';
+import { useAuth } from '../../contexts/auth';
 import { useFab } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
+import NutritionChips from '../../components/common/NutritionChips';
+import {
+  Alert, Button, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl,
+  Spinner, Text, TextArea, TextField, Window,
+} from '../../ui-kit';
 
+const PAGE_SIZE = 12;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+const NUTRIENTS = [
+  ['calories', 'Calories (kcal)'],
+  ['proteins', 'Protein (g)'],
+  ['fats', 'Fat (g)'],
+  ['carbohydrates', 'Carbs (g)'],
+];
 const EMPTY = {
   name: '', description: '', receipt: '',
   calories: '', proteins: '', fats: '', carbohydrates: '',
-  is_public: false, photo: null, product_ids: [],
+  ingredients: [], // [{ id, name }]
+  photo: null,
 };
+const SHOW_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'false', label: 'Mine' },
+  { value: 'true', label: 'System' },
+];
+
+// "120" or "120.7" → "120"; anything else (empty, negative, text) → null, so the filter is not sent.
+const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
+const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
+
+function DishWindow({ dish, isMine, onEdit, onDelete }) {
+  const ingredients = (dish.products || []).map((p) => p.name).join(', ');
+  return (
+    <Window
+      title={dish.name}
+      action={
+        dish.owner_id == null ? <Chip>System</Chip>
+        : dish.is_public ? <Chip tone="system">Public</Chip>
+        : null
+      }
+    >
+      {dish.photo && (
+        <img src={dish.photo} alt="" loading="lazy" className="mb-3 aspect-video w-full border border-system/16 object-cover" />
+      )}
+      {dish.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-2">{dish.description}</Text>}
+      <NutritionChips calories={dish.calories} proteins={dish.proteins} fats={dish.fats} carbohydrates={dish.carbohydrates} />
+      {ingredients && <Text tone="muted" size="sm" className="mt-3 line-clamp-2">With {ingredients}</Text>}
+      {isMine && (
+        <div className="mt-4 flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => onEdit(dish)} aria-label={`Edit ${dish.name}`}>Edit</Button>
+          <Button size="sm" variant="danger" onClick={() => onDelete(dish)} aria-label={`Delete ${dish.name}`}>Delete</Button>
+        </div>
+      )}
+    </Window>
+  );
+}
+
+/** Search products and tick the ones the dish contains. Picked ones stay at the top. */
+function IngredientPicker({ value, onChange }) {
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [found, setFound] = useState({ search: null, items: [], failed: false });
+
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query.trim()), 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  useEffect(() => {
+    if (!search) return undefined;
+    let cancelled = false;
+    productsApi.list({ search, limit: 20 })
+      .then((res) => ({ items: asList(res.data), failed: false }))
+      .catch(() => ({ items: [], failed: true }))
+      .then((r) => { if (!cancelled) setFound({ search, ...r }); });
+    return () => { cancelled = true; };
+  }, [search]);
+
+  const pickedIds = value.map((p) => p.id);
+  const results = search && found.search === search ? found.items.filter((p) => !pickedIds.includes(p.id)) : [];
+  const options = [...value, ...results].map((p) => ({
+    value: p.id,
+    label: p.name,
+    description: p.calories != null ? `${Math.round(p.calories)} kcal / 100 g` : undefined,
+  }));
+  const byId = new Map([...value, ...results].map((p) => [p.id, p]));
+
+  const emptyText = !search ? 'Search for a product to add it.'
+    : found.search !== search ? 'Searching…'
+    : found.failed ? 'Search failed. Please try again.'
+    : 'No products found.';
+
+  return (
+    <div className="grid gap-2">
+      <TextField label="Find ingredients" type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={100} />
+      <CheckboxList
+        label={`Ingredients (${value.length} picked)`}
+        options={options}
+        values={pickedIds}
+        onChange={(ids) => onChange(ids.map((id) => byId.get(id)).filter(Boolean).map(({ id, name, calories }) => ({ id, name, calories })))}
+        empty={emptyText}
+      />
+    </div>
+  );
+}
 
 export default function DishesPage() {
-  const [dishes, setDishes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [inputValue, setInputValue] = useState('');
+  const { user } = useAuth();
+  const toast = useToast();
+
+  // Filters. Changing one goes back to page 1.
+  const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [calMin, setCalMin] = useState('');
   const [calMax, setCalMax] = useState('');
-  const [isSystem, setIsSystem] = useState('');
+  const [show, setShow] = useState('');
+  const [page, setPage] = useState(1);
+  const [reload, setReload] = useState(0);
+  const [result, setResult] = useState({ view: null, items: [], count: 0, failed: false });
+
+  // Dialogs
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -42,65 +135,40 @@ export default function DishesPage() {
   const [saving, setSaving] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [menu, setMenu] = useState({ anchorEl: null, item: null });
 
-  const openMenu = (e, item) => { e.stopPropagation(); setMenu({ anchorEl: e.currentTarget, item }); };
-  const closeMenu = () => setMenu({ anchorEl: null, item: null });
-  const [alert, setAlert] = useState('');
-  const [allProducts, setAllProducts] = useState([]);
+  const min = wholeNumber(calMin);
+  const max = wholeNumber(calMax);
+  const view = [page, search, min, max, show].join('|');
 
-  const PAGE_SIZE = 10;
-
-  const load = async (p = page, q = search, cMin = calMin, cMax = calMax, sys = isSystem) => {
-    setLoading(true);
-    try {
-      const params = { limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE };
-      if (q) params.search = q;
-      if (cMin !== '') params.calories_min = cMin;
-      if (cMax !== '') params.calories_max = cMax;
-      if (sys !== '') params.is_system = sys;
-      const res = await dishesApi.list(params);
-      const data = res.data;
-      if (data.results) {
-        setDishes(data.results);
-        setTotalPages(Math.ceil((data.count || 1) / PAGE_SIZE));
-      } else {
-        setDishes(Array.isArray(data) ? data : []);
-        setTotalPages(1);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadProducts = async () => {
-    try {
-      const res = await productsApi.list({ page_size: 200 });
-      const data = res.data;
-      setAllProducts(data.results || (Array.isArray(data) ? data : []));
-    } catch { /* ignore */ }
-  };
-
-  const isFirst = useRef(true);
-
-  useEffect(() => { loadProducts(); }, []);
-
-  // Debounce text input → search query
   useEffect(() => {
-    const t = setTimeout(() => setSearch(inputValue), 400);
+    const t = setTimeout(() => {
+      setSearch(query.trim());
+      setPage(1);
+    }, 400);
     return () => clearTimeout(t);
-  }, [inputValue]);
+  }, [query]);
 
-  // Filters changed → reset to page 1
   useEffect(() => {
-    if (isFirst.current) { isFirst.current = false; return; }
-    setPage(1);
-  }, [search, calMin, calMax, isSystem]);
+    let cancelled = false;
+    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    if (search) params.search = search;
+    if (min !== null) params.calories_min = min;
+    if (max !== null) params.calories_max = max;
+    if (show) params.is_system = show;
+    dishesApi.list(params)
+      .then((res) => {
+        const data = res.data;
+        return Array.isArray(data)
+          ? { items: data, count: data.length, failed: false }
+          : { items: data?.results || [], count: data?.count || 0, failed: false };
+      })
+      .catch(() => ({ items: [], count: 0, failed: true }))
+      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show].join('|'), ...r }); });
+    return () => { cancelled = true; };
+  }, [page, search, min, max, show, reload]);
 
-  // Load whenever page or filters change
-  useEffect(() => {
-    load(page, search, calMin, calMax, isSystem);
-  }, [page, search, calMin, calMax, isSystem]);
+  const filterChange = (setter) => (value) => { setter(value); setPage(1); };
+  const refresh = () => setReload((n) => n + 1);
 
   const openCreate = () => {
     setEditItem(null);
@@ -121,259 +189,197 @@ export default function DishesPage() {
       proteins: item.proteins ?? '',
       fats: item.fats ?? '',
       carbohydrates: item.carbohydrates ?? '',
-      is_public: item.is_public || false,
+      ingredients: item.products || [],
       photo: null,
-      product_ids: item.products?.map((p) => p.id || p) || [],
     });
     setFormError('');
     setDialogOpen(true);
   };
 
-  const handleFormChange = (e) => {
-    const { name, value, type, files } = e.target;
-    if (type === 'file') {
-      setForm((p) => ({ ...p, photo: files[0] || null }));
-    } else {
-      setForm((p) => ({ ...p, [name]: value }));
+  const setField = (name) => (e) => { setForm((p) => ({ ...p, [name]: e.target.value })); setFormError(''); };
+
+  const choosePhoto = (e) => {
+    const file = e.target.files[0] || null;
+    if (file && file.size > MAX_PHOTO_BYTES) {
+      setForm((p) => ({ ...p, photo: null }));
+      setFormError('The photo must be 10 MB or smaller.');
+      return;
     }
+    setForm((p) => ({ ...p, photo: file }));
+    setFormError('');
   };
 
+  // AI reads the saved dish (name, description, recipe, ingredients), so it works only when editing.
   const handleSuggest = async () => {
-    if (!editItem) return;
     setSuggesting(true);
+    setFormError('');
     try {
-      const res = await dishesApi.suggestNutrition(editItem.id);
-      const d = res.data;
+      const { data } = await dishesApi.suggestNutrition(editItem.id);
       setForm((p) => ({
         ...p,
-        calories: d.calories ?? p.calories,
-        proteins: d.proteins ?? p.proteins,
-        fats: d.fats ?? p.fats,
-        carbohydrates: d.carbohydrates ?? p.carbohydrates,
+        calories: data.calories ?? p.calories,
+        proteins: data.proteins ?? p.proteins,
+        fats: data.fats ?? p.fats,
+        carbohydrates: data.carbohydrates ?? p.carbohydrates,
       }));
-    } catch {
-      setFormError('AI suggestion failed.');
+    } catch (err) {
+      setFormError(apiErrorMessage(err, 'The AI suggestion failed. Please try again.'));
     } finally {
       setSuggesting(false);
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setFormError('');
     if (!form.name.trim()) { setFormError('Name is required.'); return; }
+    // The server stores whole numbers and needs all four values.
+    const bad = NUTRIENTS.find(([key]) => !/^\d+$/.test(String(form[key]).trim()));
+    if (bad) { setFormError(`${bad[1]} must be a whole number, 0 or more.`); return; }
 
-    const safe = sanitizeFormData({
-      name: form.name,
+    const fields = sanitizeFormData({
+      name: form.name.trim(),
       description: form.description,
       receipt: form.receipt,
-      calories: form.calories !== '' ? Number(form.calories) : undefined,
-      proteins: form.proteins !== '' ? Number(form.proteins) : undefined,
-      fats: form.fats !== '' ? Number(form.fats) : undefined,
-      carbohydrates: form.carbohydrates !== '' ? Number(form.carbohydrates) : undefined,
-      is_public: form.is_public,
-      product_ids: form.product_ids,
+      is_public: editItem?.is_public ?? false,
+      ...Object.fromEntries(NUTRIENTS.map(([key]) => [key, Number(form[key])])),
     });
-
-    let payload;
-    if (form.photo) {
-      payload = new FormData();
-      Object.entries(safe).forEach(([k, v]) => {
-        if (v === undefined) return;
-        if (Array.isArray(v)) v.forEach((item) => payload.append(k, item));
-        else payload.append(k, v);
-      });
-      payload.append('photo', form.photo);
-    } else {
-      payload = safe;
-    }
+    // IDs are numbers, so they don't need cleaning.
+    const data = { ...fields, product_ids: form.ingredients.map((p) => p.id) };
 
     setSaving(true);
     try {
-      if (editItem) {
-        await dishesApi.update(editItem.id, payload);
-      } else {
-        await dishesApi.create(payload);
-      }
+      const { data: saved } = editItem ? await dishesApi.update(editItem.id, data) : await dishesApi.create(data);
       setDialogOpen(false);
-      load(page, search);
-      setAlert(editItem ? 'Dish updated.' : 'Dish created.');
-      setTimeout(() => setAlert(''), 3000);
+      refresh();
+      if (form.photo) {
+        // Separate request: a photo needs a file upload, and the data above stays plain JSON.
+        // The dish is already saved here, so a failure must not lead to saving it twice.
+        try {
+          const upload = new FormData();
+          upload.append('photo', form.photo);
+          await dishesApi.update(saved?.id ?? editItem.id, upload);
+          refresh();
+        } catch (err) {
+          toast(`Dish "${fields.name}" saved, but the photo upload failed: ${apiErrorMessage(err, 'please try again.')}`, 'danger');
+          return;
+        }
+      }
+      toast(`Dish "${fields.name}" ${editItem ? 'updated' : 'created'}.`);
     } catch (err) {
-      const data = err.response?.data;
-      setFormError(data ? Object.values(data).flat().join(' ') : 'Save failed.');
+      setFormError(apiErrorMessage(err, 'Could not save the dish. Please try again.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await dishesApi.delete(deleteTarget.id);
-      setDeleteTarget(null);
-      load(page, search);
-      setAlert('Dish deleted.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to delete.');
-      setTimeout(() => setAlert(''), 3000);
+      await dishesApi.delete(target.id);
+      if (result.items.length === 1 && page > 1) setPage(page - 1);
+      else refresh();
+      toast(`Dish "${target.name}" deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the dish. Please try again.'), 'danger');
     }
   };
 
+  const pageCount = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
+  const filtered = Boolean(search || min !== null || max !== null || show);
+
   return (
-    <Box>
-      {alert && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+    <div className="grid gap-7">
+      <PageTitle title="Dishes" description={"Recipes made from products. Values are per 100\u00a0g."} />
 
-      <Box sx={{ mb: 3, display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center', alignItems: 'center' }}>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
-          placeholder="Search dishes…"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          size="small"
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
-          sx={{ width: 560 }}
+          label="Search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          maxLength={100}
+          className="w-full sm:w-72"
         />
-        <TextField
-          label="Cal min" type="number" size="small" value={calMin}
-          onChange={(e) => setCalMin(e.target.value)}
-          inputProps={{ min: 0 }} sx={{ width: 100 }}
-        />
-        <TextField
-          label="Cal max" type="number" size="small" value={calMax}
-          onChange={(e) => setCalMax(e.target.value)}
-          inputProps={{ min: 0 }} sx={{ width: 100 }}
-        />
-        <ToggleButtonGroup
-          size="small" exclusive
-          value={isSystem}
-          onChange={(_, v) => setIsSystem(v ?? '')}
-        >
-          <ToggleButton value="">All</ToggleButton>
-          <ToggleButton value="false">Mine</ToggleButton>
-          <ToggleButton value="true">System</ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+        <div className="flex gap-3">
+          <TextField label="Min kcal" type="number" min={0} step={1} value={calMin}
+            onChange={(e) => filterChange(setCalMin)(e.target.value)} className="w-28" />
+          <TextField label="Max kcal" type="number" min={0} step={1} value={calMax}
+            onChange={(e) => filterChange(setCalMax)(e.target.value)} className="w-28" />
+        </div>
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} className="pb-1" />
+      </div>
 
-      {loading ? (
-        <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-      ) : dishes.length === 0 ? (
-        <Typography color="text.secondary">No dishes found.</Typography>
+      {result.view !== view ? (
+        <div className="grid place-items-center pt-10"><Spinner label="Loading dishes" /></div>
+      ) : result.failed ? (
+        <Alert>Could not load the dishes. Please reload the page.</Alert>
+      ) : result.items.length === 0 ? (
+        <div className="grid justify-items-center gap-4 py-12 text-center">
+          <Text tone="muted">{filtered ? 'No dishes match these filters.' : 'No dishes yet.'}</Text>
+          {!filtered && <Button variant="ghost" onClick={openCreate}>Add your first dish</Button>}
+        </div>
       ) : (
         <>
-          <Grid container spacing={2}>
-            {dishes.map((d) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={d.id}>
-                <Card sx={{
-                  height: '100%', display: 'flex', flexDirection: 'column',
-                  position: 'relative',
-                  '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                  '&:hover .card-actions': { opacity: 1 },
-                }}>
-                  <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                    <IconButton size="small" onClick={(e) => openMenu(e, d)} aria-label="dish actions">
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  <CardContent sx={{ flex: 1 }}>
-                    <Box display="flex" alignItems="flex-start" justifyContent="space-between" mb={1}>
-                      <Typography variant="subtitle1" fontWeight={600}>{d.name}</Typography>
-                      {d.is_public && <Chip label="Public" size="small" color="primary" />}
-                    </Box>
-                    {d.description && (
-                      <Typography variant="body2" color="text.secondary" mb={1} noWrap>
-                        {d.description}
-                      </Typography>
-                    )}
-                    <MacroBadges calories={d.calories} proteins={d.proteins} fats={d.fats} carbohydrates={d.carbohydrates} />
-                    {d.products?.length > 0 && (
-                      <Box mt={1}>
-                        <Typography variant="caption" color="text.secondary">
-                          {d.products.length} ingredient(s)
-                        </Typography>
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
+          <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {result.items.map((d) => (
+              <DishWindow
+                key={d.id}
+                dish={d}
+                isMine={user != null && d.owner_id === user.id}
+                onEdit={openEdit}
+                onDelete={setDeleteTarget}
+              />
             ))}
-          </Grid>
-          {totalPages > 1 && (
-            <Box display="flex" justifyContent="center" mt={3}>
-              <Pagination count={totalPages} page={page} onChange={(_, p) => setPage(p)} color="primary" />
-            </Box>
-          )}
+          </div>
+          <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Dish pages" />
         </>
       )}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Dish' : 'New Dish'}</DialogTitle>
-        <DialogContent>
-          {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
-          <Stack spacing={2} mt={1}>
-            <TextField label="Name" name="name" value={form.name} onChange={handleFormChange} required inputProps={{ maxLength: 255 }} />
-            <TextField label="Description" name="description" value={form.description} onChange={handleFormChange} multiline rows={2} inputProps={{ maxLength: 1000 }} />
-            <TextField label="Recipe / Instructions" name="receipt" value={form.receipt} onChange={handleFormChange} multiline rows={3} inputProps={{ maxLength: 5000 }} />
-
-            <Autocomplete
-              multiple
-              options={allProducts}
-              getOptionLabel={(o) => o.name || ''}
-              value={allProducts.filter((p) => form.product_ids.includes(p.id))}
-              onChange={(_, value) => setForm((p) => ({ ...p, product_ids: value.map((v) => v.id) }))}
-              renderInput={(params) => <TextField {...params} label="Ingredients (products)" />}
-            />
-
-            <Box display="flex" alignItems="center" gap={1}>
-              <Typography variant="body2" color="text.secondary" flex={1}>Nutrition per 100g</Typography>
-              {editItem && (
-                <Button size="small" startIcon={<AutoAwesomeIcon />} onClick={handleSuggest} disabled={suggesting}>
-                  {suggesting ? 'Suggesting…' : 'AI Suggest'}
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title={editItem ? 'Edit dish' : 'New dish'}>
+        <form onSubmit={handleSave} noValidate className="grid gap-4">
+          <TextField label="Name" value={form.name} onChange={setField('name')} required maxLength={255} autoFocus />
+          <TextArea label="Description" value={form.description} onChange={setField('description')} rows={2} maxLength={1000} />
+          <TextArea label="Recipe" value={form.receipt} onChange={setField('receipt')} rows={4} maxLength={5000} />
+          <IngredientPicker value={form.ingredients} onChange={(ingredients) => setForm((p) => ({ ...p, ingredients }))} />
+          <fieldset className="m-0 grid min-w-0 gap-4 border-0 p-0">
+            <legend className="mb-2 p-0 font-display text-sm text-mist">Per 100 g, whole numbers</legend>
+            {editItem && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button size="sm" variant="ghost" onClick={handleSuggest} disabled={suggesting}>
+                  {suggesting ? 'Asking AI…' : 'Suggest with AI'}
                 </Button>
-              )}
-            </Box>
-            <Grid container spacing={2}>
-              {['calories', 'proteins', 'fats', 'carbohydrates'].map((field) => (
-                <Grid size={{ xs: 6 }} key={field}>
-                  <TextField
-                    label={field.charAt(0).toUpperCase() + field.slice(1)}
-                    name={field} value={form[field]}
-                    onChange={handleFormChange} type="number"
-                    inputProps={{ min: 0, max: 99999 }} fullWidth
-                  />
-                </Grid>
+                <Text as="span" tone="muted" size="sm">Uses the saved dish. Check the values before saving.</Text>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-4">
+              {NUTRIENTS.map(([key, label]) => (
+                <TextField key={key} label={label} type="number" min={0} step={1} value={form[key]} onChange={setField(key)} required />
               ))}
-            </Grid>
-            <Button variant="outlined" component="label" fullWidth>
-              {form.photo ? form.photo.name : 'Upload Photo (optional)'}
-              <input type="file" hidden accept="image/*" onChange={handleFormChange} name="photo" />
-            </Button>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogActions>
+            </div>
+          </fieldset>
+          <FileField
+            label={editItem?.photo ? 'Replace photo' : 'Add photo'}
+            accept={PHOTO_TYPES}
+            file={form.photo}
+            onChange={choosePhoto}
+          />
+          {formError && <Alert>{formError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          </div>
+        </form>
       </Dialog>
-
-      <Menu anchorEl={menu.anchorEl} open={Boolean(menu.anchorEl)} onClose={closeMenu}>
-        <MenuItem onClick={() => { closeMenu(); openEdit(menu.item); }}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-          Edit
-        </MenuItem>
-        <MenuItem onClick={() => { closeMenu(); setDeleteTarget(menu.item); }} sx={{ color: 'error.main' }}>
-          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-          Delete
-        </MenuItem>
-      </Menu>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Dish"
-        message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
+        title="Delete dish"
+        message={`Delete "${deleteTarget?.name ?? ''}"? Meals that already use it keep their values.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </Box>
+    </div>
   );
 }
