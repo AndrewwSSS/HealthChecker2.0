@@ -145,7 +145,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
 | `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
-| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`, `danger`; `size`: `md`, `sm`; `to` | every page | Done |
+| `Button` | Action button, or a link when it gets `to`. `buttonClasses(variant, size)` gives the same look to elements that can't be a `<button>` | `variant`: `primary`, `ghost`, `danger`; `size`: `md`, `sm`; `to` | every page | Done |
 | `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
 | `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
 | `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `plain` (no box) | status, goals | Done |
@@ -156,9 +156,11 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
 | `TextArea` | Label + multi-line input, looks like `TextField`; optional character counter | `label`, `rows` (default 4), `maxLength` (shows `12 / 500` when `value` is given); standard textarea props | profile | Done |
 | `Select` | Label + native select | `label`, `options` (`{value, label}[]`); standard select props | goals | Done |
+| `ChoiceList` | Scrollable list where one item is picked, e.g. a search result; real radio buttons | `label`, `options` (`{value, label, description}[]`), `value`, `onChange`, `empty` | meals | Done |
+| `FileField` | "Choose file" button (ghost `Button` look) with the chosen file's name | `label`, `file`; standard file input props (`accept`, `onChange`) | meals | Done |
 | `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
 | `SegmentedControl` | Row of options, one selected (filters); real radio buttons, so arrow keys work | `label`, `options`, `value`, `onChange` | goals | Done |
-| `Tabs` | Tabs with panels | `tabs`, `value`, `onChange` | daily quest | To do |
+| `Tabs` | Tabs with one panel (the page passes the selected tab's content as children); arrow keys, Home and End move between tabs | `label`, `tabs` (`{value, label}[]`), `value`, `onChange` | daily quest, meals | Done |
 | `StatusRibbon` | Diagonal corner ribbon on a window | `tone`: `gold` (Achieved), `danger` | goals | Done |
 | `Alert` | Message box: errors are announced right away, success messages politely | `tone`: `danger`, `system` | login, goals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |

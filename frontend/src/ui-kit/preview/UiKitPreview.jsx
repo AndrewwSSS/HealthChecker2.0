@@ -2,10 +2,16 @@
 // Add new components and variants here in the same commit.
 import { useState } from 'react';
 import {
-  Alert, Button, Chip, ConfirmDialog, Dialog, Fab, FieldGroup, List, ListRow, PageTitle, PasswordField, ProgressBar,
-  Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Text, TextArea, TextField, TextLink, Tile, TopBar, Window,
-  WindowTag,
+  Alert, Button, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, PasswordField,
+  ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
+  Tile, TopBar, Window, WindowTag,
 } from '..';
+
+const PRODUCTS = [
+  { value: 1, label: 'Chicken breast', description: '165 kcal / 100 g' },
+  { value: 2, label: 'Brown rice', description: '111 kcal / 100 g' },
+  { value: 3, label: 'Greek yogurt', description: '59 kcal / 100 g' },
+];
 
 function Section({ title, children }) {
   return (
@@ -19,6 +25,9 @@ function Section({ title, children }) {
 export default function UiKitPreview() {
   const [name, setName] = useState('');
   const [bio, setBio] = useState('Runs every morning, tracks protein.');
+  const [tab, setTab] = useState('daily');
+  const [product, setProduct] = useState(2);
+  const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
   const [goalType, setGoalType] = useState('weight');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -201,6 +210,33 @@ export default function UiKitPreview() {
             <Button size="sm">Small</Button>
             <Button size="sm" variant="ghost">Small ghost</Button>
           </div>
+        </Section>
+
+        <Section title="Tabs">
+          <Tabs
+            label="Meals view"
+            tabs={[{ value: 'daily', label: 'Daily meals' }, { value: 'saved', label: 'Saved templates' }]}
+            value={tab}
+            onChange={setTab}
+          >
+            <Text tone="muted">{tab === 'daily' ? 'Panel: meals of the chosen day.' : 'Panel: saved meal templates.'}</Text>
+          </Tabs>
+        </Section>
+
+        <Section title="ChoiceList">
+          <div className="grid max-w-md gap-6">
+            <ChoiceList label="Search results" options={PRODUCTS} value={product} onChange={setProduct} />
+            <ChoiceList label="Empty" options={[]} value={null} onChange={() => {}} empty="No products found." />
+          </div>
+        </Section>
+
+        <Section title="FileField">
+          <FileField
+            label="Choose photo"
+            accept="image/*"
+            file={photo}
+            onChange={(e) => setPhoto(e.target.files[0] || null)}
+          />
         </Section>
 
         <Section title="TextArea">
