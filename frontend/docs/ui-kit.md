@@ -164,7 +164,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `StatusRibbon` | Diagonal corner ribbon on a window | `tone`: `gold` (Achieved), `danger` | goals | Done |
 | `Alert` | Message box: errors are announced right away, success messages politely | `tone`: `danger`, `system` | login, goals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
-| `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside, Escape closes) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
+| `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside; Escape or a click outside the window closes it) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
 | `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |
 | `TopBar` | Sticky top bar: brand, links (current one highlighted), actions. Below 1280 px the links move behind a Menu button (Escape closes it) | `brand`, `brandTo`, `links` (`{to, label}[]`), `actions` | every page | Done |
 | `Fab` | Floating "+" button, bottom right, for a page's main add action | `label` (accessible name), `onClick`, `floating` | list pages | Done |
