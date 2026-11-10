@@ -17,6 +17,7 @@ export { Spinner } from './Spinner';
 export { StatTile } from './StatTile';
 export { StatusRibbon } from './StatusRibbon';
 export { Text } from './Text';
+export { TextArea } from './TextArea';
 export { TextField } from './TextField';
 export { TextLink } from './TextLink';
 export { Tile } from './Tile';

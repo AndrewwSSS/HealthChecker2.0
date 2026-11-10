@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   Alert, Button, Chip, ConfirmDialog, Dialog, Fab, FieldGroup, List, ListRow, PageTitle, PasswordField, ProgressBar,
-  Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Text, TextField, TextLink, Tile, TopBar, Window,
+  Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Text, TextArea, TextField, TextLink, Tile, TopBar, Window,
   WindowTag,
 } from '..';
 
@@ -18,6 +18,7 @@ function Section({ title, children }) {
 
 export default function UiKitPreview() {
   const [name, setName] = useState('');
+  const [bio, setBio] = useState('Runs every morning, tracks protein.');
   const [filter, setFilter] = useState('all');
   const [goalType, setGoalType] = useState('weight');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -200,6 +201,10 @@ export default function UiKitPreview() {
             <Button size="sm">Small</Button>
             <Button size="sm" variant="ghost">Small ghost</Button>
           </div>
+        </Section>
+
+        <Section title="TextArea">
+          <TextArea label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} className="max-w-md" />
         </Section>
 
         <Section title="TextField and PasswordField">

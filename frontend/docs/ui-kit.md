@@ -154,6 +154,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
 | `TextField` | Label + input | `label`; `end` (content inside the right edge); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
+| `TextArea` | Label + multi-line input, looks like `TextField`; optional character counter | `label`, `rows` (default 4), `maxLength` (shows `12 / 500` when `value` is given); standard textarea props | profile | Done |
 | `Select` | Label + native select | `label`, `options` (`{value, label}[]`); standard select props | goals | Done |
 | `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
 | `SegmentedControl` | Row of options, one selected (filters); real radio buttons, so arrow keys work | `label`, `options`, `value`, `onChange` | goals | Done |
