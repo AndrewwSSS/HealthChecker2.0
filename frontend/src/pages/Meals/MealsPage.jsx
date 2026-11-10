@@ -1,878 +1,404 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, CircularProgress, Alert,
-  Stack, IconButton, Select, MenuItem, FormControl,
-  InputLabel, Chip, Collapse, List, ListItem, ListItemText,
-  Divider, Tooltip, Tabs, Tab, Grid
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import CheckIcon from '@mui/icons-material/Check';
-import CloseIcon from '@mui/icons-material/Close';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
-import BookmarkIcon from '@mui/icons-material/Bookmark';
-import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { useEffect, useState } from 'react';
 import { mealsApi } from '../../api/meals';
-import { productsApi } from '../../api/products';
-import { dishesApi } from '../../api/dishes';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
-import MacroBadges from '../../components/common/MacroBadges';
+import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFabContext } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
+import NutritionChips from '../../components/common/NutritionChips';
+import {
+  Alert, Button, ConfirmDialog, Dialog, List, ListRow, PageTitle, Select, Spinner, StatTile, Tabs, Text, TextField, Window,
+} from '../../ui-kit';
+import MealWindow from './MealWindow';
+import AddItemDialog from './AddItemDialog';
+import PhotoAnalyzeDialog from './PhotoAnalyzeDialog';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
-const today = () => new Date().toISOString().slice(0, 10);
+const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+// Today in the user's time zone, as YYYY-MM-DD.
+const localToday = () => new Date().toLocaleDateString('en-CA');
+const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
+const sum = (meals, field) => meals.reduce((s, m) => s + (m[field] || 0), 0);
 
-function MealCard({ meal, onDelete, onAddProduct, onAddDish, onRemoveProduct, onRemoveDish, onUpdateProduct, onUpdateDish, onAnalyzePhoto, onSave }) {
-  const [expanded, setExpanded] = useState(true);
-  const [addOpen, setAddOpen] = useState(null); // 'product' | 'dish' | null
-  const [hovered, setHovered] = useState(false);
-  const [editing, setEditing] = useState(null); // { type: 'product'|'dish', id, grams }
+const TABS = [
+  { value: 'daily', label: 'Daily meals' },
+  { value: 'saved', label: 'Saved templates' },
+];
+const TYPE_OPTIONS = MEAL_TYPES.map((t) => ({ value: t, label: capitalize(t) }));
+const TYPE_FILTER_OPTIONS = [{ value: '', label: 'All meals' }, ...TYPE_OPTIONS];
+const DATE_LIMITS = { min: '2000-01-01', max: '2099-12-31' };
 
-  const startEdit = (type, item) => setEditing({ type, id: item.id, grams: String(item.grams), original: item.grams });
-  const cancelEdit = () => setEditing(null);
-  const commitEdit = () => {
-    const g = parseInt(editing.grams, 10);
-    if (!g || g < 1) return;
-    if (g !== editing.original) {
-      if (editing.type === 'product') onUpdateProduct(meal, editing.id, g);
-      else onUpdateDish(meal, editing.id, g);
-    }
-    setEditing(null);
-  };
-  const onEditKeyDown = (e) => {
-    if (e.key === 'Enter') commitEdit();
-    if (e.key === 'Escape') cancelEdit();
-  };
-
-  const totalCalories = (meal.total_calories || 0) + (meal.ai_calories || 0);
-
-  return (
-    <Card sx={{ mb: 2 }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <CardContent>
-        <Box
-          display="flex" alignItems="center" justifyContent="space-between"
-          onClick={() => setExpanded(!expanded)}
-          sx={{ cursor: 'pointer', userSelect: 'none' }}
-        >
-          <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
-            <Chip label={meal.meal_type} color="primary" size="small" sx={{ textTransform: 'capitalize' }} />
-            <Chip label={`${Math.round(totalCalories)} kcal`} size="small" variant="outlined" />
-            {(meal.total_proteins > 0 || meal.total_fats > 0 || meal.total_carbohydrates > 0) && (
-              <MacroBadges
-                proteins={meal.total_proteins}
-                fats={meal.total_fats}
-                carbohydrates={meal.total_carbohydrates}
-              />
-            )}
-          </Box>
-          <Box onClick={(e) => e.stopPropagation()} display="flex" alignItems="center">
-            <Box sx={{ display: 'flex', opacity: hovered ? 1 : 0, transition: 'opacity 0.15s' }}>
-              <Tooltip title="Save as template">
-                <IconButton size="small" onClick={() => onSave(meal)} aria-label="save meal template">
-                  <BookmarkBorderIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Analyze photo (AI)">
-                <IconButton size="small" onClick={() => onAnalyzePhoto(meal)} aria-label="analyze photo">
-                  <PhotoCameraIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <IconButton size="small" color="error" onClick={() => onDelete(meal)} aria-label="delete meal">
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </Box>
-            <IconButton size="small" onClick={() => setExpanded(!expanded)} aria-label="expand meal">
-              {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            </IconButton>
-          </Box>
-        </Box>
-
-        <Collapse in={expanded}>
-          <Box mt={2}>
-            {meal.products?.length === 0 && meal.dishes?.length === 0 && !meal.ai_calories && (
-              <Typography variant="body2" color="text.secondary">No items yet.</Typography>
-            )}
-
-            {meal.products?.length > 0 && (
-              <Box mb={1}>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>PRODUCTS</Typography>
-                <List dense disablePadding>
-                  {meal.products.map((p) => {
-                    const isEditing = editing?.type === 'product' && editing.id === p.id;
-                    return (
-                      <ListItem
-                        key={p.id}
-                        disableGutters
-                        sx={{
-                          '& .item-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                          '&:hover .item-actions': { opacity: 1 },
-                        }}
-                      >
-                        <ListItemText primary={p.name} secondary={
-                          isEditing ? (
-                            <TextField
-                              value={editing.grams}
-                              onChange={(e) => setEditing((prev) => ({ ...prev, grams: e.target.value }))}
-                              onKeyDown={onEditKeyDown}
-                              onBlur={commitEdit}
-                              size="small"
-                              type="number"
-                              inputProps={{ min: 1, max: 9999, style: { width: 64, padding: '2px 6px' } }}
-                              autoFocus
-                              onClick={(e) => e.stopPropagation()}
-                              sx={{ mt: 0.25 }}
-                            />
-                          ) : (
-                            <span>
-                              <span
-                                onDoubleClick={() => startEdit('product', p)}
-                                style={{ cursor: 'text', borderBottom: '1px dashed currentColor' }}
-                              >{p.grams}g</span>
-                              {` · ${Math.round(p.calories ?? 0)} kcal / ${Math.round(p.proteins ?? 0)} / ${Math.round(p.fats ?? 0)} / ${Math.round(p.carbohydrates ?? 0)}`}
-                            </span>
-                          )
-                        } />
-                        {isEditing ? (
-                          <Box display="flex">
-                            <IconButton size="small" color="success" onClick={commitEdit} aria-label="save grams">
-                              <CheckIcon fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" onClick={cancelEdit} aria-label="cancel edit">
-                              <CloseIcon fontSize="small" />
-                            </IconButton>
-                          </Box>
-                        ) : (
-                          <Box className="item-actions" display="flex">
-                            <IconButton size="small" onClick={() => startEdit('product', p)} aria-label="edit grams">
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" color="error" onClick={() => onRemoveProduct(meal, p)} aria-label="remove product">
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Box>
-                        )}
-                      </ListItem>
-                    );
-                  })}
-                </List>
-              </Box>
-            )}
-
-            {meal.dishes?.length > 0 && (
-              <Box mb={1}>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>DISHES</Typography>
-                <List dense disablePadding>
-                  {meal.dishes.map((d) => {
-                    const isEditing = editing?.type === 'dish' && editing.id === d.id;
-                    return (
-                      <ListItem
-                        key={d.id}
-                        disableGutters
-                        sx={{
-                          '& .item-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                          '&:hover .item-actions': { opacity: 1 },
-                        }}
-                      >
-                        <ListItemText primary={d.name} secondary={
-                          isEditing ? (
-                            <TextField
-                              value={editing.grams}
-                              onChange={(e) => setEditing((prev) => ({ ...prev, grams: e.target.value }))}
-                              onKeyDown={onEditKeyDown}
-                              onBlur={commitEdit}
-                              size="small"
-                              type="number"
-                              inputProps={{ min: 1, max: 9999, style: { width: 64, padding: '2px 6px' } }}
-                              autoFocus
-                              onClick={(e) => e.stopPropagation()}
-                              sx={{ mt: 0.25 }}
-                            />
-                          ) : (
-                            <span>
-                              <span
-                                onDoubleClick={() => startEdit('dish', d)}
-                                style={{ cursor: 'text', borderBottom: '1px dashed currentColor' }}
-                              >{d.grams}g</span>
-                              {` · ${Math.round(d.calories ?? 0)} kcal / ${Math.round(d.proteins ?? 0)} / ${Math.round(d.fats ?? 0)} / ${Math.round(d.carbohydrates ?? 0)}`}
-                            </span>
-                          )
-                        } />
-                        {isEditing ? (
-                          <Box display="flex">
-                            <IconButton size="small" color="success" onClick={commitEdit} aria-label="save grams">
-                              <CheckIcon fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" onClick={cancelEdit} aria-label="cancel edit">
-                              <CloseIcon fontSize="small" />
-                            </IconButton>
-                          </Box>
-                        ) : (
-                          <Box className="item-actions" display="flex">
-                            <IconButton size="small" onClick={() => startEdit('dish', d)} aria-label="edit grams">
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                            <IconButton size="small" color="error" onClick={() => onRemoveDish(meal, d)} aria-label="remove dish">
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Box>
-                        )}
-                      </ListItem>
-                    );
-                  })}
-                </List>
-              </Box>
-            )}
-
-            {meal.ai_calories != null && meal.ai_calories > 0 && (
-              <Box mt={1} p={1.5} bgcolor="secondary.50" borderRadius={1} border="1px dashed" borderColor="secondary.light">
-                <Box display="flex" alignItems="center" gap={1} mb={0.5}>
-                  <AutoAwesomeIcon fontSize="small" color="secondary" />
-                  <Typography variant="body2" fontWeight={600}>AI Analysis</Typography>
-                </Box>
-                <MacroBadges
-                  calories={meal.ai_calories}
-                  proteins={meal.ai_proteins}
-                  fats={meal.ai_fats}
-                  carbohydrates={meal.ai_carbohydrates}
-                />
-                {meal.ai_explanation && (
-                  <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                    {meal.ai_explanation}
-                  </Typography>
-                )}
-              </Box>
-            )}
-
-            <Divider sx={{ my: 1 }} />
-            <Stack direction="row" spacing={1}>
-              <Button size="small" startIcon={<AddIcon />} onClick={() => setAddOpen('product')}>
-                Add Product
-              </Button>
-              <Button size="small" startIcon={<AddIcon />} onClick={() => setAddOpen('dish')}>
-                Add Dish
-              </Button>
-            </Stack>
-          </Box>
-        </Collapse>
-      </CardContent>
-
-      <AddItemDialog
-        open={Boolean(addOpen)}
-        type={addOpen}
-        onClose={() => setAddOpen(null)}
-        onAdd={(item, grams) => {
-          if (addOpen === 'product') onAddProduct(meal, item, grams);
-          else onAddDish(meal, item, grams);
-          setAddOpen(null);
-        }}
-      />
-    </Card>
-  );
-}
-
-function AddItemDialog({ open, type, onClose, onAdd }) {
-  const [inputValue, setInputValue] = useState('');
-  const [search, setSearch] = useState('');
-  const [results, setResults] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [grams, setGrams] = useState('100');
-  // Which search ("type:query") the last finished request was for
-  const [finishedSearch, setFinishedSearch] = useState('');
-  const reqRef = useRef(0);
-
-  // Debounce inputValue → search
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(inputValue), 400);
-    return () => clearTimeout(t);
-  }, [inputValue]);
-
-  // Fire search when debounced query changes
-  useEffect(() => {
-    if (!open) return;
-    if (!search.trim()) return;
-    const id = ++reqRef.current;
-    const fn = type === 'product' ? productsApi.list : dishesApi.list;
-    fn({ search })
-      .then((res) => {
-        if (id !== reqRef.current) return;
-        const data = res.data;
-        setResults(data.results || (Array.isArray(data) ? data : []));
-      })
-      .catch(() => {})
-      .finally(() => { if (id === reqRef.current) setFinishedSearch(`${type}:${search}`); });
-  }, [search, open, type]);
-
-  // Loading = a search is running whose answer hasn't arrived yet.
-  const loading = open && search.trim() !== '' && finishedSearch !== `${type}:${search}`;
-
-  // An empty search shows no results (derived here instead of resetting state in the effect).
-  const visibleResults = search.trim() ? results : [];
-
-  const reset = () => { setInputValue(''); setSearch(''); setResults([]); setSelected(null); setGrams('100'); };
-
-  return (
-    <Dialog open={open} onClose={() => { reset(); onClose(); }} maxWidth="xs" fullWidth>
-      <DialogTitle>Add {type === 'product' ? 'Product' : 'Dish'}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} mt={1}>
-          <TextField
-            label="Search"
-            value={inputValue}
-            onChange={(e) => { setInputValue(e.target.value); setSelected(null); }}
-            size="small"
-            fullWidth
-            autoFocus
-            inputProps={{ maxLength: 100 }}
-            InputProps={{ endAdornment: loading ? <CircularProgress size={16} /> : null }}
-          />
-          <List dense sx={{ maxHeight: 200, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-            {visibleResults.map((r) => (
-              <ListItem
-                key={r.id}
-                button
-                selected={selected?.id === r.id}
-                onClick={() => setSelected(r)}
-              >
-                <ListItemText
-                  primary={r.name}
-                  secondary={`${r.calories ?? '?'} kcal/100g`}
-                />
-              </ListItem>
-            ))}
-            {visibleResults.length === 0 && (
-              <ListItem>
-                <ListItemText secondary={inputValue.trim() && !loading ? 'No results found.' : 'Type to search…'} />
-              </ListItem>
-            )}
-          </List>
-          {selected && (
-            <TextField
-              label="Grams"
-              value={grams}
-              onChange={(e) => setGrams(e.target.value)}
-              type="number"
-              inputProps={{ min: 1, max: 9999 }}
-              size="small"
-            />
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={() => { reset(); onClose(); }}>Cancel</Button>
-        <Button
-          variant="contained"
-          disabled={!selected || !grams}
-          onClick={() => { onAdd(selected, Number(grams)); reset(); }}
-        >
-          Add
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
-function PhotoAnalyzeDialog({ meal, open, onClose, onDone }) {
-  const [photo, setPhoto] = useState(null);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
-
-  const handleAnalyze = async () => {
-    if (!photo) return;
-    setAnalyzing(true);
-    setError('');
-    try {
-      const fd = new FormData();
-      fd.append('photo', photo);
-      const res = await mealsApi.analyzePhoto(meal.id, fd);
-      setResult(res.data);
-    } catch {
-      setError('AI analysis failed. Try again.');
-    } finally {
-      setAnalyzing(false);
-    }
-  };
-
-  const handleApply = async () => {
-    if (!result) return;
-    const safe = sanitizeFormData(result);
-    await mealsApi.updateAiNutrition(meal.id, safe);
-    onDone();
-    setPhoto(null); setResult(null); setError('');
-    onClose();
-  };
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>AI Photo Analysis</DialogTitle>
-      <DialogContent>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Stack spacing={2} mt={1}>
-          <Button variant="outlined" component="label" fullWidth>
-            {photo ? photo.name : 'Choose Meal Photo'}
-            <input type="file" hidden accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} />
-          </Button>
-          {result && (
-            <Box p={2} bgcolor="success.50" borderRadius={1} border="1px solid" borderColor="success.light">
-              <Typography variant="body2" fontWeight={600} mb={1}>AI detected:</Typography>
-              <MacroBadges
-                calories={result.calories}
-                proteins={result.proteins}
-                fats={result.fats}
-                carbohydrates={result.carbohydrates}
-              />
-              {result.explanation && (
-                <Typography variant="caption" display="block" mt={1}>{result.explanation}</Typography>
-              )}
-            </Box>
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        {!result ? (
-          <Button variant="contained" onClick={handleAnalyze} disabled={!photo || analyzing} startIcon={<AutoAwesomeIcon />}>
-            {analyzing ? 'Analyzing…' : 'Analyze'}
-          </Button>
-        ) : (
-          <Button variant="contained" color="success" onClick={handleApply}>
-            Apply Results
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
-  );
-}
+// "2026-11-10" → "Tuesday, November 10" (read as a calendar date, so no time-zone shift).
+const formatDay = (d) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
 export default function MealsPage() {
   const { registerFab } = useFabContext();
-  const [tab, setTab] = useState(0);
+  const toast = useToast();
+  const [tab, setTab] = useState('daily');
 
-  // Daily meals
-  const [meals, setMeals] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [date, setDate] = useState(today());
-  const [filterMealType, setFilterMealType] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newMealType, setNewMealType] = useState('breakfast');
-  const [creating, setCreating] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [photoMeal, setPhotoMeal] = useState(null);
-  const [saveDialog, setSaveDialog] = useState(null);
-  const [saveName, setSaveName] = useState('');
-  const [alert, setAlert] = useState('');
+  // Daily meals. "view" = what is shown; "reload" refreshes it after a change without a spinner.
+  const [date, setDate] = useState(localToday);
+  const [filterType, setFilterType] = useState('');
+  const [reload, setReload] = useState(0);
+  const [daily, setDaily] = useState({ view: null, meals: [], failed: false });
+  const view = `${date}|${filterType}`;
 
   // Saved templates
-  const [savedMeals, setSavedMeals] = useState([]);
-  const [savedLoading, setSavedLoading] = useState(false);
-  const [loadDialog, setLoadDialog] = useState(null);
-  const [loadDate, setLoadDate] = useState(today());
-  const [loadMealType, setLoadMealType] = useState('breakfast');
-  const [deleteSavedTarget, setDeleteSavedTarget] = useState(null);
+  const [savedReload, setSavedReload] = useState(0);
+  const [saved, setSaved] = useState({ loaded: false, items: [], failed: false });
+
+  // Dialogs
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newType, setNewType] = useState('breakfast');
+  const [createError, setCreateError] = useState('');
+  const [addFor, setAddFor] = useState(null); // { meal, type }
+  const [photoMeal, setPhotoMeal] = useState(null);
+  const [saveFor, setSaveFor] = useState(null);
+  const [templateName, setTemplateName] = useState('');
+  const [templateError, setTemplateError] = useState('');
+  const [loadFor, setLoadFor] = useState(null);
+  const [loadDate, setLoadDate] = useState(localToday);
+  const [loadType, setLoadType] = useState('breakfast');
+  const [loadError, setLoadError] = useState('');
+  const [deleteMeal, setDeleteMeal] = useState(null);
+  const [deleteTemplate, setDeleteTemplate] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    registerFab(tab === 0 ? () => setCreateOpen(true) : null);
+    let cancelled = false;
+    const params = { date_from: date, date_to: date };
+    if (filterType) params.meal_type = filterType;
+    mealsApi.list(params)
+      .then((res) => ({ meals: asList(res.data), failed: false }))
+      .catch(() => ({ meals: [], failed: true }))
+      .then((result) => { if (!cancelled) setDaily({ view: `${date}|${filterType}`, ...result }); });
+    return () => { cancelled = true; };
+  }, [date, filterType, reload]);
+
+  useEffect(() => {
+    if (tab !== 'saved') return undefined;
+    let cancelled = false;
+    mealsApi.listSaved()
+      .then((res) => ({ items: asList(res.data), failed: false }))
+      .catch(() => ({ items: [], failed: true }))
+      .then((result) => { if (!cancelled) setSaved({ loaded: true, ...result }); });
+    return () => { cancelled = true; };
+  }, [tab, savedReload]);
+
+  // The + button adds a meal, only on the daily tab.
+  useEffect(() => {
+    registerFab(tab === 'daily' ? () => { setCreateError(''); setCreateOpen(true); } : null);
     return () => registerFab(null);
-  }, [tab]);
+  }, [tab, registerFab]);
 
-  const load = async (d = date, mt = filterMealType) => {
-    setLoading(true);
+  const refresh = () => setReload((n) => n + 1);
+
+  // Runs a change outside a dialog, refreshes the meals, and reports the result in a toast.
+  const run = async (action, successText, failText) => {
     try {
-      const params = { date_from: d, date_to: d };
-      if (mt) params.meal_type = mt;
-      const res = await mealsApi.list(params);
-      const data = res.data;
-      setMeals(Array.isArray(data) ? data : data?.results || []);
-    } finally {
-      setLoading(false);
+      await action();
+      refresh();
+      if (successText) toast(successText);
+    } catch (err) {
+      toast(apiErrorMessage(err, failText), 'danger');
     }
   };
 
-  const loadSaved = async () => {
-    setSavedLoading(true);
-    try {
-      const res = await mealsApi.listSaved();
-      const data = res.data;
-      setSavedMeals(Array.isArray(data) ? data : data?.results || []);
-    } finally {
-      setSavedLoading(false);
-    }
+  const openCreate = () => {
+    setCreateError('');
+    setCreateOpen(true);
   };
 
-  useEffect(() => { load(date, filterMealType); }, [date, filterMealType]);
-  useEffect(() => { if (tab === 1) loadSaved(); }, [tab]);
-
-  const handleCreate = async () => {
-    setCreating(true);
+  // Errors stay in the dialog (e.g. "A lunch meal already exists for this date."), so the user can pick another type.
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setCreateError('');
     try {
-      const safe = sanitizeFormData({ date: `${date}T12:00:00Z`, meal_type: newMealType });
-      await mealsApi.create(safe);
+      await mealsApi.create(sanitizeFormData({ date: `${date}T12:00:00Z`, meal_type: newType }));
       setCreateOpen(false);
-      load();
-    } catch {
-      setAlert('Failed to create meal.');
-      setTimeout(() => setAlert(''), 3000);
+      refresh();
+      toast(`${capitalize(newType)} added.`);
+    } catch (err) {
+      setCreateError(apiErrorMessage(err, 'Could not add the meal. Please try again.'));
     } finally {
-      setCreating(false);
+      setBusy(false);
     }
   };
 
-  const handleDelete = async () => {
+  // Throws on failure: AddItemDialog shows the error and stays open.
+  const handleAddItem = async (item, grams) => {
+    const { meal, type } = addFor;
+    await (type === 'product'
+      ? mealsApi.addProduct(meal.id, { product_id: item.id, grams })
+      : mealsApi.addDish(meal.id, { dish_id: item.id, grams }));
+    setAddFor(null);
+    refresh();
+    toast(`${item.name} added.`);
+  };
+
+  const handleUpdateItem = (meal, item, grams) => run(
+    () => (item.kind === 'product'
+      ? mealsApi.updateProduct(meal.id, item.id, { grams })
+      : mealsApi.updateDish(meal.id, item.id, { grams })),
+    null,
+    'Could not change the grams.',
+  );
+
+  const handleRemoveItem = (meal, item) => run(
+    () => (item.kind === 'product' ? mealsApi.removeProduct(meal.id, item.id) : mealsApi.removeDish(meal.id, item.id)),
+    `${item.name} removed.`,
+    `Could not remove ${item.name}.`,
+  );
+
+  const handleDeleteMeal = async () => {
+    const meal = deleteMeal;
+    setDeleteMeal(null);
+    await run(() => mealsApi.delete(meal.id), `${capitalize(meal.meal_type)} deleted.`, 'Could not delete the meal.');
+  };
+
+  const openSaveTemplate = (meal) => {
+    setSaveFor(meal);
+    setTemplateName('');
+    setTemplateError('');
+  };
+
+  const handleSaveTemplate = async (e) => {
+    e.preventDefault();
+    if (!templateName.trim()) { setTemplateError('Enter a name for the template.'); return; }
+    setBusy(true);
     try {
-      await mealsApi.delete(deleteTarget.id);
-      setDeleteTarget(null);
-      load();
-    } catch {
-      setAlert('Failed to delete meal.');
-      setTimeout(() => setAlert(''), 3000);
+      await mealsApi.saveMeal(sanitizeFormData({ meal_id: saveFor.id, name: templateName.trim() }));
+      setSaveFor(null);
+      setSavedReload((n) => n + 1);
+      toast(`Template "${templateName.trim()}" saved.`);
+    } catch (err) {
+      setTemplateError(apiErrorMessage(err, 'Could not save the template.'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleAddProduct = async (meal, product, grams) => {
-    try {
-      await mealsApi.addProduct(meal.id, { product_id: product.id, grams });
-      load();
-    } catch {
-      setAlert('Failed to add product.');
-      setTimeout(() => setAlert(''), 3000);
-    }
+  const openLoadTemplate = (template) => {
+    setLoadFor(template);
+    setLoadDate(localToday());
+    setLoadType('breakfast');
+    setLoadError('');
   };
 
-  const handleAddDish = async (meal, dish, grams) => {
+  const handleLoadTemplate = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setLoadError('');
     try {
-      await mealsApi.addDish(meal.id, { dish_id: dish.id, grams });
-      load();
-    } catch {
-      setAlert('Failed to add dish.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleRemoveProduct = async (meal, product) => {
-    try {
-      await mealsApi.removeProduct(meal.id, product.id);
-      load();
-    } catch {
-      setAlert('Failed to remove product.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleRemoveDish = async (meal, dish) => {
-    try {
-      await mealsApi.removeDish(meal.id, dish.id);
-      load();
-    } catch {
-      setAlert('Failed to remove dish.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleUpdateProduct = async (meal, productId, grams) => {
-    try {
-      await mealsApi.updateProduct(meal.id, productId, { grams });
-      load();
-    } catch {
-      setAlert('Failed to update product.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleUpdateDish = async (meal, dishId, grams) => {
-    try {
-      await mealsApi.updateDish(meal.id, dishId, { grams });
-      load();
-    } catch {
-      setAlert('Failed to update dish.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleSaveMeal = async () => {
-    if (!saveName.trim()) return;
-    const safe = sanitizeFormData({ meal_id: saveDialog.id, name: saveName });
-    try {
-      await mealsApi.saveMeal(safe);
-      setSaveDialog(null);
-      setSaveName('');
-      setAlert('Meal saved as template.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to save template.');
-      setTimeout(() => setAlert(''), 3000);
-    }
-  };
-
-  const handleLoadSaved = async () => {
-    try {
-      const safe = sanitizeFormData({ date: `${loadDate}T12:00:00Z`, meal_type: loadMealType });
-      await mealsApi.loadSaved(loadDialog.id, safe);
-      setLoadDialog(null);
-      setTab(0);
+      await mealsApi.loadSaved(loadFor.id, sanitizeFormData({ date: `${loadDate}T12:00:00Z`, meal_type: loadType }));
+      setLoadFor(null);
       setDate(loadDate);
-      load(loadDate);
-      setAlert('Template loaded as new meal.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to load template.');
-      setTimeout(() => setAlert(''), 3000);
+      setFilterType('');
+      setTab('daily');
+      refresh();
+      toast(`"${loadFor.name}" added as ${loadType}.`);
+    } catch (err) {
+      setLoadError(apiErrorMessage(err, 'Could not add the meal. Please try again.'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDeleteSaved = async () => {
+  const handleDeleteTemplate = async () => {
+    const template = deleteTemplate;
+    setDeleteTemplate(null);
     try {
-      await mealsApi.deleteSaved(deleteSavedTarget.id);
-      setDeleteSavedTarget(null);
-      loadSaved();
-      setAlert('Template deleted.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to delete template.');
-      setTimeout(() => setAlert(''), 3000);
+      await mealsApi.deleteSaved(template.id);
+      setSavedReload((n) => n + 1);
+      toast(`Template "${template.name}" deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the template.'), 'danger');
     }
   };
 
-  const totalToday = meals.reduce((sum, m) => sum + (m.total_calories || 0) + (m.ai_calories || 0), 0);
+  const meals = daily.meals;
+  const dayCalories = sum(meals, 'total_calories') + sum(meals, 'ai_calories');
 
   return (
-    <Box>
-      {alert && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+    <div className="grid gap-7">
+      <PageTitle title="Meals" description="Log what you eat each day, or reuse a saved meal." />
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="Daily Meals" />
-        <Tab label="Saved Templates" />
+      <Tabs label="Meals view" tabs={TABS} value={tab} onChange={setTab}>
+        {tab === 'daily' ? (
+          <div className="grid gap-7">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+              <TextField
+                label="Date"
+                type="date"
+                value={date}
+                onChange={(e) => e.target.value && setDate(e.target.value)}
+                {...DATE_LIMITS}
+                className="w-full sm:w-48"
+              />
+              <Select
+                label="Meal type"
+                options={TYPE_FILTER_OPTIONS}
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                className="w-full sm:w-48"
+              />
+            </div>
+
+            {daily.view !== view ? (
+              <div className="grid place-items-center pt-10"><Spinner label="Loading meals" /></div>
+            ) : daily.failed ? (
+              <Alert>Could not load the meals. Please reload the page.</Alert>
+            ) : (
+              <>
+                <Window title={formatDay(date)} description={`${meals.length} ${meals.length === 1 ? 'meal' : 'meals'}`}>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <StatTile plain value={Math.round(dayCalories).toLocaleString('en-US')} unit="kcal" />
+                    <NutritionChips
+                      proteins={sum(meals, 'total_proteins')}
+                      fats={sum(meals, 'total_fats')}
+                      carbohydrates={sum(meals, 'total_carbohydrates')}
+                    />
+                  </div>
+                </Window>
+
+                {meals.length === 0 ? (
+                  <div className="grid justify-items-center gap-4 py-8 text-center">
+                    <Text tone="muted">No meals logged for this day.</Text>
+                    <Button variant="ghost" onClick={openCreate}>Add a meal</Button>
+                  </div>
+                ) : (
+                  <div className="grid items-start gap-7 lg:grid-cols-2">
+                    {meals.map((meal) => (
+                      <MealWindow
+                        key={meal.id}
+                        meal={meal}
+                        onAddItem={(m, type) => setAddFor({ meal: m, type })}
+                        onUpdateItem={handleUpdateItem}
+                        onRemoveItem={handleRemoveItem}
+                        onAnalyze={setPhotoMeal}
+                        onSaveTemplate={openSaveTemplate}
+                        onDelete={setDeleteMeal}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        ) : !saved.loaded ? (
+          <div className="grid place-items-center pt-10"><Spinner label="Loading templates" /></div>
+        ) : saved.failed ? (
+          <Alert>Could not load the templates. Please reload the page.</Alert>
+        ) : saved.items.length === 0 ? (
+          <div className="grid justify-items-center gap-2 py-12 text-center">
+            <Text tone="muted">No saved templates yet.</Text>
+            <Text tone="muted" size="sm">Use "Save as template" on a meal to reuse it later.</Text>
+          </div>
+        ) : (
+          <div className="grid items-start gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {saved.items.map((t) => (
+              <Window key={t.id} title={t.name}>
+                <List label={`${t.name} items`}>
+                  {[...(t.products || []), ...(t.dishes || [])].map((item, i) => (
+                    <ListRow key={i} title={item.name} aside={<Text as="span" tone="muted" size="sm">{item.grams} g</Text>} />
+                  ))}
+                </List>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => openLoadTemplate(t)} aria-label={`Add as meal: ${t.name}`}>Add as meal</Button>
+                  <Button size="sm" variant="danger" onClick={() => setDeleteTemplate(t)} aria-label={`Delete ${t.name}`}>
+                    Delete
+                  </Button>
+                </div>
+              </Window>
+            ))}
+          </div>
+        )}
       </Tabs>
 
-      {/* ── Daily Meals ── */}
-      {tab === 0 && (
-        <>
-          <Box mb={2} p={2} bgcolor="primary.50" borderRadius={2} border="1px solid" borderColor="primary.light">
-            <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={2}>
-              <Box display="flex" alignItems="center" gap={2} flexWrap="wrap">
-                <Typography variant="body1">
-                  Total: <strong>{Math.round(totalToday)} kcal</strong> across {meals.length} meal(s)
-                </Typography>
-                <MacroBadges
-                  proteins={meals.reduce((s, m) => s + (m.total_proteins || 0), 0)}
-                  fats={meals.reduce((s, m) => s + (m.total_fats || 0), 0)}
-                  carbohydrates={meals.reduce((s, m) => s + (m.total_carbohydrates || 0), 0)}
-                />
-              </Box>
-              <Box display="flex" gap={1} alignItems="center">
-                <FormControl size="small" sx={{ minWidth: 130 }}>
-                  <InputLabel>Meal Type</InputLabel>
-                  <Select value={filterMealType} label="Meal Type" onChange={(e) => setFilterMealType(e.target.value)}>
-                    <MenuItem value="">All</MenuItem>
-                    {MEAL_TYPES.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
-                  </Select>
-                </FormControl>
-                <TextField
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  size="small"
-                  inputProps={{ max: '2099-12-31', min: '2000-01-01' }}
-                />
-              </Box>
-            </Box>
-          </Box>
-
-          {loading ? (
-            <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-          ) : meals.length === 0 ? (
-            <Box textAlign="center" py={6}>
-              <Typography color="text.secondary">No meals logged for {date}.</Typography>
-              <Button variant="outlined" sx={{ mt: 2 }} onClick={() => setCreateOpen(true)} startIcon={<AddIcon />}>
-                Add your first meal
-              </Button>
-            </Box>
-          ) : (
-            meals.map((meal) => (
-              <MealCard
-                key={meal.id}
-                meal={meal}
-                onDelete={setDeleteTarget}
-                onAddProduct={handleAddProduct}
-                onAddDish={handleAddDish}
-                onRemoveProduct={handleRemoveProduct}
-                onRemoveDish={handleRemoveDish}
-                onUpdateProduct={handleUpdateProduct}
-                onUpdateDish={handleUpdateDish}
-                onAnalyzePhoto={setPhotoMeal}
-                onSave={(m) => { setSaveDialog(m); setSaveName(''); }}
-              />
-            ))
-          )}
-        </>
-      )}
-
-      {/* ── Saved Templates ── */}
-      {tab === 1 && (
-        savedLoading ? (
-          <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-        ) : savedMeals.length === 0 ? (
-          <Box textAlign="center" py={6}>
-            <BookmarkBorderIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-            <Typography color="text.secondary">No saved meal templates yet.</Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              Use the bookmark icon on any meal card to save it as a template.
-            </Typography>
-          </Box>
-        ) : (
-          <Grid container spacing={2}>
-            {savedMeals.map((sm) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={sm.id}>
-                <Card sx={{
-                  position: 'relative',
-                  '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                  '&:hover .card-actions': { opacity: 1 },
-                }}>
-                  <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                    <IconButton size="small" color="error" onClick={() => setDeleteSavedTarget(sm)} aria-label="delete template">
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  <CardContent>
-                    <Typography variant="subtitle1" fontWeight={600} mb={1}>{sm.name}</Typography>
-                    {sm.products?.length > 0 && (
-                      <Box mb={0.5}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600}>PRODUCTS</Typography>
-                        {sm.products.map((p) => (
-                          <Typography key={p.product_id ?? p.name} variant="body2" color="text.secondary">
-                            {p.name} — {p.grams}g
-                          </Typography>
-                        ))}
-                      </Box>
-                    )}
-                    {sm.dishes?.length > 0 && (
-                      <Box mb={0.5}>
-                        <Typography variant="caption" color="text.secondary" fontWeight={600}>DISHES</Typography>
-                        {sm.dishes.map((d) => (
-                          <Typography key={d.dish_id ?? d.name} variant="body2" color="text.secondary">
-                            {d.name} — {d.grams}g
-                          </Typography>
-                        ))}
-                      </Box>
-                    )}
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      fullWidth
-                      sx={{ mt: 1.5 }}
-                      startIcon={<BookmarkIcon />}
-                      onClick={() => { setLoadDialog(sm); setLoadDate(today()); setLoadMealType('breakfast'); }}
-                    >
-                      Load as Meal
-                    </Button>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )
-      )}
-
-      {/* Create meal dialog */}
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>New Meal</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} mt={1}>
-            <FormControl fullWidth>
-              <InputLabel>Meal Type</InputLabel>
-              <Select value={newMealType} label="Meal Type" onChange={(e) => setNewMealType(e.target.value)}>
-                {MEAL_TYPES.map((t) => (
-                  <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCreateOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Save as template dialog */}
-      <Dialog open={Boolean(saveDialog)} onClose={() => setSaveDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Save as Template</DialogTitle>
-        <DialogContent>
-          <TextField
-            label="Template Name"
-            value={saveName}
-            onChange={(e) => setSaveName(e.target.value)}
-            fullWidth
-            autoFocus
-            sx={{ mt: 1 }}
-            inputProps={{ maxLength: 100 }}
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="New meal">
+        <form onSubmit={handleCreate} className="grid gap-4">
+          <Text tone="muted" size="sm">For {formatDay(date)}.</Text>
+          <Select
+            label="Meal type"
+            options={TYPE_OPTIONS}
+            value={newType}
+            onChange={(e) => { setNewType(e.target.value); setCreateError(''); }}
           />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setSaveDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSaveMeal} startIcon={<BookmarkIcon />}>Save</Button>
-        </DialogActions>
+          {createError && <Alert>{createError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={busy}>{busy ? 'Adding…' : 'Add meal'}</Button>
+          </div>
+        </form>
       </Dialog>
 
-      {/* Load saved meal dialog */}
-      <Dialog open={Boolean(loadDialog)} onClose={() => setLoadDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Load "{loadDialog?.name}"</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} mt={1}>
-            <FormControl fullWidth>
-              <InputLabel>Meal Type</InputLabel>
-              <Select value={loadMealType} label="Meal Type" onChange={(e) => setLoadMealType(e.target.value)}>
-                {MEAL_TYPES.map((t) => (
-                  <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
-              type="date" label="Date" value={loadDate}
-              onChange={(e) => setLoadDate(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              inputProps={{ max: '2099-12-31', min: '2000-01-01' }}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setLoadDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handleLoadSaved}>Load</Button>
-        </DialogActions>
+      <Dialog open={Boolean(saveFor)} onClose={() => setSaveFor(null)} title="Save as template">
+        <form onSubmit={handleSaveTemplate} noValidate className="grid gap-4">
+          <TextField
+            label="Template name"
+            value={templateName}
+            onChange={(e) => { setTemplateName(e.target.value); setTemplateError(''); }}
+            required
+            autoFocus
+            maxLength={100}
+          />
+          {templateError && <Alert>{templateError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setSaveFor(null)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={busy}>{busy ? 'Saving…' : 'Save template'}</Button>
+          </div>
+        </form>
       </Dialog>
 
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Delete Meal"
-        message={`Delete this ${deleteTarget?.meal_type} meal? This cannot be undone.`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
+      <Dialog open={Boolean(loadFor)} onClose={() => setLoadFor(null)} title={`Add "${loadFor?.name ?? ''}" as a meal`}>
+        <form onSubmit={handleLoadTemplate} className="grid gap-4">
+          <Select
+            label="Meal type"
+            options={TYPE_OPTIONS}
+            value={loadType}
+            onChange={(e) => { setLoadType(e.target.value); setLoadError(''); }}
+          />
+          <TextField
+            label="Date"
+            type="date"
+            value={loadDate}
+            onChange={(e) => { setLoadDate(e.target.value); setLoadError(''); }}
+            required
+            {...DATE_LIMITS}
+          />
+          {loadError && <Alert>{loadError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setLoadFor(null)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={busy || !loadDate}>{busy ? 'Adding…' : 'Add meal'}</Button>
+          </div>
+        </form>
+      </Dialog>
 
-      <ConfirmDialog
-        open={Boolean(deleteSavedTarget)}
-        title="Delete Template"
-        message={`Delete template "${deleteSavedTarget?.name}"? This cannot be undone.`}
-        onConfirm={handleDeleteSaved}
-        onCancel={() => setDeleteSavedTarget(null)}
-      />
+      {addFor && <AddItemDialog type={addFor.type} onClose={() => setAddFor(null)} onAdd={handleAddItem} />}
 
       {photoMeal && (
         <PhotoAnalyzeDialog
           meal={photoMeal}
-          open={Boolean(photoMeal)}
           onClose={() => setPhotoMeal(null)}
-          onDone={() => load()}
+          onApplied={() => { setPhotoMeal(null); refresh(); toast('AI estimate saved.'); }}
         />
       )}
-    </Box>
+
+      <ConfirmDialog
+        open={Boolean(deleteMeal)}
+        title="Delete meal"
+        message={`Delete this ${deleteMeal?.meal_type ?? ''} and all its items? This cannot be undone.`}
+        onConfirm={handleDeleteMeal}
+        onCancel={() => setDeleteMeal(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTemplate)}
+        title="Delete template"
+        message={`Delete the template "${deleteTemplate?.name ?? ''}"? Meals made from it stay.`}
+        onConfirm={handleDeleteTemplate}
+        onCancel={() => setDeleteTemplate(null)}
+      />
+    </div>
   );
 }

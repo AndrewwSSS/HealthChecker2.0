@@ -1,13 +1,15 @@
+const strings = (list) => list.filter((m) => typeof m === 'string');
+
 /**
- * A readable message from a failed API request.
- * Field errors come as { field: ["message", ...] }. Anything else (e.g. a server
- * crash page as plain text) gets the fallback, never the raw response.
+ * A readable message from a failed API request. The API sends errors as
+ *   { field: ["message", ...] }, { detail: "message" } or ["message", ...].
+ * Anything else (e.g. a server crash page as plain text) gets the fallback,
+ * never the raw response.
  */
 export function apiErrorMessage(err, fallback) {
   const data = err?.response?.data;
-  const isFieldErrors = data && typeof data === 'object' && !Array.isArray(data);
-  const messages = isFieldErrors
-    ? Object.values(data).flat().filter((m) => typeof m === 'string').join(' ')
-    : '';
-  return messages || fallback;
+  let messages = [];
+  if (Array.isArray(data)) messages = strings(data);
+  else if (data && typeof data === 'object') messages = strings(Object.values(data).flat());
+  return messages.join(' ') || fallback;
 }
