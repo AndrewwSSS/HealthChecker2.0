@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, PasswordField,
+  Alert, Button, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   Tile, TopBar, Window, WindowTag,
 } from '..';
@@ -28,6 +28,7 @@ export default function UiKitPreview() {
   const [bio, setBio] = useState('Runs every morning, tracks protein.');
   const [tab, setTab] = useState('daily');
   const toast = useToast();
+  const [page, setPage] = useState(2);
   const [product, setProduct] = useState(2);
   const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
@@ -221,6 +222,10 @@ export default function UiKitPreview() {
               Show error
             </Button>
           </div>
+        </Section>
+
+        <Section title="Pagination">
+          <Pagination page={page} pageCount={5} onChange={setPage} label="Preview pages" />
         </Section>
 
         <Section title="Tabs">

@@ -10,6 +10,7 @@ export { FieldGroup } from './FieldGroup';
 export { FileField } from './FileField';
 export { List, ListRow } from './List';
 export { PageTitle } from './PageTitle';
+export { Pagination } from './Pagination';
 export { PasswordField } from './PasswordField';
 export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';
