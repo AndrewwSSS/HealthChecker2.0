@@ -126,7 +126,8 @@ Styles that plain Tailwind classes can't express. They're defined with `@utility
 
 | Utility | What it draws | Used by |
 | --- | --- | --- |
-| `bg-system-grid` | Glows at the top and bottom corner, plus a faint 48 px grid | `Screen` |
+| `bg-system-grid` | Glows at the top and bottom corner, plus a faint 48 px grid | `PageTitle` | Page heading (h1) with an optional description and actions | `title`, `description`, `actions` | list pages | Done |
+| `Screen` |
 | `bg-scanlines` | Faint horizontal scanlines (as an overlay) | `Screen` |
 | `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` |
 | `brackets-<color>` | Color of the brackets, e.g. `brackets-danger` | `Window` |
@@ -144,24 +145,24 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
 | `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
-| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `size`: `md`, `sm`; `to` | every page | Done |
+| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`, `danger`; `size`: `md`, `sm`; `to` | every page | Done |
 | `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
 | `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
-| `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to` | status | Done |
+| `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `plain` (no box) | status, goals | Done |
 | `List` + `ListRow` | Rows with dividers: text on the left, a value on the right | `List`: `label`; `ListRow`: `title`, `subtitle`, `aside` | status, daily quest | Done |
 | `Tile` | Small boxed item inside a window, e.g. one recent training; clickable | `title`, `subtitle`, `to` | status | Done |
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
 | `TextField` | Label + input | `label`; `end` (content inside the right edge); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
-| `Select` | Label + select | standard select props | quests | To do |
+| `Select` | Label + native select | `label`, `options` (`{value, label}[]`); standard select props | goals | Done |
 | `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
-| `SegmentedControl` | Row of options, one selected (filters) | `options`, `value`, `onChange` | quests | To do |
+| `SegmentedControl` | Row of options, one selected (filters); real radio buttons, so arrow keys work | `label`, `options`, `value`, `onChange` | goals | Done |
 | `Tabs` | Tabs with panels | `tabs`, `value`, `onChange` | daily quest | To do |
-| `StatusRibbon` | Corner ribbon on a card | `tone`: `gold` (Achieved), `danger` (Failed) | quests | To do |
-| `Alert` | Error message, announced by screen readers | – | login | Done |
+| `StatusRibbon` | Diagonal corner ribbon on a window | `tone`: `gold` (Achieved), `danger` | goals | Done |
+| `Alert` | Message box: errors are announced right away, success messages politely | `tone`: `danger`, `system` | login, goals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
-| `Dialog` | Floating window for create and edit forms | `open`, `onClose`, `title` | quests (New quest) | To do |
-| `ConfirmDialog` | Asks before a delete | `open`, `onConfirm`, `onCancel`, `message` | – (app pattern) | To do |
+| `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside, Escape closes) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
+| `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |
 | `TopBar` | Sticky top bar: brand, links (current one highlighted), actions. Below 1280 px the links move behind a Menu button (Escape closes it) | `brand`, `brandTo`, `links` (`{to, label}[]`), `actions` | every page | Done |
 | `Fab` | Floating "+" button, bottom right, for a page's main add action | `label` (accessible name), `onClick`, `floating` | list pages | Done |
 | `Spinner` | Loading indicator, announced to screen readers | `label` | every page | Done |

@@ -16,11 +16,12 @@ const sizes = {
 const variants = {
   primary: 'border-system bg-linear-to-b from-system/35 to-system-deep/35 text-frost hover:from-system/45 hover:shadow-glow',
   ghost: 'border-system/16 bg-transparent text-mist hover:border-system/55 hover:text-frost',
+  danger: 'border-danger/60 bg-transparent text-danger hover:bg-danger/14',
 };
 
 /**
  * Action button, or a router link when `to` is given.
- * @param {'primary'|'ghost'} [variant]
+ * @param {'primary'|'ghost'|'danger'} [variant] danger = destructive actions like Delete.
  * @param {'md'|'sm'} [size] sm = compact, e.g. in the top bar or next to a field.
  * @param {string} [to] Makes it a link to this route.
  * @param {string} [className] Outer layout only (e.g. w-full).

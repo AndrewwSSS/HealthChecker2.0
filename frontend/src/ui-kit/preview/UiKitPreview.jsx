@@ -2,8 +2,9 @@
 // Add new components and variants here in the same commit.
 import { useState } from 'react';
 import {
-  Alert, Button, Chip, Fab, FieldGroup, List, ListRow, PasswordField, ProgressBar, Screen, Spinner, StatTile,
-  Text, TextField, TextLink, Tile, TopBar, Window, WindowTag,
+  Alert, Button, Chip, ConfirmDialog, Dialog, Fab, FieldGroup, List, ListRow, PageTitle, PasswordField, ProgressBar,
+  Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Text, TextField, TextLink, Tile, TopBar, Window,
+  WindowTag,
 } from '..';
 
 function Section({ title, children }) {
@@ -17,6 +18,10 @@ function Section({ title, children }) {
 
 export default function UiKitPreview() {
   const [name, setName] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [goalType, setGoalType] = useState('weight');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
     <Screen>
@@ -42,6 +47,66 @@ export default function UiKitPreview() {
           <h1 className="font-display text-4xl font-bold tracking-display">UI kit</h1>
           <p className="mt-1 text-mist">Every component and variant. Development only.</p>
         </header>
+
+        <Section title="List page pieces (Goals)">
+          <PageTitle title="Goals" description="Reach a target value before the end date." />
+          <div className="flex flex-wrap items-end gap-6">
+            <SegmentedControl
+              label="Show"
+              value={filter}
+              onChange={setFilter}
+              options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'done', label: 'Completed' }]}
+            />
+            <Select
+              label="Goal type"
+              value={goalType}
+              onChange={(e) => setGoalType(e.target.value)}
+              options={[{ value: 'weight', label: 'Weight' }, { value: 'steps', label: 'Steps' }]}
+              className="w-48"
+            />
+          </div>
+          <div className="grid gap-7 md:grid-cols-3">
+            <Window title="Reach 75 kg">
+              <div className="flex flex-wrap gap-2"><Chip tone="system">Weight</Chip><Chip>Until Dec 31</Chip></div>
+              <StatTile plain value="78.2" unit="/ 75 kg" className="mt-3" />
+              <ProgressBar label="Progress" value={0.62} className="mt-2" />
+              <div className="mt-4 flex gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setDialogOpen(true)}>Edit</Button>
+                <Button size="sm" variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>
+              </div>
+            </Window>
+            <Window title="Under 2,200 kcal">
+              <StatusRibbon>Achieved</StatusRibbon>
+              <div className="flex flex-wrap gap-2"><Chip tone="gold">Calories</Chip></div>
+              <StatTile plain value="2,150" unit="/ 2,200 kcal" className="mt-3" />
+              <ProgressBar label="Progress" value={1} tone="gold" className="mt-2" />
+            </Window>
+            <div className="grid content-start gap-3">
+              <Alert tone="system">Goal created.</Alert>
+              <Alert>Failed to delete.</Alert>
+              <Button variant="danger">Danger button</Button>
+            </div>
+          </div>
+          <Dialog
+            open={dialogOpen}
+            onClose={() => setDialogOpen(false)}
+            title="Edit goal"
+            actions={<><Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button><Button size="sm" onClick={() => setDialogOpen(false)}>Save</Button></>}
+          >
+            <div className="grid gap-4">
+              <TextField label="Goal name" defaultValue="Reach 75 kg" />
+              <Select label="Goal type" options={[{ value: 'weight', label: 'Weight (kg)' }]} />
+              <TextField label="Start date" type="date" defaultValue="2026-11-01" />
+            </div>
+          </Dialog>
+          <ConfirmDialog
+            open={confirmOpen}
+            title="Delete goal"
+            message={'Delete "Reach 75 kg"? This cannot be undone.'}
+            onConfirm={() => setConfirmOpen(false)}
+            onCancel={() => setConfirmOpen(false)}
+          />
+        </Section>
 
         <Section title="Dashboard pieces">
           <Window variant="float" tag="Status" tagIcon="none" description="Monday, November 9" centered>

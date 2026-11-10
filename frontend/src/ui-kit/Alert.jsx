@@ -1,12 +1,21 @@
 import { cx } from './cx';
 
+const tones = {
+  danger: 'border-danger/60 bg-danger/14',
+  system: 'border-system/55 bg-system/10',
+};
+
 /**
- * Error message that screen readers announce right away.
+ * Message box. `danger` (errors) is announced right away; `system` (e.g. "Goal created.") politely.
+ * @param {'danger'|'system'} [tone]
  * @param {string} [className] Outer layout only.
  */
-export function Alert({ className, children }) {
+export function Alert({ tone = 'danger', className, children }) {
   return (
-    <p role="alert" className={cx('border border-danger/60 bg-danger/14 px-4 py-2.5 text-sm text-frost', className)}>
+    <p
+      role={tone === 'danger' ? 'alert' : 'status'}
+      className={cx('border px-4 py-2.5 text-sm text-frost', tones[tone], className)}
+    >
       {children}
     </p>
   );
