@@ -1,0 +1,252 @@
+# UI kit
+
+The UI kit is the set of reusable components and design tokens that every page is built from. It lives in [`src/ui-kit/`](../src/ui-kit/) and is styled with Tailwind CSS.
+
+The kit carries the "System window" design: dark glass windows with glowing blue frames, a light-blue accent, a red one for warnings and a gold one for achievements. The reference mockups are in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/) (open them with any local static server, for example `python3 -m http.server` in that folder).
+
+> **Status:** planned. Tailwind isn't installed yet and `src/ui-kit/` doesn't exist. Start with [One-time setup](#one-time-setup).
+
+## The rule: kit first
+
+**Before you build or change any UI, everything the design needs must already be in the kit.** Pages only put kit components together; they don't style anything themselves.
+
+Why: one component per visual piece means a design change is made once, every page looks the same, and pages stay short.
+
+### Workflow
+
+1. **Take the design** (a mockup or a screenshot) and list every visual piece on it: windows, buttons, bars, chips, inputs, and so on.
+2. **Check the kit.** Compare the list with [`src/ui-kit/index.js`](../src/ui-kit/index.js) and the [component list](#components) below.
+3. **Add what's missing to the kit first.** That means a new component, a new variant of an existing one, or a new token. Follow the [component rules](#component-rules) and show it on the [preview page](#preview-page).
+4. **Check the kit change:** `npm run lint`, `npm run build`, and the `/ui-kit` preview page in a browser.
+5. **Commit the kit change on its own:** `feat(ui-kit): add ProgressBar`.
+6. **Build the page** from kit components plus [layout classes](#what-pages-may-use).
+7. **Compare the page** with the design, fix the differences, then commit the page: `feat(goals): move goals page to UI kit`.
+
+If you find yourself writing a color, shadow or border class in a page, stop: that piece belongs in the kit.
+
+### Changing an existing component
+
+A kit change shows up on every page that uses the component. Before you change one:
+
+- Find every usage: `grep -rn "<ComponentName" src/pages src/components`.
+- Prefer adding a variant over changing what the existing one looks like.
+- Say in the commit message which pages change visually.
+
+### What pages may use
+
+| Allowed in pages | Not allowed in pages |
+| --- | --- |
+| Kit components and their props | Colors: `bg-*`, `text-*` colors, `border-*` colors |
+| Layout: `flex`, `grid`, `grid-cols-*`, `col-span-*`, `gap-*`, `items-*`, `justify-*` | Shadows, rings, outlines |
+| Spacing and size: `p-*`, `m-*`, `w-*`, `max-w-*`, `min-h-*` | Fonts, font sizes, letter spacing |
+| Breakpoints on the above: `md:grid-cols-2` | Borders, rounded corners |
+| Showing and hiding: `hidden`, `md:block` | Animations, transitions |
+| | Arbitrary values: `p-[13px]`, `bg-[#4fc3ff]` |
+| | `style={{ ... }}` for anything but runtime values (e.g. a progress width) |
+
+## Folder structure
+
+```text
+src/ui-kit/
+  index.js        Public exports. Pages import only from here
+  theme.css       Tailwind import, design tokens (@theme), keyframes
+  cx.js           Joins class names (a few lines; no library needed)
+  Window.jsx      One file per component
+  Button.jsx
+  ProgressBar.jsx
+  ...
+  preview/
+    UiKitPreview.jsx   The /ui-kit preview page (development only)
+```
+
+Keep it flat: one file per component. Give a component its own folder only when it grows sub-parts (for example `Tabs/Tabs.jsx`, `Tabs/Tab.jsx`, `Tabs/index.js`).
+
+Pages import from the kit's index, never from a single file:
+
+```jsx
+import { Window, Button, ProgressBar } from '../../ui-kit';
+```
+
+## Design tokens
+
+All tokens are defined once, in `src/ui-kit/theme.css`, inside Tailwind's `@theme` block. Each token becomes Tailwind classes automatically (`--color-system` → `bg-system`, `text-system`, `border-system/50`).
+
+Tailwind's default color palette is switched off (`--color-*: initial`), so classes like `bg-blue-500` don't exist. Use only the tokens below. For transparency, use the opacity modifier: `border-system/50`, `bg-glass/80`.
+
+### Colors
+
+| Token | Value | Use for |
+| --- | --- | --- |
+| `void` | `#050a16` | Page background |
+| `glass` | `#0a1a34` | Window background (with opacity, e.g. `bg-glass/80`) |
+| `glass-raised` | `#10264a` | Top of the window gradient, inputs on hover |
+| `system` | `#4fc3ff` | Frames, glows, links, active states, progress |
+| `system-deep` | `#1f7fd6` | Start of progress gradients, primary button |
+| `frost` | `#dcefff` | Main text |
+| `mist` | `#8fa9cc` | Secondary text, labels, inactive items |
+| `danger` | `#ff4060` | Warnings, failed goals, time running out |
+| `gold` | `#ffd27a` | Achieved goals, keyboard focus ring |
+| `aura` | `#8a6cff` | Page background glow only |
+
+Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't put `system-deep` or `aura` text on dark backgrounds.
+
+### Type
+
+| Token | Font | Use for |
+| --- | --- | --- |
+| `font-display` | Chakra Petch 500/600/700 | Headings, numbers, buttons, labels, window tags |
+| `font-body` | Saira 400/500/600 | Body text, inputs |
+
+- Capital letters with wide tracking only for window tags (NOTIFICATION, WARNING), as in the design.
+- Numbers that change or line up (stats, timers, sets) use `tabular-nums`.
+- Fonts are self-hosted (font files in the app bundle, for example from the `@fontsource` packages), not loaded from Google Fonts. This keeps the CSP strict and doesn't send users' IP addresses to a third party.
+
+### Shape, depth and motion
+
+| Token | Value | Use for |
+| --- | --- | --- |
+| `shadow-glow` | blue edge + soft blue glow + dark drop shadow | Normal windows |
+| `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
+| `shadow-glow-danger` | the same in red | Warning windows |
+| `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
+| `ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Windows opening, bars filling |
+| `animate-window-open` | 720 ms: a thin line of light widens, then unfolds to full height | Windows appearing |
+| `animate-bar-fill` | 1100 ms: bar grows from 0 | Progress bars appearing |
+
+- **No rounded corners.** System windows are sharp. Only circles use `rounded-full`.
+- **Depth levels:** page (`void`) → window (`glass`, `shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.
+
+## Components
+
+Everything the mockups need. Build them as pages need them (kit first); update the **Status** column as you go.
+
+| Component | What it is | Props / variants | Seen in mockup | Status |
+| --- | --- | --- | --- | --- |
+| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `title`; `action` (e.g. a "View all" link) | every page | To do |
+| `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert` or none | every page | To do |
+| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `to` | every page | To do |
+| `Chip` | Small framed label | `tone`: `default`, `system`, `gold` | quests, status | To do |
+| `ProgressBar` | Thin bar for goal progress | `value` (0–1); `tone`: `system`, `gold`, `danger`; `label` (for screen readers) | status, quests | To do |
+| `StatTile` | Big number with a label; clickable | `value`, `label`, `to` | status | To do |
+| `ListRow` | Row with text on the left and a value on the right, divider between rows | `title`, `subtitle`, `aside` | status, daily quest | To do |
+| `TextField` | Label + input | standard input props | status, quests, login | To do |
+| `Select` | Label + select | standard select props | quests | To do |
+| `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
+| `SegmentedControl` | Row of options, one selected (filters) | `options`, `value`, `onChange` | quests | To do |
+| `Tabs` | Tabs with panels | `tabs`, `value`, `onChange` | daily quest | To do |
+| `StatusRibbon` | Corner ribbon on a card | `tone`: `gold` (Achieved), `danger` (Failed) | quests | To do |
+| `Dialog` | Floating window for create and edit forms | `open`, `onClose`, `title` | quests (New quest) | To do |
+| `ConfirmDialog` | Asks before a delete | `open`, `onConfirm`, `onCancel`, `message` | – (app pattern) | To do |
+| `NavItem` | Link in the top bar, with an active state | `to` | every page | To do |
+
+App-level pieces (the top bar, `ProtectedRoute`) stay in `src/components/` and are built from kit components.
+
+## Component rules
+
+**What a kit component is**
+
+- Presentational only: props in, markup out. No API calls, no app contexts, no knowledge of meals, goals or trainings.
+- No sanitizing inside the kit. The page sanitizes before it sends data (see [architecture.md](architecture.md#input-sanitizing)).
+- Plain JavaScript and JSX, like the rest of the project. Describe the props in a short JSDoc comment above the component.
+
+**Styling**
+
+- Only tokens: no hex codes, no arbitrary values, no default palette.
+- Variants are props (`variant="danger"`), mapped to class strings inside the component. Callers never override how it looks.
+- `className` is accepted only for outer layout (grid placement, margins, width), and is added last.
+
+**Accessibility**
+
+- The right element for the job: `<button>` for actions, a router `<Link>` for navigation, `<label>` for every input.
+- Keyboard focus shows a `gold` outline (`focus-visible`).
+- Works with the keyboard alone. Tabs and segmented controls follow the WAI-ARIA patterns (arrow keys, `role`, `aria-selected`).
+- `ProgressBar` uses `role="progressbar"` with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and a label.
+- Windows with a tag use it as their accessible name (`aria-labelledby`).
+
+**Motion**
+
+- Wrap every animation in `motion-safe:` so it turns off when the user asks for reduced motion.
+- Animation plays when something opens or changes. Nothing loops by itself.
+
+## Preview page
+
+`src/ui-kit/preview/UiKitPreview.jsx` shows every component in every variant, on one page at `/ui-kit`. Add the route only in development:
+
+```jsx
+{import.meta.env.DEV && <Route path="/ui-kit" element={<UiKitPreview />} />}
+```
+
+When you add a component or a variant, add it to the preview page in the same commit.
+
+## One-time setup
+
+Not done yet. Do it as its own commit (`build(frontend): add Tailwind CSS and UI kit tokens`).
+
+1. Install Tailwind and its Vite plugin (in `frontend/`):
+
+   ```bash
+   npm install -D tailwindcss @tailwindcss/vite
+   ```
+
+2. Add the plugin in [`vite.config.js`](../vite.config.js):
+
+   ```js
+   import tailwindcss from '@tailwindcss/vite';
+
+   export default defineConfig({
+     plugins: [react(), tailwindcss()],
+     // ...
+   });
+   ```
+
+3. Create `src/ui-kit/theme.css` with the tokens from [Design tokens](#design-tokens). Its shape:
+
+   ```css
+   /* MUI and Tailwind together: MUI's styles sit in their own layer,
+      so Tailwind utilities win. Remove "mui" when MUI is gone. */
+   @layer theme, base, mui, components, utilities;
+   @import "tailwindcss";
+
+   @theme {
+     --color-*: initial;            /* no default palette */
+     --color-void: #050a16;
+     --color-system: #4fc3ff;
+     /* ...the rest of the color table... */
+
+     --font-display: "Chakra Petch", sans-serif;
+     --font-body: "Saira", sans-serif;
+
+     --shadow-glow: 0 0 0 1px rgb(79 195 255 / 0.55), 0 0 12px rgb(79 195 255 / 0.25),
+       0 8px 24px rgb(0 20 60 / 0.5);
+     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+     --animate-window-open: window-open 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+     @keyframes window-open {
+       0%   { opacity: 0; transform: scale(0.2, 0.01); }
+       45%  { opacity: 1; transform: scale(1, 0.01); }
+       100% { opacity: 1; transform: scale(1, 1); }
+     }
+   }
+   ```
+
+   Copy the exact values from [`/mockups/solo-leveling/system.css`](../../mockups/solo-leveling/system.css).
+
+4. Import it once in [`src/main.jsx`](../src/main.jsx): `import './ui-kit/theme.css';`
+
+5. While MUI is still used, wrap the app in MUI's `StyledEngineProvider` with `enableCssLayer`, so MUI's styles go into the `mui` layer above. See MUI's guide "Tailwind CSS v4 integration".
+
+6. Install the fonts locally (for example `@fontsource/chakra-petch` and `@fontsource/saira`) and import the weights from the [type table](#type).
+
+7. Check: `npm run lint`, `npm run build`, and that existing MUI pages still look the same.
+
+## Moving away from MUI
+
+Existing pages use MUI. They move to the kit one at a time.
+
+1. **Setup** (above). MUI pages keep working.
+2. **Login page first.** It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
+3. **App shell and Dashboard together,** so the dark top bar never wraps a light MUI page for long.
+4. **The other pages, one at a time.** Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
+5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and the `mui` layer.
+
+Until step 5 is done, the app mixes the old light look and the new dark look. Do the move on a feature branch and merge it when the main pages are done.

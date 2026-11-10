@@ -1,0 +1,78 @@
+# Frontend architecture
+
+How the code is organized and the patterns to follow. For running the app and general rules, see [README.md](README.md). For UI work, see [ui-kit.md](ui-kit.md).
+
+## API client
+
+Code: [`src/api/client.js`](../src/api/client.js)
+
+- **One file per resource.** Each domain has its own file (`meals.js`, `products.js`, …) that imports the shared Axios instance. Never create a second Axios instance.
+- **Bearer auth.** The request interceptor reads `window.__accessToken` and sets `Authorization: Bearer <token>` on every request. Never hardcode tokens.
+- **Automatic token refresh.** The response interceptor catches a 401, calls `/api/v1/token/refresh/`, then retries the original request. Several 401s at the same time wait for one refresh and are then replayed. If the refresh fails, it fires the `auth:logout` event.
+
+### Response shapes
+
+The backend returns either:
+
+- `{ results: [...], count: N }` for paginated lists, or
+- a plain array `[...]` for lists without pagination.
+
+Always handle both:
+
+```js
+const items = Array.isArray(data) ? data : data?.results || [];
+```
+
+### Nested resources
+
+Some domains have several levels:
+
+- **Meals** → meal items (products or dishes) → nutrition
+- **Trainings** → exercises → approaches (sets)
+
+Each level has its own API functions (for example `addApproach`, `updateApproach`, `deleteApproach`). Use them; don't build nested updates by hand.
+
+## Authentication
+
+Code: [`src/contexts/AuthContext.jsx`](../src/contexts/AuthContext.jsx)
+
+| Token | Where | Lifetime |
+| --- | --- | --- |
+| Access token | `window.__accessToken` (memory only) | Lost on page reload |
+| Refresh token | `localStorage.refreshToken` | Kept between sessions |
+
+- **Session restore.** On start, `AuthContext` exchanges the stored refresh token for a new access token and loads `/api/v1/users/` before the app renders.
+- **`auth:logout` event.** The API client fires it when a refresh fails; `AuthContext` listens and clears the session. This keeps the API layer independent from React.
+
+## State
+
+- **Global state is auth only** (plus the floating action button context). Lists, forms, loading flags and dialog state live in the page with `useState`.
+- Add a new context only for state that is really shared across pages.
+- No state library. React's built-in tools are enough here.
+
+## Input sanitizing
+
+Code: [`src/utils/sanitize.js`](../src/utils/sanitize.js)
+
+Every piece of user data goes through `sanitizeFormData()` before it is sent to the API, in every page and in `AuthContext`. Strings are cleaned with DOMPurify; `File` objects pass through unchanged.
+
+```js
+const sanitized = sanitizeFormData(formState);
+await mealsApi.create(sanitized);
+```
+
+UI kit components never sanitize or send data; that stays in the page.
+
+## UI patterns
+
+These apply whether a page still uses MUI or already uses the UI kit.
+
+- **Create and edit in a dialog.** Forms for new and edited items open in a dialog inside the same page, not on a separate route.
+- **Confirm before deleting.** Every delete asks for confirmation first, with the shared confirm dialog ([`ConfirmDialog`](../src/components/common/ConfirmDialog.jsx) today, its UI kit version after the move).
+- **Nutrition chips.** Protein, carbs, fat and calories are always shown with the shared macro badges ([`MacroBadges`](../src/components/common/MacroBadges.jsx) today).
+- **Pagination and search.** List pages (Products, Dishes) pass `{ page, search }` to the API `list()` function.
+
+## Styling
+
+- **New and moved pages:** Tailwind and the UI kit in `src/ui-kit/`. The design tokens live in the kit; see [ui-kit.md](ui-kit.md).
+- **Pages not moved yet:** the MUI theme in [`src/theme/theme.js`](../src/theme/theme.js). Use theme values (`theme.palette.primary.main`), never hex codes in components. Don't start new work on the MUI theme.
