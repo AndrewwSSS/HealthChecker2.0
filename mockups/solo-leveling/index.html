@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Status - HealthChecker System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+  <header class="sysbar">
+    <a class="sysbar__brand" href="index.html">HealthChecker System</a>
+    <nav class="sysbar__nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Status</a>
+      <a href="daily-quest.html">Daily quest</a>
+      <a href="quests.html">Quests</a>
+      <a href="login.html">Log out</a>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <section class="win win--float notice" style="--d:0ms" aria-labelledby="notice-tag">
+      <div class="tag"><span id="notice-tag">Notification</span></div>
+      <p class="msg">The daily quest <strong>Upper body training</strong> has arrived.</p>
+      <p class="msg muted">Finish it before midnight to keep your 12-day streak.</p>
+      <div class="notice__actions">
+        <a class="btn btn--primary" href="daily-quest.html">Open daily quest</a>
+      </div>
+    </section>
+
+    <div class="status-grid">
+      <!-- Status window: the dashboard stat cards -->
+      <section class="win win--float status" style="--d:160ms" aria-labelledby="status-tag">
+        <div class="tag tag--plain"><span id="status-tag">Status</span></div>
+
+        <p class="status__date muted">Monday, November 9</p>
+
+        <ul class="stats">
+          <li>
+            <a class="stat" href="#meals">
+              <span class="stat__num">1,640</span>
+              <span class="stat__what">Today's calories, kcal</span>
+            </a>
+          </li>
+          <li>
+            <a class="stat" href="#meals">
+              <span class="stat__num">3</span>
+              <span class="stat__what">Meals today</span>
+            </a>
+          </li>
+          <li>
+            <a class="stat" href="daily-quest.html">
+              <span class="stat__num">1</span>
+              <span class="stat__what">Trainings today</span>
+            </a>
+          </li>
+          <li>
+            <a class="stat" href="quests.html">
+              <span class="stat__num">4</span>
+              <span class="stat__what">Active goals</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Today's meals -->
+      <section class="win meals" id="meals" style="--d:320ms" aria-labelledby="meals-title">
+        <div class="win__row">
+          <h2 class="win__title" id="meals-title">Today's meals</h2>
+          <a class="win__link" href="#meals">View all</a>
+        </div>
+        <ul class="rows">
+          <li>
+            <span><b>Breakfast</b><br><span class="muted">3 items</span></span>
+            <span class="chip chip--blue">420 kcal</span>
+          </li>
+          <li>
+            <span><b>Lunch</b><br><span class="muted">4 items</span></span>
+            <span class="chip chip--blue">780 kcal</span>
+          </li>
+          <li>
+            <span><b>Snack</b><br><span class="muted">2 items</span></span>
+            <span class="chip chip--blue">440 kcal</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Active goals -->
+      <section class="win goals" style="--d:440ms" aria-labelledby="goals-title">
+        <div class="win__row">
+          <h2 class="win__title" id="goals-title">Active quests</h2>
+          <a class="win__link" href="quests.html">View all</a>
+        </div>
+        <div class="goal">
+          <div class="goal__head"><span>Reach 75 kg</span><span class="muted">62%</span></div>
+          <div class="bar bar--slim" style="--v:0.62;--d:440ms"><span class="bar__track"><span class="bar__fill"></span></span></div>
+        </div>
+        <div class="goal">
+          <div class="goal__head"><span>10,000 steps a day</span><span class="muted">84%</span></div>
+          <div class="bar bar--slim" style="--v:0.84;--d:440ms"><span class="bar__track"><span class="bar__fill"></span></span></div>
+        </div>
+        <div class="goal">
+          <div class="goal__head"><span>140 g protein a day</span><span class="muted">69%</span></div>
+          <div class="bar bar--slim" style="--v:0.69;--d:440ms"><span class="bar__track"><span class="bar__fill"></span></span></div>
+        </div>
+        <div class="goal">
+          <div class="goal__head"><span>12 trainings this month</span><span class="muted">42%</span></div>
+          <div class="bar bar--slim" style="--v:0.42;--d:440ms"><span class="bar__track"><span class="bar__fill"></span></span></div>
+        </div>
+      </section>
+
+      <!-- Today's metrics -->
+      <section class="win record" style="--d:560ms" aria-labelledby="record-title">
+        <div class="win__row">
+          <h2 class="win__title" id="record-title">Today's record</h2>
+          <span class="muted">Saved 2 minutes ago</span>
+        </div>
+        <div class="record__grid">
+          <fieldset>
+            <legend>Body</legend>
+            <div class="field"><label for="m-weight">Weight, kg</label><input id="m-weight" type="number" step="0.1" value="78.2"></div>
+            <div class="field"><label for="m-sleep">Sleep, h</label><input id="m-sleep" type="number" step="0.5" value="7.5"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Activity</legend>
+            <div class="field"><label for="m-steps">Steps</label><input id="m-steps" type="number" value="8420"></div>
+            <div class="field"><label for="m-active">Active time, min</label><input id="m-active" type="number" value="45"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Nutrition</legend>
+            <div class="field"><label for="m-water">Water, ml</label><input id="m-water" type="number" value="1800"></div>
+            <div class="field"><label for="m-fiber">Fiber, g</label><input id="m-fiber" type="number" placeholder="Not logged"></div>
+          </fieldset>
+        </div>
+      </section>
+
+      <!-- Recent trainings -->
+      <section class="win recent" style="--d:680ms" aria-labelledby="recent-title">
+        <div class="win__row">
+          <h2 class="win__title" id="recent-title">Recent trainings</h2>
+          <a class="win__link" href="daily-quest.html">View all</a>
+        </div>
+        <ul class="recent__list">
+          <li class="recent__item"><b>Leg day</b><span class="muted">Nov 7, 62 min, 5 exercises</span></li>
+          <li class="recent__item"><b>Morning run</b><span class="muted">Nov 6, 35 min, 6.2 km</span></li>
+          <li class="recent__item"><b>Push day</b><span class="muted">Nov 4, 74 min, 6 exercises</span></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
