@@ -24,6 +24,7 @@ export { TextArea } from './TextArea';
 export { TextField } from './TextField';
 export { TextLink } from './TextLink';
 export { Tile } from './Tile';
+export { ToastStack } from './ToastStack';
 export { TopBar } from './TopBar';
 export { Window } from './Window';
 export { WindowTag } from './WindowTag';

@@ -163,6 +163,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Tabs` | Tabs with one panel (the page passes the selected tab's content as children); arrow keys, Home and End move between tabs | `label`, `tabs` (`{value, label}[]`), `value`, `onChange` | daily quest, meals | Done |
 | `StatusRibbon` | Diagonal corner ribbon on a window | `tone`: `gold` (Achieved), `danger` | goals | Done |
 | `Alert` | Message box: errors are announced right away, success messages politely | `tone`: `danger`, `system` | login, goals | Done |
+| `ToastStack` | Short pop-up messages under the top bar (✓ success, ! error), slide in and out; announced to screen readers. Pages don't render it: they call `useToast()` (see [architecture.md](architecture.md#ui-patterns)) | `toasts` (`{id, text, tone, leaving}[]`), `onDismiss` | meals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
 | `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside; Escape or a click outside the window closes it) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
 | `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |

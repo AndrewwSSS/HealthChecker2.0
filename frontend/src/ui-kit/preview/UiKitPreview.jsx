@@ -1,6 +1,7 @@
 // Development-only page at /ui-kit: every kit component in every variant.
 // Add new components and variants here in the same commit.
 import { useState } from 'react';
+import { useToast } from '../../contexts/toast';
 import {
   Alert, Button, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
@@ -26,6 +27,7 @@ export default function UiKitPreview() {
   const [name, setName] = useState('');
   const [bio, setBio] = useState('Runs every morning, tracks protein.');
   const [tab, setTab] = useState('daily');
+  const toast = useToast();
   const [product, setProduct] = useState(2);
   const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
@@ -209,6 +211,15 @@ export default function UiKitPreview() {
             <Button to="/ui-kit" variant="ghost">Link button</Button>
             <Button size="sm">Small</Button>
             <Button size="sm" variant="ghost">Small ghost</Button>
+          </div>
+        </Section>
+
+        <Section title="ToastStack (useToast)">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="ghost" onClick={() => toast('Template saved.')}>Show success</Button>
+            <Button size="sm" variant="ghost" onClick={() => toast('Could not delete the meal. Please try again.', 'danger')}>
+              Show error
+            </Button>
           </div>
         </Section>
 

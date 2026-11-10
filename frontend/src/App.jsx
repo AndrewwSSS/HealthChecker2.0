@@ -4,6 +4,7 @@ import { ThemeProvider, CssBaseline, StyledEngineProvider, GlobalStyles } from '
 import theme from './theme/theme';
 import { AuthProvider } from './contexts/AuthContext';
 import { FabProvider } from './contexts/FabContext';
+import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/Layout/Layout';
 import Login from './pages/Auth/Login';
@@ -31,6 +32,7 @@ export default function App() {
       <CssBaseline enableColorScheme />
       <AuthProvider>
         <FabProvider>
+        <ToastProvider>
         <BrowserRouter>
           <Routes>
             {/* Public routes */}
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        </ToastProvider>
         </FabProvider>
       </AuthProvider>
     </ThemeProvider>
