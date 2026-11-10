@@ -26,11 +26,16 @@
   --color-frost: #dcefff;
   --color-mist: #8fa9cc;
   --color-danger: #ff4060;
+  --color-danger-deep: #3c0a18;
   --color-gold: #ffd27a;
   --color-aura: #8a6cff;
 
   --font-display: "Chakra Petch", "Segoe UI", sans-serif;
   --font-body: "Saira", "Segoe UI", sans-serif;
+
+  --leading-body: 1.7;
+  --tracking-display: -0.03em;
+  --tracking-tag: 0.18em;
 
   /* Only glow shadows: no default Tailwind shadows. */
   --shadow-*: initial;
@@ -43,6 +48,9 @@
   --shadow-glow-danger:
     0 0 0 1px rgb(255 64 96 / 0.6), 0 0 18px rgb(255 64 96 / 0.35),
     0 0 48px rgb(255 64 96 / 0.12), 0 24px 60px rgb(30 0 10 / 0.6);
+
+  --inset-shadow-glow: inset 0 0 12px rgb(79 195 255 / 0.18);
+  --inset-shadow-glow-danger: inset 0 0 12px rgb(255 64 96 / 0.18);
 
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -73,3 +81,54 @@
     }
   }
 }
+
+/* Page background: soft glows at the top and bottom corner, plus a faint grid. */
+@utility bg-system-grid {
+  background-image:
+    radial-gradient(1200px 600px at 50% -10%, rgb(31 127 214 / 0.28), transparent 70%),
+    radial-gradient(700px 500px at 100% 100%, rgb(138 108 255 / 0.12), transparent 70%),
+    linear-gradient(rgb(79 195 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(79 195 255 / 0.05) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+/* Faint horizontal scanlines, used as an overlay. */
+@utility bg-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.025) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+/* Glowing corner brackets (top-left, bottom-right) of a System window.
+   The color comes from brackets-<color>, e.g. brackets-danger. */
+@utility window-brackets {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--bracket-color, var(--color-system));
+    filter: drop-shadow(0 0 4px var(--bracket-color, var(--color-system)));
+    pointer-events: none;
+  }
+  &::before {
+    top: -5px;
+    left: -5px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  &::after {
+    right: -5px;
+    bottom: -5px;
+    border-left: 0;
+    border-top: 0;
+  }
+}
+
+@utility brackets-* {
+  --bracket-color: --value(--color-*);
+}
+

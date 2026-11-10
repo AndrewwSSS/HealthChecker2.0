@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, StyledEngineProvider, GlobalStyles } from '@mui/material';
 import theme from './theme/theme';
@@ -17,6 +18,9 @@ import TrainingsPage from './pages/Trainings/TrainingsPage';
 import ExercisesPage from './pages/Exercises/ExercisesPage';
 import ProfilePage from './pages/Profile/ProfilePage';
 
+// UI kit preview, only in development (not in the production bundle).
+const UiKitPreview = import.meta.env.DEV ? lazy(() => import('./ui-kit/preview/UiKitPreview')) : null;
+
 export default function App() {
   return (
     // enableCssLayer puts MUI styles in the "mui" CSS layer. GlobalStyles declares the layer
@@ -32,6 +36,12 @@ export default function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            {UiKitPreview && (
+              <Route
+                path="/ui-kit"
+                element={<Suspense fallback={null}><UiKitPreview /></Suspense>}
+              />
+            )}
 
             {/* Protected routes */}
             <Route

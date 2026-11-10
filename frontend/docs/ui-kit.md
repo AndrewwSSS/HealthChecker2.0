@@ -4,7 +4,7 @@ The UI kit is the set of reusable components and design tokens that every page i
 
 The kit carries the "System window" design: dark glass windows with glowing blue frames, a light-blue accent, a red one for warnings and a gold one for achievements. The reference mockups are in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/) (open them with any local static server, for example `python3 -m http.server` in that folder).
 
-> **Status:** Tailwind and the design tokens are set up ([Setup](#setup)). No components yet: add them as pages need them.
+> **Status:** Tailwind, the design tokens and the first components (for the Login page) are done. See the **Status** column in [Components](#components).
 
 ## The rule: kit first
 
@@ -85,6 +85,7 @@ Tailwind's default color palette is switched off (`--color-*: initial`), so clas
 | `frost` | `#dcefff` | Main text |
 | `mist` | `#8fa9cc` | Secondary text, labels, inactive items |
 | `danger` | `#ff4060` | Warnings, failed goals, time running out |
+| `danger-deep` | `#3c0a18` | Background of danger windows |
 | `gold` | `#ffd27a` | Achieved goals, keyboard focus ring |
 | `aura` | `#8a6cff` | Page background glow only |
 
@@ -96,6 +97,9 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 | --- | --- | --- |
 | `font-display` | Chakra Petch 500/600/700 | Headings, numbers, buttons, labels, window tags |
 | `font-body` | Saira 400/500/600 | Body text, inputs |
+| `leading-body` | line height 1.7 | Body text (set by `Screen`) |
+| `tracking-display` | -0.03em | Large headings |
+| `tracking-tag` | 0.18em | Window tags |
 
 - Capital letters with wide tracking only for window tags (NOTIFICATION, WARNING), as in the design.
 - Numbers that change or line up (stats, timers, sets) use `tabular-nums`.
@@ -108,10 +112,22 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 | `shadow-glow` | blue edge + soft blue glow + dark drop shadow | Normal windows |
 | `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
 | `shadow-glow-danger` | the same in red | Warning windows |
+| `inset-shadow-glow`, `inset-shadow-glow-danger` | soft inner glow | Window tags |
 | `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
 | `ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Windows opening, bars filling |
 | `animate-window-open` | 720 ms: a thin line of light widens, then unfolds to full height | Windows appearing |
 | `animate-bar-fill` | 1100 ms: bar grows from 0 | Progress bars appearing |
+
+### Utilities
+
+Styles that plain Tailwind classes can't express. They're defined with `@utility` in `theme.css` and used only inside kit components.
+
+| Utility | What it draws | Used by |
+| --- | --- | --- |
+| `bg-system-grid` | Glows at the top and bottom corner, plus a faint 48 px grid | `Screen` |
+| `bg-scanlines` | Faint horizontal scanlines (as an overlay) | `Screen` |
+| `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` |
+| `brackets-<color>` | Color of the brackets, e.g. `brackets-danger` | `Window` |
 
 - **No rounded corners.** System windows are sharp. Only circles use `rounded-full`.
 - **Depth levels:** page (`void`) → window (`glass`, `shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.
@@ -122,19 +138,23 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 
 | Component | What it is | Props / variants | Seen in mockup | Status |
 | --- | --- | --- | --- | --- |
-| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `title`; `action` (e.g. a "View all" link) | every page | To do |
-| `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert` or none | every page | To do |
-| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `to` | every page | To do |
+| `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
+| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link) | every page | Done |
+| `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
+| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `to` | every page | Done |
 | `Chip` | Small framed label | `tone`: `default`, `system`, `gold` | quests, status | To do |
 | `ProgressBar` | Thin bar for goal progress | `value` (0–1); `tone`: `system`, `gold`, `danger`; `label` (for screen readers) | status, quests | To do |
 | `StatTile` | Big number with a label; clickable | `value`, `label`, `to` | status | To do |
 | `ListRow` | Row with text on the left and a value on the right, divider between rows | `title`, `subtitle`, `aside` | status, daily quest | To do |
-| `TextField` | Label + input | standard input props | status, quests, login | To do |
+| `TextField` | Label + input | `label`; `end` (content inside the right edge); standard input props | status, quests, login | Done |
+| `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
 | `Select` | Label + select | standard select props | quests | To do |
 | `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
 | `SegmentedControl` | Row of options, one selected (filters) | `options`, `value`, `onChange` | quests | To do |
 | `Tabs` | Tabs with panels | `tabs`, `value`, `onChange` | daily quest | To do |
 | `StatusRibbon` | Corner ribbon on a card | `tone`: `gold` (Achieved), `danger` (Failed) | quests | To do |
+| `Alert` | Error message, announced by screen readers | – | login | Done |
+| `TextLink` | Inline link to a route | `to` | login | Done |
 | `Dialog` | Floating window for create and edit forms | `open`, `onClose`, `title` | quests (New quest) | To do |
 | `ConfirmDialog` | Asks before a delete | `open`, `onConfirm`, `onCancel`, `message` | – (app pattern) | To do |
 | `NavItem` | Link in the top bar, with an active state | `to` | every page | To do |
