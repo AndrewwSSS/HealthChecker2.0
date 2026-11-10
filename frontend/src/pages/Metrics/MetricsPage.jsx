@@ -36,7 +36,7 @@ import {
 import { metricsApi } from '../../api/metrics';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useFabContext } from '../../contexts/FabContext';
+import { useFabContext } from '../../contexts/fab';
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -51,7 +51,6 @@ export default function MetricsPage() {
   const [tab, setTab] = useState(0);
   const [metricsDate, setMetricsDate] = useState(today);
   const [measurementTypes, setMeasurementTypes] = useState([]);
-  const [dailyRecord, setDailyRecord] = useState(null);
   const [values, setValues] = useState({});
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState('idle'); // 'idle'|'saving'|'saved'|'error'
@@ -91,10 +90,8 @@ export default function MetricsPage() {
     try {
       const res = await metricsApi.getOrCreate({ date: d });
       const record = res.data;
-      setDailyRecord(record);
       setValues(record.measurements || {});
     } catch {
-      setDailyRecord(null);
       setValues({});
     }
   };

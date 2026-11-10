@@ -17,7 +17,7 @@ import { productsApi } from '../../api/products';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import MacroBadges from '../../components/common/MacroBadges';
-import { useFab } from '../../contexts/FabContext';
+import { useFab } from '../../contexts/fab';
 
 const EMPTY = {
   name: '', description: '', receipt: '',

@@ -14,7 +14,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { goalsApi } from '../../api/goals';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useFab } from '../../contexts/FabContext';
+import { useFab } from '../../contexts/fab';
 
 const GOAL_TYPES = ['weight', 'steps', 'water', 'carbohydrates', 'protein', 'fats', 'calories'];
 

@@ -14,7 +14,7 @@ import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useFab } from '../../contexts/FabContext';
+import { useFab } from '../../contexts/fab';
 
 const EMPTY = { name: '', description: '', uses_weight: true, uses_reps: true, uses_duration: false };
 

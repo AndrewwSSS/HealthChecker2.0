@@ -24,7 +24,7 @@ import { dishesApi } from '../../api/dishes';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import MacroBadges from '../../components/common/MacroBadges';
-import { useFabContext } from '../../contexts/FabContext';
+import { useFabContext } from '../../contexts/fab';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -283,7 +283,8 @@ function AddItemDialog({ open, type, onClose, onAdd }) {
   const [results, setResults] = useState([]);
   const [selected, setSelected] = useState(null);
   const [grams, setGrams] = useState('100');
-  const [loading, setLoading] = useState(false);
+  // Which search ("type:query") the last finished request was for
+  const [finishedSearch, setFinishedSearch] = useState('');
   const reqRef = useRef(0);
 
   // Debounce inputValue → search
@@ -295,9 +296,8 @@ function AddItemDialog({ open, type, onClose, onAdd }) {
   // Fire search when debounced query changes
   useEffect(() => {
     if (!open) return;
-    if (!search.trim()) { setResults([]); return; }
+    if (!search.trim()) return;
     const id = ++reqRef.current;
-    setLoading(true);
     const fn = type === 'product' ? productsApi.list : dishesApi.list;
     fn({ search })
       .then((res) => {
@@ -306,8 +306,14 @@ function AddItemDialog({ open, type, onClose, onAdd }) {
         setResults(data.results || (Array.isArray(data) ? data : []));
       })
       .catch(() => {})
-      .finally(() => { if (id === reqRef.current) setLoading(false); });
+      .finally(() => { if (id === reqRef.current) setFinishedSearch(`${type}:${search}`); });
   }, [search, open, type]);
+
+  // Loading = a search is running whose answer hasn't arrived yet.
+  const loading = open && search.trim() !== '' && finishedSearch !== `${type}:${search}`;
+
+  // An empty search shows no results (derived here instead of resetting state in the effect).
+  const visibleResults = search.trim() ? results : [];
 
   const reset = () => { setInputValue(''); setSearch(''); setResults([]); setSelected(null); setGrams('100'); };
 
@@ -327,7 +333,7 @@ function AddItemDialog({ open, type, onClose, onAdd }) {
             InputProps={{ endAdornment: loading ? <CircularProgress size={16} /> : null }}
           />
           <List dense sx={{ maxHeight: 200, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-            {results.map((r) => (
+            {visibleResults.map((r) => (
               <ListItem
                 key={r.id}
                 button
@@ -340,7 +346,7 @@ function AddItemDialog({ open, type, onClose, onAdd }) {
                 />
               </ListItem>
             ))}
-            {results.length === 0 && (
+            {visibleResults.length === 0 && (
               <ListItem>
                 <ListItemText secondary={inputValue.trim() && !loading ? 'No results found.' : 'Type to search…'} />
               </ListItem>
@@ -510,7 +516,7 @@ export default function MealsPage() {
       await mealsApi.create(safe);
       setCreateOpen(false);
       load();
-    } catch (err) {
+    } catch {
       setAlert('Failed to create meal.');
       setTimeout(() => setAlert(''), 3000);
     } finally {

@@ -33,7 +33,6 @@ import { mealsApi } from '../../api/meals';
 import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
 import { metricsApi } from '../../api/metrics';
-import { useAuth } from '../../contexts/AuthContext';
 
 const todayStr = new Date().toISOString().split('T')[0];
 
@@ -55,7 +54,6 @@ function StatCard({ title, value, unit, icon, color, onClick }) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [meals, setMeals] = useState([]);
   const [goals, setGoals] = useState([]);

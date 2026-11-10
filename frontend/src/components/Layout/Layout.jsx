@@ -18,8 +18,8 @@ import KitchenIcon from '@mui/icons-material/Kitchen';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import PersonIcon from '@mui/icons-material/Person';
 import LogoutIcon from '@mui/icons-material/Logout';
-import { useAuth } from '../../contexts/AuthContext';
-import { useFabContext } from '../../contexts/FabContext';
+import { useAuth } from '../../contexts/auth';
+import { useFabContext } from '../../contexts/fab';
 
 const DRAWER_WIDTH = 240;
 

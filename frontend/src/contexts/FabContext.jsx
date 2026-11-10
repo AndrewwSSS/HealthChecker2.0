@@ -1,6 +1,5 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-
-const FabContext = createContext(null);
+import { useState, useCallback } from 'react';
+import { FabContext } from './fab';
 
 export function FabProvider({ children }) {
   const [onClick, setOnClick] = useState(null);
@@ -14,17 +13,4 @@ export function FabProvider({ children }) {
       {children}
     </FabContext.Provider>
   );
-}
-
-export function useFab(fn) {
-  const { registerFab } = useContext(FabContext);
-  useEffect(() => {
-    registerFab(fn);
-    return () => registerFab(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
-
-export function useFabContext() {
-  return useContext(FabContext);
 }

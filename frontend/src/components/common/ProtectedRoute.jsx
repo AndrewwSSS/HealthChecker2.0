@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import { Box, CircularProgress } from '@mui/material';
 
 export default function ProtectedRoute({ children }) {

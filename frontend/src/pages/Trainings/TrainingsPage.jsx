@@ -22,7 +22,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useFabContext } from '../../contexts/FabContext';
+import { useFabContext } from '../../contexts/fab';
 
 const TRAINING_TYPES = ['power', 'swimming', 'walking', 'running', 'cycling', 'yoga', 'other'];
 

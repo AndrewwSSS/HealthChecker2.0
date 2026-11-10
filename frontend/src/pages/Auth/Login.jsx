@@ -7,7 +7,7 @@ import {
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 
 export default function Login() {
   const [form, setForm] = useState({ username: '', password: '' });
