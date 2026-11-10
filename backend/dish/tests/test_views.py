@@ -148,3 +148,54 @@ class DishViewTests(APITestCase):
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(Dish.objects.filter(owner=self.user).count(), 0)
+
+
+class DishIngredientAccessTests(APITestCase):
+    """Ingredients must be products the user may see, so others' private products stay hidden."""
+
+    def setUp(self):
+        self.victim = Account.objects.create_user(username="victim", email="v@example.com", password="Pass-12345")
+        self.attacker = Account.objects.create_user(username="attacker", email="a@example.com", password="Pass-12345")
+        self.private = Product.objects.create(
+            name="Secret recipe base", calories=100, proteins=1, fats=1, carbohydrates=1, owner=self.victim
+        )
+        self.public = Product.objects.create(
+            name="Shared rice", calories=130, proteins=3, fats=0, carbohydrates=28, owner=self.victim, is_public=True
+        )
+        self.system = Product.objects.create(name="Water", calories=0, proteins=0, fats=0, carbohydrates=0)
+        self.own = Product.objects.create(
+            name="My oats", calories=380, proteins=13, fats=7, carbohydrates=60, owner=self.attacker
+        )
+        self.client.force_authenticate(user=self.attacker)
+
+    def create(self, product_ids):
+        return self.client.post(
+            reverse("dish-list"),
+            {"name": "Bowl", "calories": 100, "proteins": 5, "fats": 2, "carbohydrates": 15, "product_ids": product_ids},
+            format="json",
+        )
+
+    def test_private_product_of_another_user_is_rejected(self):
+        response = self.create([self.own.id, self.private.id])
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("product_ids", response.data)
+        self.assertFalse(Dish.objects.filter(owner=self.attacker).exists())
+
+    def test_unknown_product_gives_400_not_500(self):
+        response = self.create([999999])
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("product_ids", response.data)
+
+    def test_own_public_and_system_products_are_allowed(self):
+        response = self.create([self.own.id, self.public.id, self.system.id, self.own.id])
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        names = sorted(p["name"] for p in response.data["products"])
+        self.assertEqual(names, ["My oats", "Shared rice", "Water"])
+
+    def test_update_cannot_add_private_product_of_another_user(self):
+        dish = Dish.objects.create(name="Bowl", calories=100, proteins=5, fats=2, carbohydrates=15, owner=self.attacker)
+        response = self.client.put(
+            reverse("dish-detail", kwargs={"pk": dish.id}), {"product_ids": [self.private.id]}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(dish.products.exists())
