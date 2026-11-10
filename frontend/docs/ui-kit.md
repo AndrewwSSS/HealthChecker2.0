@@ -248,7 +248,7 @@ Existing pages use MUI. They move to the kit one at a time.
 1. **Setup** (done, see above). MUI pages look exactly as before.
 2. **Login page first** (done). It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
 3. **App shell and Dashboard.** The shell is done: `Layout.jsx` is built from `Screen`, `TopBar` and `Fab`. Until each page moves, old MUI pages use a dark MUI theme (`src/theme/theme.js`) with the kit's colors, so they stay readable inside the dark shell. The Dashboard is done too.
-4. **The other pages, one at a time** (done: Goals, Profile, Meals). Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
+4. **The other pages, one at a time** (done: Goals, Profile, Meals, Products). Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
 5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and `GlobalStyles` from `App.jsx`, and remove the `mui` layer and the `.MuiSvgIcon-root` fix from `theme.css`, and turn `CssBaseline enableColorScheme` into `scheme-dark` on `html` if it's still needed.
 
 Until step 5 is done, the app mixes the old light look and the new dark look. Do the move on a feature branch and merge it when the main pages are done.

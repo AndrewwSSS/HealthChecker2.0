@@ -1,90 +1,121 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardMedia, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Grid, Typography, CircularProgress, Alert,
-  InputAdornment, IconButton, Chip, Stack, Pagination,
-  Menu, MenuItem, ListItemIcon, Select, FormControl, InputLabel,
-  ToggleButtonGroup, ToggleButton
-} from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
+import { useEffect, useState } from 'react';
 import { productsApi } from '../../api/products';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
-import MacroBadges from '../../components/common/MacroBadges';
+import { apiErrorMessage } from '../../utils/apiErrors';
+import { useAuth } from '../../contexts/auth';
 import { useFab } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
+import NutritionChips from '../../components/common/NutritionChips';
+import {
+  Alert, Button, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl, Spinner, Text,
+  TextArea, TextField, Window,
+} from '../../ui-kit';
 
-const EMPTY = { name: '', description: '', calories: '', proteins: '', fats: '', carbohydrates: '', is_public: false, photo: null };
+const PAGE_SIZE = 12;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+const NUTRIENTS = [
+  ['calories', 'Calories (kcal)'],
+  ['proteins', 'Protein (g)'],
+  ['fats', 'Fat (g)'],
+  ['carbohydrates', 'Carbs (g)'],
+];
+const EMPTY = { name: '', description: '', calories: '', proteins: '', fats: '', carbohydrates: '', photo: null };
+const SHOW_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'false', label: 'Mine' },
+  { value: 'true', label: 'System' },
+];
+
+// "120" or "120.7" → "120"; anything else (empty, negative, text) → null, so the filter is not sent.
+const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
+
+function ProductWindow({ product, isMine, onEdit, onDelete }) {
+  return (
+    <Window
+      title={product.name}
+      action={
+        product.owner_id == null ? <Chip>System</Chip>
+        : product.is_public ? <Chip tone="system">Public</Chip>
+        : null
+      }
+    >
+      {product.photo && (
+        <img src={product.photo} alt="" loading="lazy" className="mb-3 aspect-video w-full border border-system/16 object-cover" />
+      )}
+      {product.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-2">{product.description}</Text>}
+      <NutritionChips
+        calories={product.calories}
+        proteins={product.proteins}
+        fats={product.fats}
+        carbohydrates={product.carbohydrates}
+      />
+      {isMine && (
+        <div className="mt-4 flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => onEdit(product)} aria-label={`Edit ${product.name}`}>Edit</Button>
+          <Button size="sm" variant="danger" onClick={() => onDelete(product)} aria-label={`Delete ${product.name}`}>Delete</Button>
+        </div>
+      )}
+    </Window>
+  );
+}
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [inputValue, setInputValue] = useState('');
+  const { user } = useAuth();
+  const toast = useToast();
+
+  // Filters. Changing one goes back to page 1.
+  const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [calMin, setCalMin] = useState('');
   const [calMax, setCalMax] = useState('');
-  const [isSystem, setIsSystem] = useState('');
+  const [show, setShow] = useState('');
+  const [page, setPage] = useState(1);
+  const [reload, setReload] = useState(0);
+  const [result, setResult] = useState({ view: null, items: [], count: 0, failed: false });
+
+  // Dialogs
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [alert, setAlert] = useState('');
-  const [menu, setMenu] = useState({ anchorEl: null, item: null });
 
-  const openMenu = (e, item) => { e.stopPropagation(); setMenu({ anchorEl: e.currentTarget, item }); };
-  const closeMenu = () => setMenu({ anchorEl: null, item: null });
+  const min = wholeNumber(calMin);
+  const max = wholeNumber(calMax);
+  const view = [page, search, min, max, show].join('|');
 
-  const PAGE_SIZE = 12;
-
-  const load = async (p = page, q = search, cMin = calMin, cMax = calMax, sys = isSystem) => {
-    setLoading(true);
-    try {
-      const params = { limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE };
-      if (q) params.search = q;
-      if (cMin !== '') params.calories_min = cMin;
-      if (cMax !== '') params.calories_max = cMax;
-      if (sys !== '') params.is_system = sys;
-      const res = await productsApi.list(params);
-      const data = res.data;
-      if (data.results) {
-        setProducts(data.results);
-        setTotalPages(Math.ceil((data.count || 1) / PAGE_SIZE));
-      } else {
-        setProducts(Array.isArray(data) ? data : []);
-        setTotalPages(1);
-      }
-    } catch {
-      setProducts([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Debounce text input → search query
+  // Wait until typing pauses before searching.
   useEffect(() => {
-    const t = setTimeout(() => setSearch(inputValue), 400);
+    const t = setTimeout(() => {
+      setSearch(query.trim());
+      setPage(1);
+    }, 400);
     return () => clearTimeout(t);
-  }, [inputValue]);
+  }, [query]);
 
-  const isFirst = useRef(true);
-
-  // Filters changed → reset to page 1
   useEffect(() => {
-    if (isFirst.current) { isFirst.current = false; return; }
-    setPage(1);
-  }, [search, calMin, calMax, isSystem]);
+    let cancelled = false;
+    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    if (search) params.search = search;
+    if (min !== null) params.calories_min = min;
+    if (max !== null) params.calories_max = max;
+    if (show) params.is_system = show;
+    productsApi.list(params)
+      .then((res) => {
+        const data = res.data;
+        return Array.isArray(data)
+          ? { items: data, count: data.length, failed: false }
+          : { items: data?.results || [], count: data?.count || 0, failed: false };
+      })
+      .catch(() => ({ items: [], count: 0, failed: true }))
+      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show].join('|'), ...r }); });
+    return () => { cancelled = true; };
+  }, [page, search, min, max, show, reload]);
 
-  // Load whenever page or filters change
-  useEffect(() => {
-    load(page, search, calMin, calMax, isSystem);
-  }, [page, search, calMin, calMax, isSystem]);
+  const filterChange = (setter) => (value) => { setter(value); setPage(1); };
+  const refresh = () => setReload((n) => n + 1);
 
   const openCreate = () => {
     setEditItem(null);
@@ -104,236 +135,155 @@ export default function ProductsPage() {
       proteins: item.proteins ?? '',
       fats: item.fats ?? '',
       carbohydrates: item.carbohydrates ?? '',
-      is_public: item.is_public || false,
       photo: null,
     });
     setFormError('');
     setDialogOpen(true);
   };
 
-  const handleFormChange = (e) => {
-    const { name, value, type, checked, files } = e.target;
-    if (type === 'file') {
-      setForm((p) => ({ ...p, photo: files[0] || null }));
-    } else if (type === 'checkbox') {
-      setForm((p) => ({ ...p, [name]: checked }));
-    } else {
-      setForm((p) => ({ ...p, [name]: value }));
+  const setField = (name) => (e) => { setForm((p) => ({ ...p, [name]: e.target.value })); setFormError(''); };
+
+  const choosePhoto = (e) => {
+    const file = e.target.files[0] || null;
+    if (file && file.size > MAX_PHOTO_BYTES) {
+      setForm((p) => ({ ...p, photo: null }));
+      setFormError('The photo must be 10 MB or smaller.');
+      return;
     }
+    setForm((p) => ({ ...p, photo: file }));
+    setFormError('');
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setFormError('');
     if (!form.name.trim()) { setFormError('Name is required.'); return; }
-    if (form.calories !== '' && isNaN(Number(form.calories))) { setFormError('Calories must be a number.'); return; }
+    const bad = NUTRIENTS.find(([key]) => form[key] !== '' && !(Number(form[key]) >= 0));
+    if (bad) { setFormError(`${bad[1]} must be a number, 0 or more.`); return; }
 
-    const safe = sanitizeFormData({
-      name: form.name,
-      description: form.description,
-      calories: form.calories !== '' ? Number(form.calories) : undefined,
-      proteins: form.proteins !== '' ? Number(form.proteins) : undefined,
-      fats: form.fats !== '' ? Number(form.fats) : undefined,
-      carbohydrates: form.carbohydrates !== '' ? Number(form.carbohydrates) : undefined,
-      is_public: form.is_public,
-    });
+    const fields = { name: form.name.trim(), description: form.description, is_public: editItem?.is_public ?? false };
+    for (const [key] of NUTRIENTS) if (form[key] !== '') fields[key] = Number(form[key]);
+    const safe = sanitizeFormData(fields);
 
-    let payload;
+    let payload = safe;
     if (form.photo) {
       payload = new FormData();
-      Object.entries(safe).forEach(([k, v]) => {
-        if (v !== undefined) payload.append(k, v);
-      });
+      Object.entries(safe).forEach(([k, v]) => payload.append(k, v));
       payload.append('photo', form.photo);
-    } else {
-      payload = safe;
     }
 
     setSaving(true);
     try {
-      if (editItem) {
-        await productsApi.update(editItem.id, payload);
-      } else {
-        await productsApi.create(payload);
-      }
+      if (editItem) await productsApi.update(editItem.id, payload);
+      else await productsApi.create(payload);
       setDialogOpen(false);
-      load(page, search);
-      setAlert(editItem ? 'Product updated.' : 'Product created.');
-      setTimeout(() => setAlert(''), 3000);
+      refresh();
+      toast(`Product "${fields.name}" ${editItem ? 'updated' : 'created'}.`);
     } catch (err) {
-      const data = err.response?.data;
-      setFormError(data ? Object.values(data).flat().join(' ') : 'Save failed.');
+      setFormError(apiErrorMessage(err, 'Could not save the product. Please try again.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await productsApi.delete(deleteTarget.id);
-      setDeleteTarget(null);
-      load(page, search);
-      setAlert('Product deleted.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to delete.');
-      setTimeout(() => setAlert(''), 3000);
+      await productsApi.delete(target.id);
+      // The last item of a page is gone: show the page before it.
+      if (result.items.length === 1 && page > 1) setPage(page - 1);
+      else refresh();
+      toast(`Product "${target.name}" deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the product. Please try again.'), 'danger');
     }
   };
 
+  const pageCount = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
+  const filtered = Boolean(search || min !== null || max !== null || show);
+
   return (
-    <Box>
-      {alert && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+    <div className="grid gap-7">
+      <PageTitle title="Products" description="Values are per 100 g. System products are shared with everyone." />
 
-      <Box sx={{ mb: 3, display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center', alignItems: 'center' }}>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
-          placeholder="Search products…"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          size="small"
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
-          sx={{ width: 560 }}
+          label="Search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          maxLength={100}
+          className="w-full sm:w-72"
         />
-        <TextField
-          label="Cal min" type="number" size="small" value={calMin}
-          onChange={(e) => setCalMin(e.target.value)}
-          inputProps={{ min: 0 }} sx={{ width: 100 }}
-        />
-        <TextField
-          label="Cal max" type="number" size="small" value={calMax}
-          onChange={(e) => setCalMax(e.target.value)}
-          inputProps={{ min: 0 }} sx={{ width: 100 }}
-        />
-        <ToggleButtonGroup
-          size="small" exclusive
-          value={isSystem}
-          onChange={(_, v) => setIsSystem(v ?? '')}
-        >
-          <ToggleButton value="">All</ToggleButton>
-          <ToggleButton value="false">Mine</ToggleButton>
-          <ToggleButton value="true">System</ToggleButton>
-        </ToggleButtonGroup>
-      </Box>
+        <div className="flex gap-3">
+          <TextField label="Min kcal" type="number" min={0} step={1} value={calMin}
+            onChange={(e) => filterChange(setCalMin)(e.target.value)} className="w-28" />
+          <TextField label="Max kcal" type="number" min={0} step={1} value={calMax}
+            onChange={(e) => filterChange(setCalMax)(e.target.value)} className="w-28" />
+        </div>
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} className="pb-1" />
+      </div>
 
-      {loading ? (
-        <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-      ) : products.length === 0 ? (
-        <Typography color="text.secondary">No products found.</Typography>
+      {result.view !== view ? (
+        <div className="grid place-items-center pt-10"><Spinner label="Loading products" /></div>
+      ) : result.failed ? (
+        <Alert>Could not load the products. Please reload the page.</Alert>
+      ) : result.items.length === 0 ? (
+        <div className="grid justify-items-center gap-4 py-12 text-center">
+          <Text tone="muted">{filtered ? 'No products match these filters.' : 'No products yet.'}</Text>
+          {!filtered && <Button variant="ghost" onClick={openCreate}>Add your first product</Button>}
+        </div>
       ) : (
         <>
-          <Grid container spacing={2}>
-            {products.map((p) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4, lg: 3 }} key={p.id}>
-                <Card sx={{
-                  height: '100%', display: 'flex', flexDirection: 'column',
-                  position: 'relative',
-                  '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                  '&:hover .card-actions': { opacity: 1 },
-                }}>
-                  <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-                    <IconButton size="small" onClick={(e) => openMenu(e, p)} aria-label="product actions">
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  {p.photo && (
-                    <CardMedia component="img" height="140" image={p.photo} alt={p.name} />
-                  )}
-                  <CardContent sx={{ flex: 1 }}>
-                    <Box display="flex" alignItems="flex-start" justifyContent="space-between" mb={1}>
-                      <Typography variant="subtitle1" fontWeight={600}>{p.name}</Typography>
-                      {p.is_public && <Chip label="Public" size="small" color="primary" />}
-                    </Box>
-                    {p.description && (
-                      <Typography variant="body2" color="text.secondary" mb={1} noWrap>
-                        {p.description}
-                      </Typography>
-                    )}
-                    <MacroBadges
-                      calories={p.calories}
-                      proteins={p.proteins}
-                      fats={p.fats}
-                      carbohydrates={p.carbohydrates}
-                    />
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-          {totalPages > 1 && (
-            <Box display="flex" justifyContent="center" mt={3}>
-              <Pagination
-                count={totalPages}
-                page={page}
-                onChange={(_, p) => setPage(p)}
-                color="primary"
+          <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {result.items.map((p) => (
+              <ProductWindow
+                key={p.id}
+                product={p}
+                isMine={user != null && p.owner_id === user.id}
+                onEdit={openEdit}
+                onDelete={setDeleteTarget}
               />
-            </Box>
-          )}
+            ))}
+          </div>
+          <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Product pages" />
         </>
       )}
 
-      {/* Create/Edit Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Product' : 'New Product'}</DialogTitle>
-        <DialogContent>
-          {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
-          <Stack spacing={2} mt={1}>
-            <TextField
-              label="Name" name="name" value={form.name}
-              onChange={handleFormChange} required
-              inputProps={{ maxLength: 255 }}
-            />
-            <TextField
-              label="Description" name="description" value={form.description}
-              onChange={handleFormChange} multiline rows={2}
-              inputProps={{ maxLength: 1000 }}
-            />
-            <Grid container spacing={2}>
-              {['calories', 'proteins', 'fats', 'carbohydrates'].map((field) => (
-                <Grid size={{ xs: 6 }} key={field}>
-                  <TextField
-                    label={field.charAt(0).toUpperCase() + field.slice(1)}
-                    name={field}
-                    value={form[field]}
-                    onChange={handleFormChange}
-                    type="number"
-                    inputProps={{ min: 0, max: 99999 }}
-                    fullWidth
-                  />
-                </Grid>
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title={editItem ? 'Edit product' : 'New product'}>
+        <form onSubmit={handleSave} noValidate className="grid gap-4">
+          <TextField label="Name" value={form.name} onChange={setField('name')} required maxLength={255} autoFocus />
+          <TextArea label="Description" value={form.description} onChange={setField('description')} rows={2} maxLength={1000} />
+          <fieldset className="m-0 grid min-w-0 gap-4 border-0 p-0">
+            <legend className="mb-2 p-0 font-display text-sm text-mist">Per 100 g</legend>
+            <div className="grid grid-cols-2 gap-4">
+              {NUTRIENTS.map(([key, label]) => (
+                <TextField key={key} label={label} type="number" min={0} step="any" value={form[key]} onChange={setField(key)} />
               ))}
-            </Grid>
-            <Button variant="outlined" component="label" fullWidth>
-              {form.photo ? form.photo.name : 'Upload Photo (optional)'}
-              <input type="file" hidden accept="image/*" name="photo" onChange={handleFormChange} />
-            </Button>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogActions>
+            </div>
+          </fieldset>
+          <FileField
+            label={editItem?.photo ? 'Replace photo' : 'Add photo'}
+            accept={PHOTO_TYPES}
+            file={form.photo}
+            onChange={choosePhoto}
+          />
+          {formError && <Alert>{formError}</Alert>}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          </div>
+        </form>
       </Dialog>
-
-      <Menu anchorEl={menu.anchorEl} open={Boolean(menu.anchorEl)} onClose={closeMenu}>
-        <MenuItem onClick={() => { closeMenu(); openEdit(menu.item); }}>
-          <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-          Edit
-        </MenuItem>
-        <MenuItem onClick={() => { closeMenu(); setDeleteTarget(menu.item); }} sx={{ color: 'error.main' }}>
-          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-          Delete
-        </MenuItem>
-      </Menu>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Product"
-        message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
+        title="Delete product"
+        message={`Delete "${deleteTarget?.name ?? ''}"? Meals that already use it keep their values.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-    </Box>
+    </div>
   );
 }
