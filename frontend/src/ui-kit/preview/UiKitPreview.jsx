@@ -1,7 +1,9 @@
 // Development-only page at /ui-kit: every kit component in every variant.
 // Add new components and variants here in the same commit.
 import { useState } from 'react';
-import { Alert, Button, PasswordField, Screen, TextField, TextLink, Window, WindowTag } from '..';
+import {
+  Alert, Button, Fab, PasswordField, Screen, Spinner, Text, TextField, TextLink, TopBar, Window, WindowTag,
+} from '..';
 
 function Section({ title, children }) {
   return (
@@ -17,6 +19,23 @@ export default function UiKitPreview() {
 
   return (
     <Screen>
+      <TopBar
+        brand="HealthChecker"
+        brandTo="/ui-kit"
+        links={[
+          { to: '/ui-kit', label: 'UI kit' },
+          { to: '/', label: 'Dashboard' },
+          { to: '/meals', label: 'Meals' },
+          { to: '/products', label: 'Products' },
+          { to: '/dishes', label: 'Dishes' },
+          { to: '/trainings', label: 'Trainings' },
+          { to: '/exercises', label: 'Exercises' },
+          { to: '/metrics', label: 'Metrics' },
+          { to: '/goals', label: 'Goals' },
+          { to: '/profile', label: 'Profile' },
+        ]}
+        actions={<Button variant="ghost" size="sm">Log out</Button>}
+      />
       <main className="mx-auto grid max-w-5xl gap-14 px-4 py-12 sm:px-8">
         <header>
           <h1 className="font-display text-4xl font-bold tracking-display">UI kit</h1>
@@ -54,6 +73,8 @@ export default function UiKitPreview() {
             <Button variant="ghost">Ghost</Button>
             <Button disabled>Disabled</Button>
             <Button to="/ui-kit" variant="ghost">Link button</Button>
+            <Button size="sm">Small</Button>
+            <Button size="sm" variant="ghost">Small ghost</Button>
           </div>
         </Section>
 
@@ -67,6 +88,23 @@ export default function UiKitPreview() {
 
         <Section title="Alert">
           <Alert className="max-w-md">Invalid username or password.</Alert>
+        </Section>
+
+        <Section title="Text">
+          <div className="grid gap-1">
+            <Text>Default text.</Text>
+            <Text tone="muted">Muted text, e.g. &quot;No meals logged today.&quot;</Text>
+            <Text tone="system" size="sm">System, small: Saving…</Text>
+            <Text tone="gold" size="sm">Gold, small: Saved</Text>
+            <Text tone="danger" size="sm">Danger, small: Save failed</Text>
+          </div>
+        </Section>
+
+        <Section title="Spinner and Fab">
+          <div className="flex items-center gap-8">
+            <Spinner />
+            <Fab label="Add item" floating={false} onClick={() => {}} />
+          </div>
         </Section>
 
         <Section title="TextLink">

@@ -113,6 +113,7 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 | `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
 | `shadow-glow-danger` | the same in red | Warning windows |
 | `inset-shadow-glow`, `inset-shadow-glow-danger` | soft inner glow | Window tags |
+| `text-shadow-glow` | soft blue text glow | Current link in the top bar |
 | `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
 | `ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Windows opening, bars filling |
 | `animate-window-open` | 720 ms: a thin line of light widens, then unfolds to full height | Windows appearing |
@@ -142,7 +143,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
 | `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
-| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `to` | every page | Done |
+| `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `size`: `md`, `sm`; `to` | every page | Done |
 | `Chip` | Small framed label | `tone`: `default`, `system`, `gold` | quests, status | To do |
 | `ProgressBar` | Thin bar for goal progress | `value` (0–1); `tone`: `system`, `gold`, `danger`; `label` (for screen readers) | status, quests | To do |
 | `StatTile` | Big number with a label; clickable | `value`, `label`, `to` | status | To do |
@@ -158,7 +159,10 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
 | `Dialog` | Floating window for create and edit forms | `open`, `onClose`, `title` | quests (New quest) | To do |
 | `ConfirmDialog` | Asks before a delete | `open`, `onConfirm`, `onCancel`, `message` | – (app pattern) | To do |
-| `NavItem` | Link in the top bar, with an active state | `to` | every page | To do |
+| `TopBar` | Sticky top bar: brand, links (current one highlighted), actions. Below 1280 px the links move behind a Menu button (Escape closes it) | `brand`, `brandTo`, `links` (`{to, label}[]`), `actions` | every page | Done |
+| `Fab` | Floating "+" button, bottom right, for a page's main add action | `label` (accessible name), `onClick`, `floating` | list pages | Done |
+| `Spinner` | Loading indicator, announced to screen readers | `label` | every page | Done |
+| `Text` | Text in one of the design's colors, so pages never set colors | `tone`: `default`, `muted`, `system`, `danger`, `gold`; `size`: `sm`, `base`; `as`: `p`, `span` | every page | Done |
 
 App-level pieces (the top bar, `ProtectedRoute`) stay in `src/components/` and are built from kit components.
 
