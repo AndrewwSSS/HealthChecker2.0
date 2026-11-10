@@ -11,10 +11,10 @@ from account.models import Account
 from account.selectors import user_get, user_list
 from account.services import user_create, user_update, user_update_password
 from common.pagination import get_paginated_response
-from common.mixins import ApiAuthMixin
+from common.mixins import ApiAdminMixin, ApiAuthMixin
 
 
-class UserDetailApi(ApiAuthMixin, APIView):
+class UserDetailApi(ApiAdminMixin, APIView):
     class OutputSerializer(serializers.Serializer):
         id = serializers.IntegerField()
         email = serializers.CharField()
@@ -28,7 +28,7 @@ class UserDetailApi(ApiAuthMixin, APIView):
         return Response(data)
 
 
-class UserListApi(ApiAuthMixin, APIView):
+class UserListApi(ApiAdminMixin, APIView):
     class Pagination(LimitOffsetPagination):
         default_limit = 1
 
@@ -100,7 +100,7 @@ class UserCreateApi(APIView):
         return Response(data)
 
 
-class UserUpdateApi(ApiAuthMixin, APIView):
+class UserUpdateApi(ApiAdminMixin, APIView):
     class InputSerializer(serializers.Serializer):
         username = serializers.CharField(required=True)
 
