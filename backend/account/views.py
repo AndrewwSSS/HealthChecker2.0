@@ -1,6 +1,8 @@
+from django.db import IntegrityError
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
+from rest_framework.validators import UniqueValidator
 from rest_framework.views import APIView
 
 
@@ -60,15 +62,38 @@ class UserListApi(ApiAuthMixin, APIView):
 
 class UserCreateApi(APIView):
     class InputSerializer(serializers.Serializer):
-        username = serializers.CharField(max_length=20)
+        username = serializers.CharField(
+            max_length=20,
+            validators=[
+                UniqueValidator(
+                    queryset=Account.objects.all(),
+                    message="This username is already taken.",
+                )
+            ],
+        )
         password = serializers.CharField()
-        email = serializers.EmailField()
+        email = serializers.EmailField(
+            validators=[
+                UniqueValidator(
+                    queryset=Account.objects.all(),
+                    lookup="iexact",
+                    message="An account with this email already exists.",
+                )
+            ],
+        )
 
     def post(self, request):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = user_create(**serializer.validated_data)
+        try:
+            user = user_create(**serializer.validated_data)
+        except IntegrityError:
+            # Two sign-ups with the same name at the same moment can both pass
+            # the checks above; the database then rejects the second one.
+            raise serializers.ValidationError(
+                {"non_field_errors": ["This username or email is already taken."]}
+            )
 
         data = UserDetailApi.OutputSerializer(user).data
 
