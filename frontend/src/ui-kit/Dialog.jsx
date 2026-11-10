@@ -43,7 +43,12 @@ export function Dialog({ open, onClose, title, variant = 'float', actions, child
     >
       {open && (
         <Window variant={variant} title={title} headingLevel={2}>
-          {children}
+          {/* Long content scrolls here, inside the window, so the dialog never gets taller than
+              the screen. The scroll bar is inside the window, so dragging it is never a click
+              outside. The small padding keeps focus rings from being cut off at the edges. */}
+          <div className="-mx-2 max-h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain px-2 py-1">
+            {children}
+          </div>
           {actions && <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
         </Window>
       )}
