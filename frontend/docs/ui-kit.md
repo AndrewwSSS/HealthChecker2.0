@@ -112,6 +112,7 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 | `shadow-glow` | blue edge + soft blue glow + dark drop shadow | Normal windows |
 | `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
 | `shadow-glow-danger` | the same in red | Warning windows |
+| `shadow-bar-system`, `shadow-bar-gold`, `shadow-bar-danger` | small glow under a progress fill | `ProgressBar` |
 | `inset-shadow-glow`, `inset-shadow-glow-danger` | soft inner glow | Window tags |
 | `text-shadow-glow` | soft blue text glow | Current link in the top bar |
 | `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
@@ -144,10 +145,12 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
 | `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `size`: `md`, `sm`; `to` | every page | Done |
-| `Chip` | Small framed label | `tone`: `default`, `system`, `gold` | quests, status | To do |
-| `ProgressBar` | Thin bar for goal progress | `value` (0–1); `tone`: `system`, `gold`, `danger`; `label` (for screen readers) | status, quests | To do |
-| `StatTile` | Big number with a label; clickable | `value`, `label`, `to` | status | To do |
-| `ListRow` | Row with text on the left and a value on the right, divider between rows | `title`, `subtitle`, `aside` | status, daily quest | To do |
+| `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
+| `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
+| `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to` | status | Done |
+| `List` + `ListRow` | Rows with dividers: text on the left, a value on the right | `List`: `label`; `ListRow`: `title`, `subtitle`, `aside` | status, daily quest | Done |
+| `Tile` | Small boxed item inside a window, e.g. one recent training; clickable | `title`, `subtitle`, `to` | status | Done |
+| `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
 | `TextField` | Label + input | `label`; `end` (content inside the right edge); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
 | `Select` | Label + select | standard select props | quests | To do |

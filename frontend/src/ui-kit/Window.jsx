@@ -55,7 +55,7 @@ export function Window({
         </WindowTag>
       )}
 
-      {(title || action) && (
+      {(title || description || action) && (
         <div className={cx('mb-4', !centered && 'flex items-baseline justify-between gap-3')}>
           <div className={cx(centered && 'text-center')}>
             {title && (

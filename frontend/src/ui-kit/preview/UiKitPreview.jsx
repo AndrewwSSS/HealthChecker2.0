@@ -2,7 +2,8 @@
 // Add new components and variants here in the same commit.
 import { useState } from 'react';
 import {
-  Alert, Button, Fab, PasswordField, Screen, Spinner, Text, TextField, TextLink, TopBar, Window, WindowTag,
+  Alert, Button, Chip, Fab, FieldGroup, List, ListRow, PasswordField, ProgressBar, Screen, Spinner, StatTile,
+  Text, TextField, TextLink, Tile, TopBar, Window, WindowTag,
 } from '..';
 
 function Section({ title, children }) {
@@ -41,6 +42,64 @@ export default function UiKitPreview() {
           <h1 className="font-display text-4xl font-bold tracking-display">UI kit</h1>
           <p className="mt-1 text-mist">Every component and variant. Development only.</p>
         </header>
+
+        <Section title="Dashboard pieces">
+          <Window variant="float" tag="Status" tagIcon="none" description="Monday, November 9" centered>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatTile value="1,640" unit="kcal" label="Today's calories" to="/ui-kit" />
+              <StatTile value={3} label="Meals today" to="/ui-kit" />
+              <StatTile value={1} label="Trainings today" to="/ui-kit" />
+              <StatTile value={4} label="Active goals" />
+            </div>
+          </Window>
+          <div className="grid gap-7 md:grid-cols-2">
+            <Window title="Today's meals" action={<TextLink to="/ui-kit">View all</TextLink>}>
+              <List>
+                <ListRow title="Breakfast" subtitle="3 items" aside={<Chip tone="system">420 kcal</Chip>} />
+                <ListRow title="Lunch" subtitle="4 items" aside={<Chip tone="system">780 kcal</Chip>} />
+                <ListRow title="Snack" subtitle="2 items" aside={<Chip tone="system">440 kcal</Chip>} />
+              </List>
+            </Window>
+            <Window title="Active goals" action={<TextLink to="/ui-kit">View all</TextLink>}>
+              <div className="grid gap-3.5">
+                <ProgressBar label="Reach 75 kg" value={0.62} />
+                <ProgressBar label="10,000 steps a day" value={0.84} />
+                <ProgressBar label="Under 2,200 kcal" value={1} tone="gold" valueText="Achieved" />
+                <ProgressBar label="Run 50 km" value={0.63} tone="danger" />
+              </div>
+            </Window>
+          </div>
+          <Window title="Recent trainings">
+            <div className="grid gap-3 md:grid-cols-3">
+              <Tile title="Leg day" subtitle="Nov 7, 62 min" to="/ui-kit" />
+              <Tile title="Morning run" subtitle="Nov 6, 35 min" />
+              <Tile title="Push day" subtitle="Nov 4, 74 min" />
+            </div>
+          </Window>
+          <Window title="Today's metrics" action={<Text tone="gold" size="sm" as="span">Saved</Text>}>
+            <div className="grid gap-5 md:grid-cols-3">
+              <FieldGroup legend="Body" className="grid gap-3">
+                <TextField label="Weight (kg)" type="number" defaultValue="78.2" />
+              </FieldGroup>
+              <FieldGroup legend="Activity" className="grid gap-3">
+                <TextField label="Steps" type="number" defaultValue="8420" />
+              </FieldGroup>
+              <FieldGroup legend="Nutrition" className="grid gap-3">
+                <TextField label="Water (ml)" type="number" defaultValue="1800" />
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="ghost">-250</Button>
+                  <Button size="sm" variant="ghost">+250</Button>
+                </div>
+              </FieldGroup>
+            </div>
+          </Window>
+          <div className="flex flex-wrap gap-2">
+            <Chip>Default chip</Chip>
+            <Chip tone="system">System</Chip>
+            <Chip tone="gold">Gold</Chip>
+            <Chip tone="danger">Danger</Chip>
+          </div>
+        </Section>
 
         <Section title="Window">
           <div className="grid gap-8 md:grid-cols-2">
