@@ -61,6 +61,8 @@ const sanitized = sanitizeFormData(formState);
 await mealsApi.create(sanitized);
 ```
 
+**Passwords are the one exception:** they are sent exactly as typed. DOMPurify would change them (`My&Pass-1` becomes `My&amp;Pass-1`, `<` parts are removed), so a user's real password would differ from what they typed. A password is never shown on a page, so it can't cause XSS. `AuthContext` handles this; pages pass passwords to it as they are.
+
 UI kit components never sanitize or send data; that stays in the page.
 
 ## UI patterns

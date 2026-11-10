@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/auth';
-import { sanitizeFormData } from '../utils/sanitize';
+import { sanitizeFormData, sanitizeString } from '../utils/sanitize';
 import { AuthContext } from './auth';
 
 export function AuthProvider({ children }) {
@@ -43,8 +43,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (username, password) => {
-    const safe = sanitizeFormData({ username, password });
-    const { data } = await authApi.login(safe.username, safe.password);
+    // Passwords are sent exactly as typed: cleaning would change them (see docs/architecture.md).
+    const { data } = await authApi.login(sanitizeString(username), password);
     window.__accessToken = data.access;
     localStorage.setItem('refreshToken', data.refresh);
     try {
@@ -55,9 +55,8 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async (formData) => {
-    const safe = sanitizeFormData(formData);
-    await authApi.register(safe);
+  const register = async ({ password, ...rest }) => {
+    await authApi.register({ ...sanitizeFormData(rest), password });
   };
 
   const updateMe = async (formData) => {
@@ -67,10 +66,9 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const changePassword = async (formData) => {
-    const safe = sanitizeFormData(formData);
-    return authApi.changePassword(safe);
-  };
+  // Only passwords here, so nothing is cleaned.
+  const changePassword = async ({ current_password, new_password }) =>
+    authApi.changePassword({ current_password, new_password });
 
   return (
     <AuthContext.Provider
