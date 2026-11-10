@@ -1,3 +1,4 @@
+import { CheckMark } from './CheckMark';
 import { cx } from './cx';
 
 /**
@@ -37,16 +38,7 @@ export function CheckboxList({ label, options, values, onChange, empty, classNam
                 onChange={(e) => toggle(o.value, e.target.checked)}
                 className="peer sr-only"
               />
-              {/* The visible box; the real check box above is hidden but focusable. */}
-              <span
-                aria-hidden="true"
-                className={cx(
-                  'mt-1 grid size-4 shrink-0 place-items-center border border-system/55 text-[0.7rem] leading-none text-transparent',
-                  'peer-checked:border-system peer-checked:bg-system/25 peer-checked:text-system peer-checked:shadow-glow',
-                )}
-              >
-                ✓
-              </span>
+              <CheckMark />
               <span className="grid gap-0.5">
                 <span>{o.label}</span>
                 {o.description && <span className="text-sm text-mist">{o.description}</span>}

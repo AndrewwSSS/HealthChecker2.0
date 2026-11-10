@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   Tile, TopBar, Window, WindowTag,
 } from '..';
@@ -31,6 +31,7 @@ export default function UiKitPreview() {
   const [page, setPage] = useState(2);
   const [product, setProduct] = useState(2);
   const [ingredients, setIngredients] = useState([1, 3]);
+  const [setDone, setSetDone] = useState(true);
   const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
   const [goalType, setGoalType] = useState('weight');
@@ -244,6 +245,14 @@ export default function UiKitPreview() {
           <div className="grid max-w-md gap-6">
             <ChoiceList label="Search results" options={PRODUCTS} value={product} onChange={setProduct} />
             <ChoiceList label="Empty" options={[]} value={null} onChange={() => {}} empty="No products found." />
+          </div>
+        </Section>
+
+        <Section title="Checkbox">
+          <div className="grid gap-3">
+            <Checkbox label="60 kg × 10" checked={setDone} onChange={(e) => setSetDone(e.target.checked)} />
+            <Checkbox label="Public" description="Other users can see and load this template." defaultChecked={false} />
+            <Checkbox label="Disabled" disabled />
           </div>
         </Section>
 

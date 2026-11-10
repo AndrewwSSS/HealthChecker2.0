@@ -158,7 +158,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Select` | Label + native select | `label`, `options` (`{value, label}[]`); standard select props | goals | Done |
 | `ChoiceList` | Scrollable list where one item is picked, e.g. a search result; real radio buttons | `label`, `options` (`{value, label, description}[]`), `value`, `onChange`, `empty` | meals | Done |
 | `FileField` | "Choose file" button (ghost `Button` look) with the chosen file's name | `label`, `file`; standard file input props (`accept`, `onChange`) | meals | Done |
-| `Checkbox` | Square check box with a label | standard checkbox props | daily quest | To do |
+| `Checkbox` | Square check box with a label (same box as `CheckboxList`) | `label`, `description`; standard checkbox props | daily quest, trainings | Done |
 | `CheckboxList` | Scrollable list where several items are picked (a visible box with ✓ per row); real check boxes | `label`, `options` (`{value, label, description}[]`), `values`, `onChange`, `empty` | dishes | Done |
 | `SegmentedControl` | Row of options, one selected (filters); real radio buttons, so arrow keys work | `label`, `options`, `value`, `onChange` | goals | Done |
 | `Tabs` | Tabs with one panel (the page passes the selected tab's content as children); arrow keys, Home and End move between tabs | `label`, `tabs` (`{value, label}[]`), `value`, `onChange` | daily quest, meals | Done |
