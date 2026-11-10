@@ -38,6 +38,9 @@ export default function Login() {
 
   return (
     <Screen centered>
+      {/* Equal space above and below: keeps the window centered, and leaves room
+          for the error above it on short screens. */}
+      <div className="w-full max-w-md py-24">
       <Window
         variant="float"
         tag="Notification"
@@ -46,10 +49,8 @@ export default function Login() {
         headingLevel={1}
         centered
         footer={<>New player? <TextLink to="/register">Create an account</TextLink></>}
-        className="w-full max-w-md"
       >
         <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
-          {error && <Alert>{error}</Alert>}
           <TextField
             label="Username"
             name="username"
@@ -72,8 +73,12 @@ export default function Login() {
           <Button type="submit" disabled={loading} className="mt-2 w-full">
             {loading ? 'Logging in…' : 'Log in'}
           </Button>
+          {/* Shown just above the window, so the window doesn't grow and the fields don't
+              move (password manager icons are placed over the fields and don't follow them). */}
+          {error && <Alert className="absolute inset-x-0 bottom-full mb-5">{error}</Alert>}
         </form>
       </Window>
+      </div>
     </Screen>
   );
 }
