@@ -117,22 +117,57 @@ class UserUpdateApi(ApiAdminMixin, APIView):
 
 
 class UserMeApi(ApiAuthMixin, APIView):
+    class OutputSerializer(serializers.Serializer):
+        # Only the owner sees the bio, so it is not in the admin serializers.
+        id = serializers.IntegerField()
+        email = serializers.CharField()
+        username = serializers.CharField()
+        bio = serializers.CharField()
+
     def get(self, request) -> Response:
-        data = UserDetailApi.OutputSerializer(request.user).data
+        data = self.OutputSerializer(request.user).data
         return Response(data)
 
 
 class UserUpdateMeApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        username = serializers.CharField(required=False)
+        # UniqueValidator skips serializer.instance, so the user's own
+        # current username and email still pass.
+        username = serializers.CharField(
+            required=False,
+            max_length=20,
+            validators=[
+                UniqueValidator(
+                    queryset=Account.objects.all(),
+                    message="This username is already taken.",
+                )
+            ],
+        )
+        email = serializers.EmailField(
+            required=False,
+            validators=[
+                UniqueValidator(
+                    queryset=Account.objects.all(),
+                    lookup="iexact",
+                    message="An account with this email already exists.",
+                )
+            ],
+        )
+        bio = serializers.CharField(required=False, allow_blank=True, max_length=500)
 
     def post(self, request):
-        serializer = self.InputSerializer(data=request.data)
+        serializer = self.InputSerializer(instance=request.user, data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = user_update(user=request.user, data=serializer.validated_data)
+        try:
+            user = user_update(user=request.user, data=serializer.validated_data)
+        except IntegrityError:
+            # Another user took the name or email between the check and the save.
+            raise serializers.ValidationError(
+                {"non_field_errors": ["This username or email is already taken."]}
+            )
 
-        data = UserDetailApi.OutputSerializer(user).data
+        data = UserMeApi.OutputSerializer(user).data
         return Response(data)
 
 

@@ -22,6 +22,8 @@ def user_update(*, user: Account, data) -> Account:
         # "first_name",
         # "last_name",
         "username",
+        "email",
+        "bio",
     ]
 
     user, has_updated = model_update(
