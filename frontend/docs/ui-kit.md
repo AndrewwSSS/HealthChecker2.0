@@ -222,17 +222,10 @@ Already done; this is how it works.
 | [`vite.config.js`](../vite.config.js) | Adds the `@tailwindcss/vite` plugin |
 | [`src/ui-kit/theme.css`](../src/ui-kit/theme.css) | Imports Tailwind and defines every [design token](#design-tokens) in `@theme`. Change token values here only |
 | [`src/main.jsx`](../src/main.jsx) | Imports the fonts (`@fontsource/chakra-petch` 500/600/700, `@fontsource/saira` 400/500/600) and `theme.css` |
-| [`src/App.jsx`](../src/App.jsx) | Wraps the app in `StyledEngineProvider enableCssLayer` and declares the CSS layer order with `GlobalStyles` |
 
-### MUI and Tailwind together
+### Dark color scheme
 
-While MUI is still used, the CSS is split into layers, from lowest to highest priority: `theme`, `base` (Tailwind's reset), `mui`, `components`, `utilities`.
-
-- MUI's styles beat Tailwind's reset, so old pages look exactly as before.
-- Tailwind utility classes beat MUI.
-- The order is declared twice on purpose: in `theme.css`, and by MUI's `GlobalStyles` in `App.jsx`. In development MUI adds its styles before `theme.css` loads; without `GlobalStyles` the `mui` layer would end up lowest and old pages would lose their padding and font weights.
-- `src/theme/theme.js` is a dark MUI theme with the kit's colors and fonts, and `CssBaseline enableColorScheme` tells the browser the page is dark (date pickers, scrollbars). Both are a bridge for old pages.
-- `theme.css` resets `vertical-align` on MUI icons (`.MuiSvgIcon-root`), because Tailwind's reset changes it and MUI doesn't set it.
+`theme.css` sets `color-scheme: dark` on `html`, so the browser draws date pickers, scroll bars and other built-in controls in dark colors.
 
 ### After changing `package.json` or `vite.config.js`
 
@@ -242,14 +235,7 @@ The Docker container mounts only `src/` and `index.html`. After adding a package
 docker compose up -d --build frontend
 ```
 
-## Moving away from MUI
+## History: moving away from MUI
 
-Existing pages use MUI. They move to the kit one at a time.
+Done in November 2026: every page was moved to the kit one at a time (Login, the app shell and Dashboard, then Goals, Profile, Meals, Products, Dishes, Trainings, Exercises and Metrics), and MUI and Emotion were uninstalled. Don't add them back: new UI goes into the kit.
 
-1. **Setup** (done, see above). MUI pages look exactly as before.
-2. **Login page first** (done). It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
-3. **App shell and Dashboard.** The shell is done: `Layout.jsx` is built from `Screen`, `TopBar` and `Fab`. Until each page moves, old MUI pages use a dark MUI theme (`src/theme/theme.js`) with the kit's colors, so they stay readable inside the dark shell. The Dashboard is done too.
-4. **The other pages, one at a time** (done: Goals, Profile, Meals, Products, Dishes, Trainings, Exercises, Metrics). Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
-5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and `GlobalStyles` from `App.jsx`, and remove the `mui` layer and the `.MuiSvgIcon-root` fix from `theme.css`, and turn `CssBaseline enableColorScheme` into `scheme-dark` on `html` if it's still needed.
-
-Until step 5 is done, the app mixes the old light look and the new dark look. Do the move on a feature branch and merge it when the main pages are done.

@@ -67,15 +67,12 @@ UI kit components never sanitize or send data; that stays in the page.
 
 ## UI patterns
 
-These apply whether a page still uses MUI or already uses the UI kit.
-
 - **Create and edit in a dialog.** Forms for new and edited items open in a dialog inside the same page, not on a separate route.
 - **Messages after an action.** The result of an action ("Template saved.", "Could not delete the meal.") is a toast: `const toast = useToast()` from [`src/contexts/toast.js`](../src/contexts/toast.js), then `toast(text)` or `toast(text, 'danger')`. Success hides after 3.5 s, errors after 7 s. Errors the user fixes in a form or dialog (a taken name, a duplicate meal) are an `Alert` inside that form, and the dialog stays open: a toast would disappear, and an open dialog covers it.
-- **Confirm before deleting.** Every delete asks for confirmation first, with the shared confirm dialog ([`ConfirmDialog`](../src/components/common/ConfirmDialog.jsx) today, its UI kit version after the move).
+- **Confirm before deleting.** Every delete asks for confirmation first, with the kit's `ConfirmDialog`. Its message says what else goes with the item (e.g. "and every value you recorded for it").
 - **Nutrition chips.** Protein, carbs, fat and calories are always shown with [`NutritionChips`](../src/components/common/NutritionChips.jsx) (built from the kit `Chip`).
-- **Pagination and search.** List pages (Products, Dishes) pass `{ page, search }` to the API `list()` function.
+- **Pagination and filters.** Long lists (Products, Dishes, Trainings) send their filters with `limit` and `offset` to the API and show the kit's `Pagination`. Changing a filter goes back to page 1. Short lists (Exercises) load everything and filter in the browser.
 
 ## Styling
 
-- **New and moved pages:** Tailwind and the UI kit in `src/ui-kit/`. The design tokens live in the kit; see [ui-kit.md](ui-kit.md).
-- **Pages not moved yet:** the MUI theme in [`src/theme/theme.js`](../src/theme/theme.js). Use theme values (`theme.palette.primary.main`), never hex codes in components. Don't start new work on the MUI theme.
+- Tailwind and the UI kit in `src/ui-kit/`. The design tokens live in the kit; see [ui-kit.md](ui-kit.md).

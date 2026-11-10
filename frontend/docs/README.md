@@ -5,17 +5,16 @@ How we build the HealthChecker frontend. For running the app, see the [root READ
 | Document | What it covers |
 | --- | --- |
 | [architecture.md](architecture.md) | API client, auth tokens, state, sanitizing, UI patterns |
-| [ui-kit.md](ui-kit.md) | The UI kit: the "kit first" rule, design tokens, components, Tailwind setup, moving away from MUI |
+| [ui-kit.md](ui-kit.md) | The UI kit: the "kit first" rule, design tokens, components, Tailwind setup |
 
-## Where the frontend is going
+## How the UI is built
 
-The UI moves from MUI to **Tailwind CSS and our own UI kit** in `src/ui-kit/`, with the new "System window" design: dark glass windows with glowing blue frames. The reference mockups are static HTML pages in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/).
+The UI uses **Tailwind CSS and our own UI kit** in `src/ui-kit/`, with the "System window" design: dark glass windows with glowing blue frames. The reference mockups are static HTML pages in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/).
 
 ## Building UI
 
 1. **Kit first.** Before you build or change a page, everything the design needs must already be in the UI kit. If something is missing, add it to `src/ui-kit/` first, in its own commit, and only then build the page. The full workflow is in [ui-kit.md](ui-kit.md#the-rule-kit-first).
 2. **Pages compose, the kit styles.** In pages, Tailwind classes are only for layout (grid, flex, gap, spacing, width, breakpoints). Colors, fonts, borders, shadows and animations come from kit components.
-3. **One style per page.** During the move away from MUI, a page uses either MUI or the kit, never both.
 
 ### Where does new code go?
 

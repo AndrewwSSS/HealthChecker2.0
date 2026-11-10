@@ -1,17 +1,12 @@
 /* UI kit design tokens ("System window" design). See frontend/docs/ui-kit.md.
    Values come from mockups/solo-leveling/system.css. */
 
-/* MUI's styles go into the "mui" layer (StyledEngineProvider enableCssLayer),
-   so Tailwind's reset stays below them and utilities stay above.
-   Remove "mui" when MUI is gone. */
-@layer theme, base, mui, components, utilities;
 @import "tailwindcss";
 
-/* Keeps MUI pages as they were: Tailwind's reset aligns svg to "middle",
-   MUI icons expect the browser default. Remove together with MUI. */
+/* The app is always dark: date pickers, scroll bars and form controls use dark colors. */
 @layer base {
-  .MuiSvgIcon-root {
-    vertical-align: baseline;
+  html {
+    color-scheme: dark;
   }
 }
 
