@@ -132,3 +132,31 @@
   --bracket-color: --value(--color-*);
 }
 
+
+/* Browsers paint autofilled inputs with their own yellow or light-blue background
+   and black text, which we can't change directly. An inner shadow in the field's
+   color covers it. Separate blocks, because one unknown selector would drop the rule. */
+@utility autofill-dark {
+  &:-webkit-autofill {
+    -webkit-text-fill-color: var(--color-frost);
+    caret-color: var(--color-frost);
+    box-shadow: inset 0 0 0 1000px color-mix(in srgb, var(--color-void) 60%, var(--color-glass));
+  }
+  &:autofill {
+    -webkit-text-fill-color: var(--color-frost);
+    caret-color: var(--color-frost);
+    box-shadow: inset 0 0 0 1000px color-mix(in srgb, var(--color-void) 60%, var(--color-glass));
+  }
+  &:-webkit-autofill:focus {
+    box-shadow:
+      inset 0 0 0 1000px color-mix(in srgb, var(--color-void) 60%, var(--color-glass)),
+      0 0 0 1px var(--color-system),
+      0 0 14px rgb(79 195 255 / 0.35);
+  }
+  &:autofill:focus {
+    box-shadow:
+      inset 0 0 0 1000px color-mix(in srgb, var(--color-void) 60%, var(--color-glass)),
+      0 0 0 1px var(--color-system),
+      0 0 14px rgb(79 195 255 / 0.35);
+  }
+}

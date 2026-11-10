@@ -3,7 +3,7 @@ import { cx } from './cx';
 
 const inputClasses =
   'min-h-11 w-full rounded-none border border-system/16 bg-void/60 px-3 py-2 font-body text-base text-frost ' +
-  'placeholder:text-mist/55 hover:border-system/55 focus:border-system focus:shadow-glow focus:outline-none';
+  'placeholder:text-mist/55 hover:border-system/55 focus:border-system focus:shadow-glow focus:outline-none autofill-dark';
 
 /**
  * Label + input.

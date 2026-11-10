@@ -128,6 +128,7 @@ Styles that plain Tailwind classes can't express. They're defined with `@utility
 | `bg-scanlines` | Faint horizontal scanlines (as an overlay) | `Screen` |
 | `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` |
 | `brackets-<color>` | Color of the brackets, e.g. `brackets-danger` | `Window` |
+| `autofill-dark` | Covers the browser's yellow autofill background and keeps the text light | `TextField` |
 
 - **No rounded corners.** System windows are sharp. Only circles use `rounded-full`.
 - **Depth levels:** page (`void`) → window (`glass`, `shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.

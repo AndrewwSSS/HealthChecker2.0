@@ -9,7 +9,7 @@ export function Screen({ centered = false, className, children }) {
   return (
     <div
       className={cx(
-        'relative min-h-screen bg-void bg-system-grid font-body leading-body text-frost antialiased',
+        'relative min-h-screen bg-void bg-system-grid font-body leading-body text-frost antialiased scheme-dark',
         'after:pointer-events-none after:fixed after:inset-0 after:bg-scanlines',
         centered && 'grid place-items-center px-4 py-10',
         className,
