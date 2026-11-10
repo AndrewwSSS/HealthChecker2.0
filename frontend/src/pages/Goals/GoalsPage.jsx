@@ -3,6 +3,7 @@ import { goalsApi } from '../../api/goals';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFab } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
 import {
   Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
   StatTile, StatusRibbon, Text, TextField, Window,
@@ -85,14 +86,9 @@ export default function GoalsPage() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [notice, setNotice] = useState(null); // { text, tone }
+  const toast = useToast();
 
   const [statsMap, setStatsMap] = useState({});
-
-  const showNotice = (text, tone = 'system') => {
-    setNotice({ text, tone });
-    setTimeout(() => setNotice(null), 3000);
-  };
 
   const load = async () => {
     setLoading(true);
@@ -170,7 +166,7 @@ export default function GoalsPage() {
       }
       setDialogOpen(false);
       load();
-      showNotice(editItem ? 'Goal updated.' : 'Goal created.');
+      toast(editItem ? `Goal "${form.name.trim()}" updated.` : `Goal "${form.name.trim()}" created.`);
     } catch (err) {
       setFormError(apiErrorMessage(err, 'Save failed. Please try again.'));
     } finally {
@@ -183,10 +179,10 @@ export default function GoalsPage() {
       await goalsApi.delete(deleteTarget.id);
       setDeleteTarget(null);
       load();
-      showNotice('Goal deleted.');
-    } catch {
+      toast(`Goal "${deleteTarget.name}" deleted.`);
+    } catch (err) {
       setDeleteTarget(null);
-      showNotice('Failed to delete.', 'danger');
+      toast(apiErrorMessage(err, 'Could not delete the goal. Please try again.'), 'danger');
     }
   };
 
@@ -195,8 +191,6 @@ export default function GoalsPage() {
   return (
     <div className="grid gap-7">
       <PageTitle title="Goals" description="Reach a target value, optionally before an end date." />
-
-      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <SegmentedControl label="Show" options={STATUS_OPTIONS} value={filterActive} onChange={setFilterActive} />
