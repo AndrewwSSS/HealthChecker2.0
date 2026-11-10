@@ -146,3 +146,6 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "openai")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
 
+# Tests always use the stub AI provider (see common/test_runner.py).
+TEST_RUNNER = "common.test_runner.TestRunner"
+
