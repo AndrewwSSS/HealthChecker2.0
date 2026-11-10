@@ -1,24 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { mealsApi } from '../../api/meals';
+import { goalsApi } from '../../api/goals';
+import { trainingsApi } from '../../api/trainings';
+import { metricsApi } from '../../api/metrics';
 import {
-  Box, Grid, Card, CardContent, Typography, CircularProgress,
-  LinearProgress, Chip, Stack, Button, TextField, Alert
-} from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-import RestaurantIcon from '@mui/icons-material/Restaurant';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
-import AccessibilityNewIcon from '@mui/icons-material/AccessibilityNew';
-import DirectionsRunIcon from '@mui/icons-material/DirectionsRun';
-import LocalDiningIcon from '@mui/icons-material/LocalDining';
+  Button, Chip, FieldGroup, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Tile, Window,
+} from '../../ui-kit';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
-const CATEGORY_CONFIG = {
-  body:      { label: 'Body',      icon: <AccessibilityNewIcon fontSize="small" /> },
-  activity:  { label: 'Activity',  icon: <DirectionsRunIcon fontSize="small" /> },
-  nutrition: { label: 'Nutrition', icon: <LocalDiningIcon fontSize="small" /> },
-};
+const CATEGORY_LABELS = { body: 'Body', activity: 'Activity', nutrition: 'Nutrition' };
+const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 
 function groupByCategory(types) {
   const map = {};
@@ -29,32 +20,19 @@ function groupByCategory(types) {
   }
   return CATEGORY_ORDER.filter((c) => map[c]).map((c) => ({ cat: c, types: map[c] }));
 }
-import { mealsApi } from '../../api/meals';
-import { goalsApi } from '../../api/goals';
-import { trainingsApi } from '../../api/trainings';
-import { metricsApi } from '../../api/metrics';
+
+const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const mealCalories = (m) => Math.round((m.total_calories || 0) + (m.ai_calories || 0));
 
 const todayStr = new Date().toISOString().split('T')[0];
 
-function StatCard({ title, value, unit, icon, color, onClick }) {
-  return (
-    <Card sx={{ cursor: onClick ? 'pointer' : 'default', height: '100%' }} onClick={onClick}>
-      <CardContent>
-        <Box display="flex" alignItems="center" justifyContent="space-between" mb={1}>
-          <Typography variant="body2" color="text.secondary">{title}</Typography>
-          <Box sx={{ color }}>{icon}</Box>
-        </Box>
-        <Typography variant="h4" fontWeight={700}>
-          {value ?? '–'}
-          {unit && <Typography component="span" variant="body1" color="text.secondary" ml={0.5}>{unit}</Typography>}
-        </Typography>
-      </CardContent>
-    </Card>
-  );
-}
+const SAVE_STATUS = {
+  saving: { tone: 'system', text: 'Saving…' },
+  saved: { tone: 'gold', text: 'Saved' },
+  error: { tone: 'danger', text: 'Save failed' },
+};
 
 export default function Dashboard() {
-  const navigate = useNavigate();
   const [meals, setMeals] = useState([]);
   const [goals, setGoals] = useState([]);
   const [goalStatsMap, setGoalStatsMap] = useState({});
@@ -141,215 +119,140 @@ export default function Dashboard() {
     return () => { clearTimeout(t); setMetricsStatus('idle'); };
   }, [metricValues]);
 
-  const totalCalories = meals.reduce((sum, m) => sum + (m.total_calories || 0) + (m.ai_calories || 0), 0);
-
+  const totalCalories = meals.reduce((sum, m) => sum + mealCalories(m), 0);
   const todayTrainings = trainings.filter((t) => t.started_at?.startsWith(todayStr));
 
   if (loading) {
-    return <Box display="flex" justifyContent="center" pt={8}><CircularProgress /></Box>;
+    return (
+      <div className="grid place-items-center pt-16">
+        <Spinner label="Loading dashboard" />
+      </div>
+    );
   }
 
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const status = SAVE_STATUS[metricsStatus];
+
   return (
-    <Box width="100%">
-      <Typography variant="body2" color="text.secondary" mb={3}>
-        {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-      </Typography>
+    <div className="grid gap-7">
+      <h1 className="sr-only">Dashboard</h1>
 
-      {/* Stat cards */}
-      <Grid container spacing={2} mb={3}>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard title="Today's Calories" value={Math.round(totalCalories)} unit="kcal" icon={<LocalFireDepartmentIcon />} color="warning.main" onClick={() => navigate('/meals')} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard title="Meals Today" value={meals.length} icon={<RestaurantIcon />} color="primary.main" onClick={() => navigate('/meals')} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard title="Trainings Today" value={todayTrainings.length} icon={<FitnessCenterIcon />} color="secondary.main" onClick={() => navigate('/trainings')} />
-        </Grid>
-        <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard title="Active Goals" value={goals.length} icon={<EmojiEventsIcon />} color="success.main" onClick={() => navigate('/goals')} />
-        </Grid>
-      </Grid>
+      <Window variant="float" tag="Status" tagIcon="none" description={today} centered>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatTile value={totalCalories.toLocaleString('en-US')} unit="kcal" label="Today's calories" to="/meals" />
+          <StatTile value={meals.length} label="Meals today" to="/meals" />
+          <StatTile value={todayTrainings.length} label="Trainings today" to="/trainings" />
+          <StatTile value={goals.length} label="Active goals" to="/goals" />
+        </div>
+      </Window>
 
-      <Grid container spacing={2}>
-        {/* Today's meals */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
-                <Typography variant="h6">Today&apos;s Meals</Typography>
-                <Button size="small" onClick={() => navigate('/meals')}>View All</Button>
-              </Box>
-              {meals.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">No meals logged today.</Typography>
-              ) : (
-                <Stack spacing={1}>
-                  {meals.map((m) => (
-                    <Box key={m.id} display="flex" alignItems="center" justifyContent="space-between" py={0.5}>
-                      <Box>
-                        <Typography variant="body2" fontWeight={600} textTransform="capitalize">{m.meal_type}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {(m.products?.length || 0) + (m.dishes?.length || 0)} items
-                        </Typography>
-                      </Box>
-                      <Chip size="small" label={`${Math.round((m.total_calories || 0) + (m.ai_calories || 0))} kcal`} />
-                    </Box>
-                  ))}
-                </Stack>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
+      <div className="grid items-start gap-7 md:grid-cols-2">
+        <Window title="Today's meals" action={<TextLink to="/meals">View all</TextLink>}>
+          {meals.length === 0 ? (
+            <Text tone="muted">No meals logged today.</Text>
+          ) : (
+            <List>
+              {meals.map((m) => (
+                <ListRow
+                  key={m.id}
+                  title={capitalize(m.meal_type)}
+                  subtitle={`${(m.products?.length || 0) + (m.dishes?.length || 0)} items`}
+                  aside={<Chip tone="system">{mealCalories(m)} kcal</Chip>}
+                />
+              ))}
+            </List>
+          )}
+        </Window>
 
-        {/* Active goals */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ height: '100%' }}>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
-                <Typography variant="h6">Active Goals</Typography>
-                <Button size="small" onClick={() => navigate('/goals')}>View All</Button>
-              </Box>
-              {goals.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">No active goals.</Typography>
-              ) : (
-                <Stack spacing={1.5}>
-                  {goals.slice(0, 4).map((g) => {
-                    const actual = goalStatsMap[g.id] ?? 0;
-                    const pct = g.target_value > 0
-                      ? Math.min(100, Math.round((actual / g.target_value) * 100))
-                      : 0;
-                    return (
-                      <Box key={g.id}>
-                        <Box display="flex" justifyContent="space-between" mb={0.5}>
-                          <Typography variant="body2" fontWeight={500}>{g.name}</Typography>
-                          <Typography variant="caption" color="text.secondary">{pct}%</Typography>
-                        </Box>
-                        <LinearProgress variant="determinate" value={pct} color="primary" />
-                      </Box>
-                    );
-                  })}
-                </Stack>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
+        <Window title="Active goals" action={<TextLink to="/goals">View all</TextLink>}>
+          {goals.length === 0 ? (
+            <Text tone="muted">No active goals.</Text>
+          ) : (
+            <div className="grid gap-3.5">
+              {goals.slice(0, 4).map((g) => (
+                <ProgressBar
+                  key={g.id}
+                  label={g.name}
+                  value={g.target_value > 0 ? (goalStatsMap[g.id] ?? 0) / g.target_value : 0}
+                />
+              ))}
+            </div>
+          )}
+        </Window>
+      </div>
 
-        {/* Recent trainings */}
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between" mb={2}>
-                <Typography variant="h6">Recent Trainings</Typography>
-                <Button size="small" onClick={() => navigate('/trainings')}>View All</Button>
-              </Box>
-              {trainings.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">No trainings logged yet.</Typography>
-              ) : (
-                <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-                  {trainings.slice(0, 5).map((t) => (
-                    <Chip
-                      key={t.id}
-                      icon={<FitnessCenterIcon />}
-                      label={`${t.training_type} — ${t.duration_minutes ?? '?'} min`}
-                      variant="outlined"
-                      color="secondary"
+      <Window title="Recent trainings" action={<TextLink to="/trainings">View all</TextLink>}>
+        {trainings.length === 0 ? (
+          <Text tone="muted">No trainings logged yet.</Text>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {trainings.slice(0, 5).map((t) => (
+              <Tile
+                key={t.id}
+                to="/trainings"
+                title={capitalize(t.training_type)}
+                subtitle={[
+                  t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                  `${t.duration_minutes ?? '?'} min`,
+                ].filter(Boolean).join(', ')}
+              />
+            ))}
+          </div>
+        )}
+      </Window>
+
+      <Window
+        title="Today's metrics"
+        action={
+          <span className="flex items-center gap-3">
+            {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
+            <TextLink to="/metrics">Manage</TextLink>
+          </span>
+        }
+      >
+        {measurementTypes.length === 0 ? (
+          <Text tone="muted">
+            No measurement types yet. <TextLink to="/metrics">Create some</TextLink>
+          </Text>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3">
+            {groupByCategory(measurementTypes).map(({ cat, types }) => (
+              <FieldGroup key={cat} legend={CATEGORY_LABELS[cat] || capitalize(cat)} className="grid gap-3">
+                {types.map((t) => (
+                  <div key={t.id} className="grid gap-1.5">
+                    <TextField
+                      label={`${t.name} (${t.unit})`}
+                      value={metricValues[t.name] ?? ''}
+                      onChange={(e) => handleMetricChange(t.name, e.target.value)}
+                      type="number"
+                      min={0}
+                      step="any"
                     />
-                  ))}
-                </Stack>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Daily Metrics */}
-        <Grid size={12}>
-          <Card>
-            <CardContent>
-              <Box display="flex" alignItems="center" justifyContent="space-between" mb={2} flexWrap="wrap" gap={1}>
-                <Box display="flex" alignItems="center" gap={1}>
-                  <MonitorHeartIcon color="primary" />
-                  <Typography variant="h6">Today&apos;s Metrics</Typography>
-                </Box>
-                <Box display="flex" alignItems="center" gap={1.5}>
-                  {metricsStatus === 'saving' && (
-                    <Box display="flex" alignItems="center" gap={0.5}>
-                      <CircularProgress size={12} />
-                      <Typography variant="caption" color="text.secondary">Saving…</Typography>
-                    </Box>
-                  )}
-                  {metricsStatus === 'saved' && (
-                    <Typography variant="caption" color="success.main">✓ Saved</Typography>
-                  )}
-                  {metricsStatus === 'error' && (
-                    <Typography variant="caption" color="error.main">Save failed</Typography>
-                  )}
-                  <Button size="small" onClick={() => navigate('/metrics')}>Manage</Button>
-                </Box>
-              </Box>
-
-              {measurementTypes.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
-                  No measurement types yet.{' '}
-                  <Button size="small" onClick={() => navigate('/metrics')}>Create some</Button>
-                </Typography>
-              ) : (
-                <Stack spacing={3}>
-                  {groupByCategory(measurementTypes).map(({ cat, types }) => {
-                    const cfg = CATEGORY_CONFIG[cat] || { label: cat, icon: null };
-                    return (
-                      <Box key={cat}>
-                        <Box display="flex" alignItems="center" gap={0.75} mb={1.5} color="text.secondary">
-                          {cfg.icon}
-                          <Typography variant="caption" fontWeight={700} textTransform="uppercase" letterSpacing={0.8}>
-                            {cfg.label}
-                          </Typography>
-                        </Box>
-                        <Grid container spacing={2}>
-                          {types.map((t) => {
-                            const isWater = t.name.toLowerCase() === 'water';
-                            return (
-                              <Grid size={isWater ? { xs: 12, sm: 6, md: 4 } : { xs: 6, sm: 4, md: 3 }} key={t.id}>
-                                <TextField
-                                  label={`${t.name} (${t.unit})`}
-                                  value={metricValues[t.name] ?? ''}
-                                  onChange={(e) => handleMetricChange(t.name, e.target.value)}
-                                  type="number"
-                                  fullWidth
-                                  size="small"
-                                  inputProps={{ step: 'any', min: 0 }}
-                                />
-                                {isWater && (
-                                  <Box display="flex" gap={0.5} mt={0.75} flexWrap="wrap">
-                                    {[-250, -100, -50, 50, 100, 250].map((step) => (
-                                      <Button
-                                        key={step}
-                                        size="small"
-                                        variant="outlined"
-                                        color={step < 0 ? 'error' : 'primary'}
-                                        onClick={() => handleMetricChange(
-                                          t.name,
-                                          String(Math.max(0, (Number(metricValues[t.name]) || 0) + step))
-                                        )}
-                                        sx={{ minWidth: 0, px: 0.75, fontSize: '0.7rem', lineHeight: 1.6 }}
-                                      >
-                                        {step > 0 ? `+${step}` : step}
-                                      </Button>
-                                    ))}
-                                  </Box>
-                                )}
-                              </Grid>
-                            );
-                          })}
-                        </Grid>
-                      </Box>
-                    );
-                  })}
-                </Stack>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-    </Box>
+                    {t.name.toLowerCase() === 'water' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {WATER_STEPS.map((step) => (
+                          <Button
+                            key={step}
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${t.unit} of water`}
+                            onClick={() => handleMetricChange(
+                              t.name,
+                              String(Math.max(0, (Number(metricValues[t.name]) || 0) + step))
+                            )}
+                          >
+                            {step > 0 ? `+${step}` : step}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </FieldGroup>
+            ))}
+          </div>
+        )}
+      </Window>
+    </div>
   );
 }
