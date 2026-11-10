@@ -23,38 +23,37 @@ class MealAnalyzePhotoServiceTests(APITestCase):
     def setUp(self):
         self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
 
-    def test_analyze_photo_sets_ai_fields(self):
+    def _create_meal(self):
         from datetime import datetime
-        meal = meal_create(user=self.user, date=datetime.now())
-        meal = meal_analyze_photo(meal=meal, photo_bytes=_make_image())
+        return meal_create(user=self.user, date=datetime.now())
+
+    def test_analyze_photo_returns_suggestion(self):
+        suggestion = meal_analyze_photo(photo_bytes=_make_image())
+
+        self.assertEqual(suggestion.calories, StubAIProvider.STUB_CALORIES)
+        self.assertEqual(suggestion.proteins, StubAIProvider.STUB_PROTEINS)
+        self.assertEqual(suggestion.fats, StubAIProvider.STUB_FATS)
+        self.assertEqual(suggestion.carbohydrates, StubAIProvider.STUB_CARBOHYDRATES)
+        self.assertEqual(suggestion.explanation, StubAIProvider.STUB_EXPLANATION)
+
+    def test_update_ai_nutrition_saves_values_and_marks_meal(self):
+        meal = self._create_meal()
+        meal_update_ai_nutrition(meal=meal, calories=600.0, proteins=40.0, explanation="Rice and chicken")
 
         meal.refresh_from_db()
         self.assertTrue(meal.is_ai_calculated)
-        self.assertEqual(meal.ai_calories, StubAIProvider.STUB_CALORIES)
-        self.assertEqual(meal.ai_proteins, StubAIProvider.STUB_PROTEINS)
-        self.assertEqual(meal.ai_fats, StubAIProvider.STUB_FATS)
-        self.assertEqual(meal.ai_carbohydrates, StubAIProvider.STUB_CARBOHYDRATES)
-        self.assertEqual(meal.ai_explanation, StubAIProvider.STUB_EXPLANATION)
-
-    def test_update_ai_nutrition(self):
-        from datetime import datetime
-        meal = meal_create(user=self.user, date=datetime.now())
-        meal_analyze_photo(meal=meal, photo_bytes=_make_image())
-
-        meal.refresh_from_db()
-        meal = meal_update_ai_nutrition(meal=meal, calories=600.0, proteins=40.0)
-
-        meal.refresh_from_db()
         self.assertEqual(meal.ai_calories, 600.0)
         self.assertEqual(meal.ai_proteins, 40.0)
-        self.assertEqual(meal.ai_fats, StubAIProvider.STUB_FATS)
+        self.assertEqual(meal.ai_explanation, "Rice and chicken")
 
-    def test_update_ai_nutrition_requires_is_ai_calculated(self):
-        from datetime import datetime
-        from rest_framework.exceptions import ValidationError
-        meal = meal_create(user=self.user, date=datetime.now())
-        with self.assertRaises(ValidationError):
-            meal_update_ai_nutrition(meal=meal, calories=500.0)
+    def test_update_ai_nutrition_changes_only_given_values(self):
+        meal = self._create_meal()
+        meal_update_ai_nutrition(meal=meal, calories=600.0, fats=20.0)
+        meal_update_ai_nutrition(meal=meal, calories=550.0)
+
+        meal.refresh_from_db()
+        self.assertEqual(meal.ai_calories, 550.0)
+        self.assertEqual(meal.ai_fats, 20.0)
 
 
 class MealAnalyzePhotoViewTests(APITestCase):
@@ -62,51 +61,70 @@ class MealAnalyzePhotoViewTests(APITestCase):
         self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
         self.client.force_authenticate(user=self.user)
 
-    def _create_meal(self):
+    def _create_meal(self, user=None):
         from datetime import datetime
-        return meal_create(user=self.user, date=datetime.now())
+        return meal_create(user=user or self.user, date=datetime.now())
 
-    def test_analyze_photo_endpoint(self):
-        meal = self._create_meal()
+    def _post_photo(self, meal, content=None, name="meal.jpg"):
         url = reverse("meal-analyze-photo", kwargs={"meal_id": meal.id})
-        photo = SimpleUploadedFile("meal.jpg", _make_image(), content_type="image/jpeg")
-        response = self.client.post(url, {"photo": photo}, format="multipart")
+        photo = SimpleUploadedFile(name, content if content is not None else _make_image(), content_type="image/jpeg")
+        return self.client.post(url, {"photo": photo}, format="multipart")
+
+    def test_analyze_photo_returns_suggestion_and_saves_nothing(self):
+        meal = self._create_meal()
+        response = self._post_photo(meal)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data["is_ai_calculated"])
-        self.assertEqual(response.data["ai_calories"], StubAIProvider.STUB_CALORIES)
-        self.assertIsNotNone(response.data["ai_explanation"])
+        self.assertEqual(response.data["calories"], StubAIProvider.STUB_CALORIES)
+        self.assertEqual(response.data["explanation"], StubAIProvider.STUB_EXPLANATION)
+        meal.refresh_from_db()
+        self.assertFalse(meal.is_ai_calculated)
+        self.assertIsNone(meal.ai_calories)
 
     def test_analyze_photo_other_users_meal_returns_404(self):
         other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
-        from datetime import datetime
-        other_meal = meal_create(user=other, date=datetime.now())
-        url = reverse("meal-analyze-photo", kwargs={"meal_id": other_meal.id})
-        photo = SimpleUploadedFile("meal.jpg", _make_image(), content_type="image/jpeg")
-        response = self.client.post(url, {"photo": photo}, format="multipart")
+        response = self._post_photo(self._create_meal(user=other))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    def test_update_ai_nutrition_endpoint(self):
-        meal = self._create_meal()
-        meal_analyze_photo(meal=meal, photo_bytes=_make_image())
+    def test_analyze_photo_rejects_non_image(self):
+        response = self._post_photo(self._create_meal(), content=b"not an image", name="meal.txt")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("photo", response.data)
 
+    def test_analyze_photo_rejects_too_big_photo(self):
+        from unittest import mock
+        from meal.views import MealAnalyzePhotoApi
+        with mock.patch.object(MealAnalyzePhotoApi, "MAX_PHOTO_BYTES", 100):
+            response = self._post_photo(self._create_meal())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("10 MB", str(response.data["photo"]))
+
+    def test_apply_ai_nutrition_endpoint(self):
+        meal = self._create_meal()
         url = reverse("meal-ai-nutrition", kwargs={"meal_id": meal.id})
-        response = self.client.put(url, {"calories": 750.0, "explanation": "Updated explanation"})
+        response = self.client.put(url, {"calories": 750.0, "proteins": 30, "explanation": "Pasta"})
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["is_ai_calculated"])
         self.assertEqual(response.data["ai_calories"], 750.0)
-        self.assertEqual(response.data["ai_explanation"], "Updated explanation")
+        self.assertEqual(response.data["ai_explanation"], "Pasta")
 
-    def test_update_ai_nutrition_non_ai_meal_returns_400(self):
+    def test_apply_ai_nutrition_rejects_negative_values(self):
         meal = self._create_meal()
         url = reverse("meal-ai-nutrition", kwargs={"meal_id": meal.id})
-        response = self.client.put(url, {"calories": 500.0})
+        response = self.client.put(url, {"calories": -5})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_apply_ai_nutrition_other_users_meal_returns_404(self):
+        other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
+        meal = self._create_meal(user=other)
+        url = reverse("meal-ai-nutrition", kwargs={"meal_id": meal.id})
+        response = self.client.put(url, {"calories": 500.0})
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        meal.refresh_from_db()
+        self.assertIsNone(meal.ai_calories)
 
     def test_unauthenticated_returns_401(self):
         self.client.force_authenticate(user=None)
-        meal = self._create_meal()
-        url = reverse("meal-analyze-photo", kwargs={"meal_id": meal.id})
-        photo = SimpleUploadedFile("meal.jpg", _make_image(), content_type="image/jpeg")
-        response = self.client.post(url, {"photo": photo}, format="multipart")
+        response = self._post_photo(self._create_meal())
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
