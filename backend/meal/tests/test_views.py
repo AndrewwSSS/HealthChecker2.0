@@ -275,3 +275,54 @@ class MealOwnershipTests(APITestCase):
                     {"product_id": product.id, "grams": 100},
                 )
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class MealDuplicateTests(APITestCase):
+    """Duplicates get a clear 400 instead of a database error (500)."""
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="me", email="me@example.com", password="Pass-12345")
+        self.client.force_authenticate(user=self.user)
+        self.product = Product.objects.create(
+            name="Chicken breast", calories=165, proteins=31, fats=3, carbohydrates=0, owner=self.user
+        )
+        self.dish = Dish.objects.create(
+            name="Chicken salad", calories=100, proteins=10, fats=4, carbohydrates=2, owner=self.user
+        )
+        self.meal = Meal.objects.create(date=timezone.now(), user=self.user)
+
+    def add(self, kind, item_id):
+        url = reverse(f"meal-add-{kind}", kwargs={"meal_id": self.meal.id})
+        return self.client.post(url, {f"{kind}_id": item_id, "grams": 100})
+
+    def test_same_product_twice_returns_400(self):
+        self.assertEqual(self.add("product", self.product.id).status_code, status.HTTP_200_OK)
+        response = self.add("product", self.product.id)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Chicken breast is already in this meal", str(response.data))
+        self.assertEqual(MealProduct.objects.filter(meal=self.meal).count(), 1)
+
+    def test_same_dish_twice_returns_400(self):
+        self.assertEqual(self.add("dish", self.dish.id).status_code, status.HTTP_200_OK)
+        response = self.add("dish", self.dish.id)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Chicken salad is already in this meal", str(response.data))
+        self.assertEqual(MealDish.objects.filter(meal=self.meal).count(), 1)
+
+    def test_same_template_name_returns_400_on_name(self):
+        url = reverse("saved-meals-list-create")
+        self.assertEqual(
+            self.client.post(url, {"meal_id": self.meal.id, "name": "Lunch"}).status_code, status.HTTP_201_CREATED
+        )
+        response = self.client.post(url, {"meal_id": self.meal.id, "name": "Lunch"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+        self.assertEqual(SavedMeal.objects.filter(user=self.user, name="Lunch").count(), 1)
+
+    def test_other_users_can_use_the_same_template_name(self):
+        SavedMeal.objects.create(user=self.user, name="Lunch")
+        other = Account.objects.create_user(username="other", email="o@example.com", password="Pass-12345")
+        other_meal = Meal.objects.create(date=timezone.now(), user=other)
+        self.client.force_authenticate(user=other)
+        response = self.client.post(reverse("saved-meals-list-create"), {"meal_id": other_meal.id, "name": "Lunch"})
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)

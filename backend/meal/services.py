@@ -39,6 +39,8 @@ def meal_add_product(meal_id: int, product_id: int, grams: int, *, user) -> None
     meal = _user_meal(meal_id, user)
     # Only products this user may see: their own, system and public ones.
     product = get_object_or_404(product_list(user=user), id=product_id)
+    if MealProduct.objects.filter(meal=meal, product=product).exists():
+        raise ValidationError(f"{product.name} is already in this meal. Change its grams instead.")
     MealProduct.objects.create(
         meal=meal,
         product=product,
@@ -66,6 +68,8 @@ def meal_add_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
     meal = _user_meal(meal_id, user)
     # Only dishes this user may see: their own, system and public ones.
     dish = get_object_or_404(dish_list(user=user), id=dish_id)
+    if MealDish.objects.filter(meal=meal, dish=dish).exists():
+        raise ValidationError(f"{dish.name} is already in this meal. Change its grams instead.")
     MealDish.objects.create(
         meal=meal,
         dish=dish,
@@ -93,6 +97,9 @@ def meal_update_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
 def saved_meal_create_from_meal(*, meal: Meal, name: str, user) -> SavedMeal:
     if meal.user_id != user.id:
         raise ValidationError("You can only save your own meals.")
+
+    if SavedMeal.objects.filter(user=user, name=name).exists():
+        raise ValidationError({"name": ["You already have a template with this name."]})
 
     saved_meal = SavedMeal.objects.create(user=user, name=name)
 
