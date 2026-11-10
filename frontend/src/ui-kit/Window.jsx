@@ -18,6 +18,7 @@ const variants = {
  * @param {1|2|3} [headingLevel] Heading level of the title (1 on a page with one window).
  * @param {boolean} [centered] Center the title and description (notification style).
  * @param {React.ReactNode} [action] Shown next to the title, e.g. a "View all" link.
+ * @param {React.ReactNode} [footer] Small grey text under the content, e.g. "New player? Create an account".
  * @param {string} [className] Outer layout only.
  */
 export function Window({
@@ -29,6 +30,7 @@ export function Window({
   headingLevel = 2,
   centered = false,
   action,
+  footer,
   className,
   children,
 }) {
@@ -74,6 +76,8 @@ export function Window({
       )}
 
       {children}
+
+      {footer && <div className="mt-5 text-center text-sm text-mist">{footer}</div>}
     </section>
   );
 }

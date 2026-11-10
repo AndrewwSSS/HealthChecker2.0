@@ -139,7 +139,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | Component | What it is | Props / variants | Seen in mockup | Status |
 | --- | --- | --- | --- | --- |
 | `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
-| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link) | every page | Done |
+| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
 | `Button` | Action button, or a link when it gets `to` | `variant`: `primary`, `ghost`; `to` | every page | Done |
 | `Chip` | Small framed label | `tone`: `default`, `system`, `gold` | quests, status | To do |
@@ -154,7 +154,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Tabs` | Tabs with panels | `tabs`, `value`, `onChange` | daily quest | To do |
 | `StatusRibbon` | Corner ribbon on a card | `tone`: `gold` (Achieved), `danger` (Failed) | quests | To do |
 | `Alert` | Error message, announced by screen readers | – | login | Done |
-| `TextLink` | Inline link to a route | `to` | login | Done |
+| `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
 | `Dialog` | Floating window for create and edit forms | `open`, `onClose`, `title` | quests (New quest) | To do |
 | `ConfirmDialog` | Asks before a delete | `open`, `onConfirm`, `onCancel`, `message` | – (app pattern) | To do |
 | `NavItem` | Link in the top bar, with an active state | `to` | every page | To do |
@@ -231,7 +231,7 @@ docker compose up -d --build frontend
 Existing pages use MUI. They move to the kit one at a time.
 
 1. **Setup** (done, see above). MUI pages look exactly as before.
-2. **Login page first.** It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
+2. **Login page first** (done). It has no app shell, so it's the easiest start. It needs `Window`, `WindowTag`, `TextField` and `Button`.
 3. **App shell and Dashboard together,** so the dark top bar never wraps a light MUI page for long.
 4. **The other pages, one at a time.** Each page follows the [kit first workflow](#workflow). A page uses either MUI or the kit, never both.
 5. **Remove MUI** when no file imports `@mui/*` any more: uninstall `@mui/material`, `@mui/icons-material`, `@emotion/react` and `@emotion/styled`, delete `src/theme/`, remove `StyledEngineProvider` and `GlobalStyles` from `App.jsx`, and remove the `mui` layer and the `.MuiSvgIcon-root` fix from `theme.css`.

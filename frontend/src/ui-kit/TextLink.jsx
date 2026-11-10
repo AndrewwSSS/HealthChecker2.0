@@ -11,7 +11,7 @@ export function TextLink({ to, className, children }) {
     <Link
       to={to}
       className={cx(
-        'font-display text-system underline-offset-4 hover:underline active:opacity-70',
+        'font-display text-system underline underline-offset-4 hover:decoration-2 active:opacity-70',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold',
         className,
       )}

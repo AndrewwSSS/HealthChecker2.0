@@ -34,7 +34,7 @@ export default function UiKitPreview() {
             <Window variant="danger" tag="Warning">
               <p className="text-center">Danger window, e.g. a warning about losing a streak.</p>
             </Window>
-            <Window tag="Status" tagIcon="none">
+            <Window tag="Status" tagIcon="none" footer={<>With a footer. <TextLink to="/ui-kit">A link</TextLink></>}>
               <p className="text-center text-mist">Tag without the icon.</p>
             </Window>
           </div>
