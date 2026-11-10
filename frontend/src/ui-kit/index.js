@@ -1,6 +1,7 @@
 // Public UI kit API. Pages import only from here. See frontend/docs/ui-kit.md.
 export { Alert } from './Alert';
 export { Button } from './Button';
+export { CheckboxList } from './CheckboxList';
 export { Chip } from './Chip';
 export { ChoiceList } from './ChoiceList';
 export { ConfirmDialog } from './ConfirmDialog';

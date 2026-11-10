@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  Alert, Button, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   Tile, TopBar, Window, WindowTag,
 } from '..';
@@ -30,6 +30,7 @@ export default function UiKitPreview() {
   const toast = useToast();
   const [page, setPage] = useState(2);
   const [product, setProduct] = useState(2);
+  const [ingredients, setIngredients] = useState([1, 3]);
   const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
   const [goalType, setGoalType] = useState('weight');
@@ -244,6 +245,16 @@ export default function UiKitPreview() {
             <ChoiceList label="Search results" options={PRODUCTS} value={product} onChange={setProduct} />
             <ChoiceList label="Empty" options={[]} value={null} onChange={() => {}} empty="No products found." />
           </div>
+        </Section>
+
+        <Section title="CheckboxList">
+          <CheckboxList
+            label="Ingredients"
+            options={PRODUCTS}
+            values={ingredients}
+            onChange={setIngredients}
+            className="max-w-md"
+          />
         </Section>
 
         <Section title="FileField">
