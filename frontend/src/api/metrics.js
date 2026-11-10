@@ -7,7 +7,7 @@ export const metricsApi = {
   analytics: (params) =>
     api.get('/api/v1/daily-metrics/analytics/', { params }),
 
-  listMeasurementTypes: () => api.get('/api/v1/measurement-types/'),
+  listMeasurementTypes: (params) => api.get('/api/v1/measurement-types/', { params }),
   createMeasurementType: (data) =>
     api.post('/api/v1/measurement-types/', data),
   updateMeasurementType: (id, data) =>
