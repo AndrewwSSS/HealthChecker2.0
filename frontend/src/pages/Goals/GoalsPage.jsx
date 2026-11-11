@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { goalsApi } from '../../api/goals';
+import { metricsApi } from '../../api/metrics';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
@@ -9,16 +10,15 @@ import {
   Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
   StatTile, StatusRibbon, Text, TextField, Window,
 } from '../../ui-kit';
+import {
+  DIRECTION_CHIPS, DIRECTION_OPTIONS, GOAL_TYPE_UNITS, progressBarProps, statusTone, suggestedDirection,
+} from './goalFormat';
 
 const GOAL_TYPES = ['weight', 'steps', 'water', 'carbohydrates', 'protein', 'fats', 'calories'];
 
-const GOAL_TYPE_UNITS = {
-  weight: 'kg', steps: 'steps', water: 'ml',
-  carbohydrates: 'g', protein: 'g', fats: 'g', calories: 'kcal',
-};
-
 const emptyForm = () => ({
-  name: '', goal_type: 'weight', target_value: '',
+  name: '', goal_type: 'weight', direction: suggestedDirection('weight'),
+  target_value: '', start_value: '',
   start_date: localToday(),
   end_date: '',
 });
@@ -43,24 +43,77 @@ const STATUS_OPTIONS = [
 
 const TYPE_FORM_OPTIONS = GOAL_TYPES.map((t) => ({ value: t, label: `${capitalize(t)} (${GOAL_TYPE_UNITS[t]})` }));
 
-function GoalCard({ goal, currentValue, onEdit, onDelete }) {
-  const current = currentValue ?? 0;
-  const target = goal.target_value || 1;
-  const progress = current / target;
+// The year before today, as "YYYY-MM-DD": how far back to look for the latest weight.
+const oneYearAgo = () => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 1);
+  return d.toLocaleDateString('en-CA');
+};
+
+/** The user's latest recorded weight (within a year), or null. */
+async function fetchLatestWeight() {
+  const typesRes = await metricsApi.listMeasurementTypes();
+  const types = Array.isArray(typesRes.data) ? typesRes.data : typesRes.data?.results || [];
+  const weight = types.find((t) => t.name === 'weight');
+  if (!weight) return null;
+  const res = await metricsApi.analytics({ measurement_type_id: weight.id, date_from: oneYearAgo() });
+  return res.data?.latest ?? null;
+}
+
+// `stat` is this goal's entry from the statistics API, missing for goals that
+// aren't running today (ended or not started yet).
+function GoalCard({ goal, stat, onEdit, onDelete }) {
   const unit = GOAL_TYPE_UNITS[goal.goal_type] || '';
-  const isComplete = progress >= 1;
+  const status = stat?.status;
+  const tone = statusTone(status);
+  const current = stat?.actual_value;
+  const showsPath = goal.direction === 'decrease' && goal.start_value != null;
 
   return (
     <Window title={goal.name}>
-      {isComplete && <StatusRibbon>Achieved</StatusRibbon>}
+      {status === 'achieved' && <StatusRibbon>Achieved</StatusRibbon>}
+      {status === 'over_limit' && <StatusRibbon tone="danger">Over limit</StatusRibbon>}
 
       <div className="flex flex-wrap gap-2">
-        <Chip tone={isComplete ? 'gold' : 'system'}>{capitalize(goal.goal_type)}</Chip>
+        <Chip tone={tone}>{capitalize(goal.goal_type)}</Chip>
+        <Chip>{DIRECTION_CHIPS[goal.direction]}</Chip>
         {goal.end_date && <Chip>Until {formatDate(goal.end_date)}</Chip>}
       </div>
 
-      <StatTile plain value={formatNumber(current)} unit={`/ ${formatNumber(goal.target_value)} ${unit}`} className="mt-3" />
-      <ProgressBar label="Progress" value={progress} tone={isComplete ? 'gold' : 'system'} className="mt-2" />
+      {showsPath ? (
+        // A goal going down shows its path, "95 → 90 kg"; where you are now is under the bar.
+        <StatTile
+          plain
+          value={formatNumber(goal.start_value)}
+          target={formatNumber(goal.target_value)}
+          unit={unit}
+          className="mt-3"
+        />
+      ) : (
+        <StatTile
+          plain
+          value={current == null ? '—' : formatNumber(current)}
+          unit={`/ ${formatNumber(goal.target_value)} ${unit}`}
+          className="mt-3"
+        />
+      )}
+      <ProgressBar
+        label={goal.direction === 'limit' ? 'Limit used today' : 'Progress'}
+        {...progressBarProps(stat)}
+        className="mt-2"
+      />
+      {showsPath && (
+        <div className="mt-1 flex justify-between gap-3 text-sm text-mist tabular-nums">
+          <span>{current == null ? 'Nothing recorded yet' : `Now ${formatNumber(current)} ${unit}`}</span>
+          {current != null && (
+            <span>
+              {current <= goal.target_value
+                ? 'Target reached'
+                : `${formatNumber(current - goal.target_value)} ${unit} to go`}
+            </span>
+          )}
+        </div>
+      )}
 
       <Text tone="muted" size="sm" className="mt-3">Started {formatDate(goal.start_date)}</Text>
 
@@ -114,7 +167,7 @@ export default function GoalsPage() {
         if (statsRes.status === 'fulfilled') {
           const map = {};
           for (const s of (statsRes.value.data.statistics || [])) {
-            map[s.goal_id] = s.actual_value;
+            map[s.goal_id] = s;
           }
           setStatsMap(map);
         }
@@ -140,7 +193,9 @@ export default function GoalsPage() {
     setForm({
       name: item.name || '',
       goal_type: item.goal_type || 'weight',
+      direction: item.direction || 'increase',
       target_value: item.target_value ?? '',
+      start_value: item.start_value ?? '',
       start_date: item.start_date || localToday(),
       end_date: item.end_date || '',
     });
@@ -156,11 +211,24 @@ export default function GoalsPage() {
       setFormError('Target value must be a number.');
       return;
     }
+    const isDecrease = form.direction === 'decrease';
+    if (isDecrease) {
+      if (form.start_value === '' || isNaN(Number(form.start_value))) {
+        setFormError('Start value must be a number.');
+        return;
+      }
+      if (Number(form.start_value) <= Number(form.target_value)) {
+        setFormError('The start value must be higher than the target.');
+        return;
+      }
+    }
 
     const safe = sanitizeFormData({
       name: form.name,
       goal_type: form.goal_type,
+      direction: form.direction,
       target_value: Number(form.target_value),
+      start_value: isDecrease ? Number(form.start_value) : null,
       start_date: form.start_date,
       end_date: form.end_date || undefined,
     });
@@ -196,9 +264,32 @@ export default function GoalsPage() {
 
   const setField = (name) => (e) => setForm((p) => ({ ...p, [name]: e.target.value }));
 
+  // A new goal suggests the usual direction for its type; an edited goal keeps its own.
+  const setGoalType = (e) => {
+    const goalType = e.target.value;
+    setForm((p) => ({ ...p, goal_type: goalType, ...(editItem ? {} : { direction: suggestedDirection(goalType) }) }));
+  };
+
+  // Weight-loss goal with no start value yet: suggest the latest recorded weight.
+  const needsStartWeight =
+    dialogOpen && form.goal_type === 'weight' && form.direction === 'decrease' && form.start_value === '';
+  useEffect(() => {
+    if (!needsStartWeight) return undefined;
+    let cancelled = false;
+    fetchLatestWeight()
+      .then((latest) => {
+        if (cancelled || latest == null) return;
+        setForm((p) => (p.start_value === '' ? { ...p, start_value: String(latest) } : p));
+      })
+      .catch(() => {}); // Only a suggestion: the user can type it.
+    return () => { cancelled = true; };
+  }, [needsStartWeight]);
+
+  const unit = GOAL_TYPE_UNITS[form.goal_type];
+
   return (
     <div className="grid gap-7">
-      <PageTitle title="Goals" description="Reach a target value, optionally before an end date." />
+      <PageTitle title="Goals" description="Reach a target, get down to one, or stay under a daily limit." />
 
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <SegmentedControl label="Show" options={STATUS_OPTIONS} value={filterActive} onChange={setFilterActive} />
@@ -223,7 +314,7 @@ export default function GoalsPage() {
       ) : (
         <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
           {goals.map((g) => (
-            <GoalCard key={g.id} goal={g} currentValue={statsMap[g.id]} onEdit={openEdit} onDelete={setDeleteTarget} />
+            <GoalCard key={g.id} goal={g} stat={statsMap[g.id]} onEdit={openEdit} onDelete={setDeleteTarget} />
           ))}
         </div>
       )}
@@ -236,16 +327,31 @@ export default function GoalsPage() {
         <form onSubmit={handleSave} noValidate className="grid gap-4">
           {formError && <Alert>{formError}</Alert>}
           <TextField label="Goal name" value={form.name} onChange={setField('name')} required maxLength={255} />
-          <Select label="Goal type" options={TYPE_FORM_OPTIONS} value={form.goal_type} onChange={setField('goal_type')} />
-          <TextField
-            label={`Target value (${GOAL_TYPE_UNITS[form.goal_type]})`}
-            value={form.target_value}
-            onChange={setField('target_value')}
-            type="number"
-            required
-            min={0}
-            step="any"
-          />
+          <Select label="Goal type" options={TYPE_FORM_OPTIONS} value={form.goal_type} onChange={setGoalType} />
+          <Select label="Direction" options={DIRECTION_OPTIONS} value={form.direction} onChange={setField('direction')} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {form.direction === 'decrease' && (
+              <TextField
+                label={`Start value (${unit})`}
+                value={form.start_value}
+                onChange={setField('start_value')}
+                type="number"
+                required
+                min={0}
+                step="any"
+              />
+            )}
+            <TextField
+              label={form.direction === 'limit' ? `Daily limit (${unit})` : `Target value (${unit})`}
+              value={form.target_value}
+              onChange={setField('target_value')}
+              type="number"
+              required
+              min={0}
+              step="any"
+              className={form.direction === 'decrease' ? undefined : 'sm:col-span-2'}
+            />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Start date" type="date" value={form.start_date} onChange={setField('start_date')} />
             <TextField label="End date (optional)" type="date" value={form.end_date} onChange={setField('end_date')} />

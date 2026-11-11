@@ -5,18 +5,44 @@ import { cx } from './cx';
  * Big number with a label. Clickable when `to` is given.
  * @param {string|number} value
  * @param {string} [unit] Small text after the number, e.g. "kcal".
+ * @param {string|number} [target] Where the value is heading: shows "92 → 90 kg"
+ *   (value, arrow, target, unit) instead of "92 kg".
  * @param {string} [label] E.g. "Today's calories".
  * @param {string} [to] Route to open on click.
  * @param {boolean} [plain] No box around it (e.g. the big value on a goal card).
  * @param {string} [className] Outer layout only.
  */
-export function StatTile({ value, unit, label, to, plain = false, className }) {
+export function StatTile({ value, unit, label, target, to, plain = false, className }) {
+  const unitText = unit && <span className="ml-1 text-base font-normal text-mist text-shadow-none">{unit}</span>;
   const content = (
     <>
-      <span className="font-display text-4xl leading-tight font-semibold text-frost tabular-nums text-shadow-glow">
-        {value}
-        {unit && <span className="ml-1 text-base font-normal text-mist text-shadow-none">{unit}</span>}
-      </span>
+      {target == null ? (
+        <span className="font-display text-4xl leading-tight font-semibold text-frost tabular-nums text-shadow-glow">
+          {value}
+          {unitText}
+        </span>
+      ) : (
+        <span className="flex flex-wrap items-baseline gap-x-3 font-display text-4xl leading-tight font-semibold tabular-nums">
+          <span className="text-frost text-shadow-glow">{value}</span>
+          {/* A drawn arrow, centred on the numbers (a → character sits on the baseline). */}
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-6 self-center text-system"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="square"
+          >
+            <path d="M3 12h17M14 6l6 6-6 6" />
+          </svg>
+          <span className="sr-only">to</span>
+          <span className="text-mist">
+            {target}
+            {unitText}
+          </span>
+        </span>
+      )}
       {label && <span className="text-sm text-mist">{label}</span>}
     </>
   );

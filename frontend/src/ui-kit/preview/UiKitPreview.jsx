@@ -83,7 +83,7 @@ export default function UiKitPreview() {
           <div className="grid gap-7 md:grid-cols-3">
             <Window title="Reach 75 kg">
               <div className="flex flex-wrap gap-2"><Chip tone="system">Weight</Chip><Chip>Until Dec 31</Chip></div>
-              <StatTile plain value="78.2" unit="/ 75 kg" className="mt-3" />
+              <StatTile plain value="78.2" target="75" unit="kg" className="mt-3" />
               <ProgressBar label="Progress" value={0.62} className="mt-2" />
               <div className="mt-4 flex gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setDialogOpen(true)}>Edit</Button>
