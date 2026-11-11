@@ -26,3 +26,10 @@ class AccountServiceTests(TestCase):
         self.assertEqual(updated_user.username, "newuser")
         user.refresh_from_db()
         self.assertEqual(user.username, "newuser")
+
+    def test_user_update_saves_email_and_bio(self):
+        user = Account.objects.create_user(username="someone", email="old@example.com")
+        user_update(user=user, data={"email": "new@example.com", "bio": "Runs every morning."})
+        user.refresh_from_db()
+        self.assertEqual(user.email, "new@example.com")
+        self.assertEqual(user.bio, "Runs every morning.")

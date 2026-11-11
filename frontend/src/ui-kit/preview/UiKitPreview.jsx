@@ -1,0 +1,319 @@
+// Development-only page at /ui-kit: every kit component in every variant.
+// Add new components and variants here in the same commit.
+import { useState } from 'react';
+import { useToast } from '../../contexts/toast';
+import {
+  Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
+  Tile, TopBar, Window, WindowTag,
+} from '..';
+
+const PRODUCTS = [
+  { value: 1, label: 'Chicken breast', description: '165 kcal / 100 g' },
+  { value: 2, label: 'Brown rice', description: '111 kcal / 100 g' },
+  { value: 3, label: 'Greek yogurt', description: '59 kcal / 100 g' },
+];
+
+function Section({ title, children }) {
+  return (
+    <section className="grid gap-5">
+      <h2 className="border-b border-system/16 pb-2 font-display text-lg font-semibold text-system">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function UiKitPreview() {
+  const [name, setName] = useState('');
+  const [bio, setBio] = useState('Runs every morning, tracks protein.');
+  const [tab, setTab] = useState('daily');
+  const toast = useToast();
+  const [page, setPage] = useState(2);
+  const [product, setProduct] = useState(2);
+  const [ingredients, setIngredients] = useState([1, 3]);
+  const [setDone, setSetDone] = useState(true);
+  const [photo, setPhoto] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [goalType, setGoalType] = useState('weight');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  return (
+    <Screen>
+      <TopBar
+        brand="HealthChecker"
+        brandTo="/ui-kit"
+        links={[
+          { to: '/ui-kit', label: 'UI kit' },
+          { to: '/', label: 'Dashboard' },
+          { to: '/meals', label: 'Meals' },
+          { to: '/products', label: 'Products' },
+          { to: '/dishes', label: 'Dishes' },
+          { to: '/trainings', label: 'Trainings' },
+          { to: '/exercises', label: 'Exercises' },
+          { to: '/metrics', label: 'Metrics' },
+          { to: '/goals', label: 'Goals' },
+          { to: '/profile', label: 'Profile' },
+        ]}
+        actions={<Button variant="ghost" size="sm">Log out</Button>}
+      />
+      <main className="mx-auto grid max-w-5xl gap-14 px-4 py-12 sm:px-8">
+        <header>
+          <h1 className="font-display text-4xl font-bold tracking-display">UI kit</h1>
+          <p className="mt-1 text-mist">Every component and variant. Development only.</p>
+        </header>
+
+        <Section title="List page pieces (Goals)">
+          <PageTitle title="Goals" description="Reach a target value before the end date." />
+          <div className="flex flex-wrap items-end gap-6">
+            <SegmentedControl
+              label="Show"
+              value={filter}
+              onChange={setFilter}
+              options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'done', label: 'Completed' }]}
+            />
+            <Select
+              label="Goal type"
+              value={goalType}
+              onChange={(e) => setGoalType(e.target.value)}
+              options={[{ value: 'weight', label: 'Weight' }, { value: 'steps', label: 'Steps' }]}
+              className="w-48"
+            />
+          </div>
+          <div className="grid gap-7 md:grid-cols-3">
+            <Window title="Reach 75 kg">
+              <div className="flex flex-wrap gap-2"><Chip tone="system">Weight</Chip><Chip>Until Dec 31</Chip></div>
+              <StatTile plain value="78.2" unit="/ 75 kg" className="mt-3" />
+              <ProgressBar label="Progress" value={0.62} className="mt-2" />
+              <div className="mt-4 flex gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setDialogOpen(true)}>Edit</Button>
+                <Button size="sm" variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>
+              </div>
+            </Window>
+            <Window title="Under 2,200 kcal">
+              <StatusRibbon>Achieved</StatusRibbon>
+              <div className="flex flex-wrap gap-2"><Chip tone="gold">Calories</Chip></div>
+              <StatTile plain value="2,150" unit="/ 2,200 kcal" className="mt-3" />
+              <ProgressBar label="Progress" value={1} tone="gold" className="mt-2" />
+            </Window>
+            <div className="grid content-start gap-3">
+              <Alert tone="system">Goal created.</Alert>
+              <Alert>Failed to delete.</Alert>
+              <Button variant="danger">Danger button</Button>
+            </div>
+          </div>
+          <Dialog
+            open={dialogOpen}
+            onClose={() => setDialogOpen(false)}
+            title="Edit goal"
+            actions={<><Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button><Button size="sm" onClick={() => setDialogOpen(false)}>Save</Button></>}
+          >
+            <div className="grid gap-4">
+              <TextField label="Goal name" defaultValue="Reach 75 kg" />
+              <Select label="Goal type" options={[{ value: 'weight', label: 'Weight (kg)' }]} />
+              <TextField label="Start date" type="date" defaultValue="2026-11-01" />
+            </div>
+          </Dialog>
+          <ConfirmDialog
+            open={confirmOpen}
+            title="Delete goal"
+            message={'Delete "Reach 75 kg"? This cannot be undone.'}
+            onConfirm={() => setConfirmOpen(false)}
+            onCancel={() => setConfirmOpen(false)}
+          />
+        </Section>
+
+        <Section title="Dashboard pieces">
+          <Window variant="float" tag="Status" tagIcon="none" description="Monday, November 9" centered>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatTile value="1,640" unit="kcal" label="Today's calories" to="/ui-kit" />
+              <StatTile value={3} label="Meals today" to="/ui-kit" />
+              <StatTile value={1} label="Trainings today" to="/ui-kit" />
+              <StatTile value={4} label="Active goals" />
+            </div>
+          </Window>
+          <div className="grid gap-7 md:grid-cols-2">
+            <Window title="Today's meals" action={<TextLink to="/ui-kit">View all</TextLink>}>
+              <List>
+                <ListRow title="Breakfast" subtitle="3 items" aside={<Chip tone="system">420 kcal</Chip>} />
+                <ListRow title="Lunch" subtitle="4 items" aside={<Chip tone="system">780 kcal</Chip>} />
+                <ListRow title="Snack" subtitle="2 items" aside={<Chip tone="system">440 kcal</Chip>} />
+              </List>
+            </Window>
+            <Window title="Active goals" action={<TextLink to="/ui-kit">View all</TextLink>}>
+              <div className="grid gap-3.5">
+                <ProgressBar label="Reach 75 kg" value={0.62} />
+                <ProgressBar label="10,000 steps a day" value={0.84} />
+                <ProgressBar label="Under 2,200 kcal" value={1} tone="gold" valueText="Achieved" />
+                <ProgressBar label="Run 50 km" value={0.63} tone="danger" />
+              </div>
+            </Window>
+          </div>
+          <Window title="Recent trainings">
+            <div className="grid gap-3 md:grid-cols-3">
+              <Tile title="Leg day" subtitle="Nov 7, 62 min" to="/ui-kit" />
+              <Tile title="Morning run" subtitle="Nov 6, 35 min" />
+              <Tile title="Push day" subtitle="Nov 4, 74 min" />
+            </div>
+          </Window>
+          <Window title="Today's metrics" action={<Text tone="gold" size="sm" as="span">Saved</Text>}>
+            <div className="grid gap-5 md:grid-cols-3">
+              <FieldGroup legend="Body" className="grid gap-3">
+                <TextField label="Weight (kg)" type="number" defaultValue="78.2" />
+              </FieldGroup>
+              <FieldGroup legend="Activity" className="grid gap-3">
+                <TextField label="Steps" type="number" defaultValue="8420" />
+              </FieldGroup>
+              <FieldGroup legend="Nutrition" className="grid gap-3">
+                <TextField label="Water (ml)" type="number" defaultValue="1800" />
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="ghost">-250</Button>
+                  <Button size="sm" variant="ghost">+250</Button>
+                </div>
+              </FieldGroup>
+            </div>
+          </Window>
+          <div className="flex flex-wrap gap-2">
+            <Chip>Default chip</Chip>
+            <Chip tone="system">System</Chip>
+            <Chip tone="gold">Gold</Chip>
+            <Chip tone="danger">Danger</Chip>
+          </div>
+        </Section>
+
+        <Section title="Window">
+          <div className="grid gap-8 md:grid-cols-2">
+            <Window title="Default window" action={<TextLink to="/ui-kit">View all</TextLink>}>
+              <p>Plain window with a title and an action link.</p>
+            </Window>
+            <Window variant="float" tag="Notification" title="Float window" description="With a tag and a description." centered>
+              <p className="text-center text-mist">Used for notifications and dialogs.</p>
+            </Window>
+            <Window variant="danger" tag="Warning">
+              <p className="text-center">Danger window, e.g. a warning about losing a streak.</p>
+            </Window>
+            <Window tag="Status" tagIcon="none" footer={<>With a footer. <TextLink to="/ui-kit">A link</TextLink></>}>
+              <p className="text-center text-mist">Tag without the icon.</p>
+            </Window>
+          </div>
+        </Section>
+
+        <Section title="WindowTag">
+          <div className="flex flex-wrap gap-6">
+            <WindowTag>Notification</WindowTag>
+            <WindowTag icon="none">Status</WindowTag>
+            <WindowTag tone="danger">Warning</WindowTag>
+          </div>
+        </Section>
+
+        <Section title="Button">
+          <div className="flex flex-wrap items-center gap-4">
+            <Button>Primary</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button disabled>Disabled</Button>
+            <Button to="/ui-kit" variant="ghost">Link button</Button>
+            <Button size="sm">Small</Button>
+            <Button size="sm" variant="ghost">Small ghost</Button>
+          </div>
+        </Section>
+
+        <Section title="ToastStack (useToast)">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="ghost" onClick={() => toast('Template saved.')}>Show success</Button>
+            <Button size="sm" variant="ghost" onClick={() => toast('Could not delete the meal. Please try again.', 'danger')}>
+              Show error
+            </Button>
+          </div>
+        </Section>
+
+        <Section title="Pagination">
+          <Pagination page={page} pageCount={5} onChange={setPage} label="Preview pages" />
+        </Section>
+
+        <Section title="Tabs">
+          <Tabs
+            label="Meals view"
+            tabs={[{ value: 'daily', label: 'Daily meals' }, { value: 'saved', label: 'Saved templates' }]}
+            value={tab}
+            onChange={setTab}
+          >
+            <Text tone="muted">{tab === 'daily' ? 'Panel: meals of the chosen day.' : 'Panel: saved meal templates.'}</Text>
+          </Tabs>
+        </Section>
+
+        <Section title="ChoiceList">
+          <div className="grid max-w-md gap-6">
+            <ChoiceList label="Search results" options={PRODUCTS} value={product} onChange={setProduct} />
+            <ChoiceList label="Empty" options={[]} value={null} onChange={() => {}} empty="No products found." />
+          </div>
+        </Section>
+
+        <Section title="Checkbox">
+          <div className="grid gap-3">
+            <Checkbox label="60 kg × 10" checked={setDone} onChange={(e) => setSetDone(e.target.checked)} />
+            <Checkbox label="Public" description="Other users can see and load this template." defaultChecked={false} />
+            <Checkbox label="Disabled" disabled />
+          </div>
+        </Section>
+
+        <Section title="CheckboxList">
+          <CheckboxList
+            label="Ingredients"
+            options={PRODUCTS}
+            values={ingredients}
+            onChange={setIngredients}
+            className="max-w-md"
+          />
+        </Section>
+
+        <Section title="FileField">
+          <FileField
+            label="Choose photo"
+            accept="image/*"
+            file={photo}
+            onChange={(e) => setPhoto(e.target.files[0] || null)}
+          />
+        </Section>
+
+        <Section title="TextArea">
+          <TextArea label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} className="max-w-md" />
+        </Section>
+
+        <Section title="TextField and PasswordField">
+          <div className="grid max-w-md gap-4">
+            <TextField label="Username" value={name} onChange={(e) => setName(e.target.value)} placeholder="Type here" />
+            <TextField label="Read only" value="78.2" readOnly />
+            <PasswordField label="Password" defaultValue="secret-value" />
+          </div>
+        </Section>
+
+        <Section title="Alert">
+          <Alert className="max-w-md">Invalid username or password.</Alert>
+        </Section>
+
+        <Section title="Text">
+          <div className="grid gap-1">
+            <Text>Default text.</Text>
+            <Text tone="muted">Muted text, e.g. &quot;No meals logged today.&quot;</Text>
+            <Text tone="system" size="sm">System, small: Saving…</Text>
+            <Text tone="gold" size="sm">Gold, small: Saved</Text>
+            <Text tone="danger" size="sm">Danger, small: Save failed</Text>
+          </div>
+        </Section>
+
+        <Section title="Spinner and Fab">
+          <div className="flex items-center gap-8">
+            <Spinner />
+            <Fab label="Add item" floating={false} onClick={() => {}} />
+          </div>
+        </Section>
+
+        <Section title="TextLink">
+          <p>
+            New player? <TextLink to="/ui-kit">Create an account</TextLink>
+          </p>
+        </Section>
+      </main>
+    </Screen>
+  );
+}

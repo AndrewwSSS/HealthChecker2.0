@@ -161,11 +161,19 @@ class TrainingListCreateApi(ApiAuthMixin, APIView):
         started_at = serializers.DateTimeField(required=False)
         duration_minutes = serializers.IntegerField(required=False, allow_null=True, min_value=1)
 
+    class FilterSerializer(serializers.Serializer):
+        training_type = serializers.ChoiceField(choices=Training.TRAINING_TYPE_CHOICES, required=False)
+        started_from = serializers.DateTimeField(required=False)
+        started_to = serializers.DateTimeField(required=False)
+        ordering = serializers.ChoiceField(choices=["newest", "oldest"], required=False)
+
     class Pagination(LimitOffsetPagination):
         default_limit = 20
 
     def get(self, request) -> Response:
-        trainings = training_list(user=request.user)
+        filters = self.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        trainings = training_list(user=request.user, filters=filters.validated_data)
         return get_paginated_response(
             pagination_class=self.Pagination,
             serializer_class=TrainingOutputSerializer,

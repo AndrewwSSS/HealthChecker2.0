@@ -5,7 +5,7 @@ from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
-from dish.models import Dish, Product
+from dish.selectors import dish_list, product_list
 from meal.models import Meal, MealDish, MealProduct, MealType, SavedMeal, SavedMealDish, SavedMealProduct
 
 
@@ -26,14 +26,21 @@ def meal_totals_queryset(meal_qs: QuerySet[Meal]) -> QuerySet[Meal]:
     )
 
 
-def meal_delete(meal_id: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    meal.delete()
+def _user_meal(meal_id: int, user) -> Meal:
+    """The meal, only if it belongs to `user`. Others' meals give 404, so their IDs stay hidden."""
+    return get_object_or_404(Meal, id=meal_id, user=user)
 
 
-def meal_add_product(meal_id: int, product_id: int, grams: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    product = get_object_or_404(Product, id=product_id)
+def meal_delete(meal_id: int, *, user) -> None:
+    _user_meal(meal_id, user).delete()
+
+
+def meal_add_product(meal_id: int, product_id: int, grams: int, *, user) -> None:
+    meal = _user_meal(meal_id, user)
+    # Only products this user may see: their own, system and public ones.
+    product = get_object_or_404(product_list(user=user), id=product_id)
+    if MealProduct.objects.filter(meal=meal, product=product).exists():
+        raise ValidationError(f"{product.name} is already in this meal. Change its grams instead.")
     MealProduct.objects.create(
         meal=meal,
         product=product,
@@ -46,20 +53,23 @@ def meal_add_product(meal_id: int, product_id: int, grams: int) -> None:
     )
 
 
-def meal_remove_product(meal_id: int, product_id: int) -> None:
-    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, product_id=product_id)
+def meal_remove_product(meal_id: int, product_id: int, *, user) -> None:
+    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, meal__user=user, product_id=product_id)
     meal_product.delete()
 
 
-def meal_update_product(meal_id: int, product_id: int, grams: int) -> None:
-    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, product_id=product_id)
+def meal_update_product(meal_id: int, product_id: int, grams: int, *, user) -> None:
+    meal_product = get_object_or_404(MealProduct, meal_id=meal_id, meal__user=user, product_id=product_id)
     meal_product.grams = grams
     meal_product.save()
 
 
-def meal_add_dish(meal_id: int, dish_id: int, grams: int) -> None:
-    meal = get_object_or_404(Meal, id=meal_id)
-    dish = get_object_or_404(Dish, id=dish_id)
+def meal_add_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
+    meal = _user_meal(meal_id, user)
+    # Only dishes this user may see: their own, system and public ones.
+    dish = get_object_or_404(dish_list(user=user), id=dish_id)
+    if MealDish.objects.filter(meal=meal, dish=dish).exists():
+        raise ValidationError(f"{dish.name} is already in this meal. Change its grams instead.")
     MealDish.objects.create(
         meal=meal,
         dish=dish,
@@ -72,13 +82,13 @@ def meal_add_dish(meal_id: int, dish_id: int, grams: int) -> None:
     )
 
 
-def meal_remove_dish(meal_id: int, dish_id: int) -> None:
-    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, dish_id=dish_id)
+def meal_remove_dish(meal_id: int, dish_id: int, *, user) -> None:
+    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, meal__user=user, dish_id=dish_id)
     meal_dish.delete()
 
 
-def meal_update_dish(meal_id: int, dish_id: int, grams: int) -> None:
-    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, dish_id=dish_id)
+def meal_update_dish(meal_id: int, dish_id: int, grams: int, *, user) -> None:
+    meal_dish = get_object_or_404(MealDish, meal_id=meal_id, meal__user=user, dish_id=dish_id)
     meal_dish.grams = grams
     meal_dish.save()
 
@@ -87,6 +97,9 @@ def meal_update_dish(meal_id: int, dish_id: int, grams: int) -> None:
 def saved_meal_create_from_meal(*, meal: Meal, name: str, user) -> SavedMeal:
     if meal.user_id != user.id:
         raise ValidationError("You can only save your own meals.")
+
+    if SavedMeal.objects.filter(user=user, name=name).exists():
+        raise ValidationError({"name": ["You already have a template with this name."]})
 
     saved_meal = SavedMeal.objects.create(user=user, name=name)
 
@@ -162,24 +175,16 @@ def saved_meal_delete(*, saved_meal_id: int, user) -> None:
     saved_meal.delete()
 
 
-def meal_analyze_photo(*, meal: Meal, photo_bytes: bytes) -> Meal:
+def meal_analyze_photo(*, photo_bytes: bytes):
+    """Ask the AI for the meal's nutrition. Saves nothing: the user applies it with meal_update_ai_nutrition."""
     from ai.registry import get_ai_provider
     provider = get_ai_provider()
-    suggestion = provider.analyze_meal_photo(photo_bytes=photo_bytes)
-    meal.is_ai_calculated = True
-    meal.ai_calories = suggestion.calories
-    meal.ai_proteins = suggestion.proteins
-    meal.ai_fats = suggestion.fats
-    meal.ai_carbohydrates = suggestion.carbohydrates
-    meal.ai_explanation = suggestion.explanation
-    meal.save(update_fields=["is_ai_calculated", "ai_calories", "ai_proteins", "ai_fats", "ai_carbohydrates", "ai_explanation"])
-    return meal
+    return provider.analyze_meal_photo(photo_bytes=photo_bytes)
 
 
 def meal_update_ai_nutrition(*, meal: Meal, calories: float = None, proteins: float = None, fats: float = None, carbohydrates: float = None, explanation: str = None) -> Meal:
-    if not meal.is_ai_calculated:
-        from rest_framework.exceptions import ValidationError
-        raise ValidationError("This meal was not calculated by AI.")
+    """Saves AI nutrition values the user accepted (from meal_analyze_photo, maybe edited)."""
+    meal.is_ai_calculated = True
     if calories is not None:
         meal.ai_calories = calories
     if proteins is not None:
@@ -190,5 +195,5 @@ def meal_update_ai_nutrition(*, meal: Meal, calories: float = None, proteins: fl
         meal.ai_carbohydrates = carbohydrates
     if explanation is not None:
         meal.ai_explanation = explanation
-    meal.save(update_fields=["ai_calories", "ai_proteins", "ai_fats", "ai_carbohydrates", "ai_explanation"])
+    meal.save(update_fields=["is_ai_calculated", "ai_calories", "ai_proteins", "ai_fats", "ai_carbohydrates", "ai_explanation"])
     return meal

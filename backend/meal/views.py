@@ -84,7 +84,7 @@ class MealsListApi(ApiAuthMixin, APIView):
 
 class MealDeleteApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int) -> Response:
-        meal_delete(meal_id)
+        meal_delete(meal_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -101,6 +101,7 @@ class MealAddProductApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             product_id=serializer.validated_data["product_id"],
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -108,7 +109,7 @@ class MealAddProductApi(ApiAuthMixin, APIView):
 
 class MealRemoveProductApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, product_id: int) -> Response:
-        meal_remove_product(meal_id, product_id)
+        meal_remove_product(meal_id, product_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -124,6 +125,7 @@ class MealUpdateProductApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             product_id=product_id,
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -142,6 +144,7 @@ class MealAddDishApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             dish_id=serializer.validated_data["dish_id"],
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -149,7 +152,7 @@ class MealAddDishApi(ApiAuthMixin, APIView):
 
 class MealRemoveDishApi(ApiAuthMixin, APIView):
     def delete(self, request, meal_id: int, dish_id: int) -> Response:
-        meal_remove_dish(meal_id, dish_id)
+        meal_remove_dish(meal_id, dish_id, user=request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -165,6 +168,7 @@ class MealUpdateDishApi(ApiAuthMixin, APIView):
             meal_id=meal_id,
             dish_id=dish_id,
             grams=serializer.validated_data["grams"],
+            user=request.user,
         )
 
         return Response(status=status.HTTP_200_OK)
@@ -193,7 +197,7 @@ class SavedMealListCreateApi(ApiAuthMixin, APIView):
         serializer.is_valid(raise_exception=True)
 
         from django.shortcuts import get_object_or_404
-        meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"])
+        meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"], user=request.user)
 
         saved_meal = saved_meal_create_from_meal(
             meal=meal,
@@ -237,22 +241,35 @@ class SavedMealLoadApi(ApiAuthMixin, APIView):
 
 
 class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
+    """Returns the AI's guess for a meal photo. Nothing is saved until the user applies it."""
+
+    MAX_PHOTO_BYTES = 10 * 1024 * 1024
+
     class InputSerializer(serializers.Serializer):
         photo = serializers.ImageField()
 
+        def validate_photo(self, photo):
+            # The whole photo is read into memory and sent to the AI provider.
+            if photo.size > MealAnalyzePhotoApi.MAX_PHOTO_BYTES:
+                raise serializers.ValidationError("The photo must be 10 MB or smaller.")
+            return photo
+
+    class OutputSerializer(serializers.Serializer):
+        calories = serializers.IntegerField()
+        proteins = serializers.IntegerField()
+        fats = serializers.IntegerField()
+        carbohydrates = serializers.IntegerField()
+        explanation = serializers.CharField()
+
     def post(self, request, meal_id: int) -> Response:
         from django.shortcuts import get_object_or_404
-        meal = get_object_or_404(Meal, id=meal_id, user=request.user)
+        get_object_or_404(Meal, id=meal_id, user=request.user)
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        photo = serializer.validated_data["photo"]
-        photo_bytes = photo.read()
+        suggestion = meal_analyze_photo(photo_bytes=serializer.validated_data["photo"].read())
 
-        meal = meal_analyze_photo(meal=meal, photo_bytes=photo_bytes)
-
-        meal_with_totals = meal_totals_queryset(Meal.objects.filter(id=meal.id)).first()
-        return Response(MealListOutputSerializer(meal_with_totals).data)
+        return Response(self.OutputSerializer(suggestion).data)
 
 
 class MealUpdateAiNutritionApi(ApiAuthMixin, APIView):
@@ -261,7 +278,7 @@ class MealUpdateAiNutritionApi(ApiAuthMixin, APIView):
         proteins = serializers.FloatField(required=False, min_value=0)
         fats = serializers.FloatField(required=False, min_value=0)
         carbohydrates = serializers.FloatField(required=False, min_value=0)
-        explanation = serializers.CharField(required=False, allow_blank=True)
+        explanation = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     def put(self, request, meal_id: int) -> Response:
         from django.shortcuts import get_object_or_404

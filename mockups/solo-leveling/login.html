@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in - HealthChecker System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body class="gate">
+  <main class="gate__stage">
+    <section class="win win--float gate__win" aria-labelledby="gate-tag">
+      <div class="tag"><span id="gate-tag">Notification</span></div>
+
+      <h1 class="gate__title">A player has been detected</h1>
+      <p class="msg muted">Log in to open your status window.</p>
+
+      <!-- Mockup only: inputs have no name, so nothing is sent -->
+      <form class="gate__form" action="index.html" method="get">
+        <div class="field">
+          <label for="u">Username</label>
+          <input id="u" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="p">Password</label>
+          <input id="p" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--primary gate__accept" type="submit">Log in</button>
+      </form>
+
+      <p class="gate__alt muted">New player? <a href="login.html">Create an account</a></p>
+    </section>
+  </main>
+</body>
+</html>

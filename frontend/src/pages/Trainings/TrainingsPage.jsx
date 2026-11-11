@@ -1,806 +1,446 @@
 import { useEffect, useState } from 'react';
-import {
-  Box, Button, Card, CardContent, CardActions,
-  Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Typography, CircularProgress, Alert,
-  Stack, Grid, Chip, IconButton, Select, MenuItem,
-  FormControl, InputLabel, List, ListItem, ListItemText,
-  Collapse, Divider, Tooltip,
-  Autocomplete, Menu, ListItemIcon, Tabs, Tab,
-  FormControlLabel, Switch, ToggleButtonGroup, ToggleButton
-} from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteIcon from '@mui/icons-material/Delete';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder';
-import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
-import { useFabContext } from '../../contexts/FabContext';
+import { apiErrorMessage } from '../../utils/apiErrors';
+import { useFabContext } from '../../contexts/fab';
+import { useToast } from '../../contexts/toast';
+import {
+  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, List, ListRow, PageTitle, Pagination, SegmentedControl, Select,
+  Spinner, Tabs, Text, TextField, Window,
+} from '../../ui-kit';
+import TrainingWindow from './TrainingWindow';
+import { TRAINING_TYPES, capitalize, formatStart, localTodayRange, setLabel, toLocalInput } from './trainingFormat';
 
-const TRAINING_TYPES = ['power', 'swimming', 'walking', 'running', 'cycling', 'yoga', 'other'];
-
-const TYPE_COLORS = {
-  power: 'error', swimming: 'info', walking: 'success',
-  running: 'warning', cycling: 'secondary', yoga: 'primary', other: 'default',
-};
-
-const EMPTY_TRAINING = {
-  training_type: 'power',
-  started_at: new Date().toISOString().slice(0, 16),
-  duration_minutes: '',
-};
-
-function ApproachRow({ approach, exerciseDef, onUpdate, onDelete }) {
-  const [editing, setEditing] = useState(false);
-  const [vals, setVals] = useState({
-    weight: approach.weight ?? '',
-    reps: approach.reps ?? '',
-    duration_seconds: approach.duration_seconds ?? '',
-    is_complete: approach.is_complete || false,
-  });
-
-  const handleSave = async () => {
-    const payload = {};
-    if (exerciseDef?.uses_weight) payload.weight = vals.weight !== '' ? Number(vals.weight) : null;
-    if (exerciseDef?.uses_reps) payload.reps = vals.reps !== '' ? Number(vals.reps) : null;
-    if (exerciseDef?.uses_duration) payload.duration_seconds = vals.duration_seconds !== '' ? Number(vals.duration_seconds) : null;
-    payload.is_complete = vals.is_complete;
-    await onUpdate(approach.id, payload);
-    setEditing(false);
-  };
-
-  const handleToggleComplete = async (e) => {
-    e.stopPropagation();
-    await onUpdate(approach.id, { is_complete: !approach.is_complete });
-  };
-
-  const label = [
-    exerciseDef?.uses_weight && approach.weight != null ? `${approach.weight}kg` : null,
-    exerciseDef?.uses_reps && approach.reps != null ? `${approach.reps} reps` : null,
-    exerciseDef?.uses_duration && approach.duration_seconds != null ? `${approach.duration_seconds}s` : null,
-  ].filter(Boolean).join(' · ') || 'Set';
-
-  return (
-    <ListItem
-      disableGutters
-      dense
-      sx={{
-        '& .row-actions': { opacity: 0, transition: 'opacity 0.15s' },
-        '&:hover .row-actions': { opacity: 1 },
-      }}
-    >
-      {editing ? (
-        <Box display="flex" gap={1} alignItems="center" flex={1} flexWrap="wrap">
-          {exerciseDef?.uses_weight && (
-            <TextField size="small" label="kg" value={vals.weight} onChange={(e) => setVals((p) => ({ ...p, weight: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0, step: 0.5 }} />
-          )}
-          {exerciseDef?.uses_reps && (
-            <TextField size="small" label="Reps" value={vals.reps} onChange={(e) => setVals((p) => ({ ...p, reps: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0 }} />
-          )}
-          {exerciseDef?.uses_duration && (
-            <TextField size="small" label="Seconds" value={vals.duration_seconds} onChange={(e) => setVals((p) => ({ ...p, duration_seconds: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0 }} />
-          )}
-          <Button size="small" variant="contained" onClick={handleSave}>Save</Button>
-          <Button size="small" onClick={() => setEditing(false)}>Cancel</Button>
-        </Box>
-      ) : (
-        <>
-          <Tooltip title={approach.is_complete ? 'Mark incomplete' : 'Mark complete'}>
-            <IconButton size="small" onClick={handleToggleComplete} sx={{ mr: 0.5 }}>
-              <CheckCircleIcon fontSize="small" color={approach.is_complete ? 'success' : 'disabled'} />
-            </IconButton>
-          </Tooltip>
-          <ListItemText
-            onClick={handleToggleComplete}
-            sx={{ cursor: 'pointer' }}
-            primary={
-              <Typography
-                variant="body2"
-                sx={{ textDecoration: approach.is_complete ? 'line-through' : 'none', color: approach.is_complete ? 'text.secondary' : 'text.primary' }}
-              >
-                {label}
-              </Typography>
-            }
-          />
-          <Box className="row-actions" display="flex">
-            <IconButton size="small" onClick={() => setEditing(true)} aria-label="edit set"><EditIcon fontSize="small" /></IconButton>
-            <IconButton size="small" color="error" onClick={() => onDelete(approach.id)} aria-label="delete set"><DeleteIcon fontSize="small" /></IconButton>
-          </Box>
-        </>
-      )}
-    </ListItem>
-  );
-}
-
-function TrainingExerciseSection({ te, allExercises, trainingId, onDelete, onRefresh }) {
-  const exerciseDef = allExercises.find((e) => e.id === (te.exercise_id || te.exercise?.id || te.exercise));
-  const [newApproach, setNewApproach] = useState({ weight: '', reps: '', duration_seconds: '' });
-  const [addingApproach, setAddingApproach] = useState(false);
-
-  const handleAddApproach = async () => {
-    const payload = {};
-    if (exerciseDef?.uses_weight && newApproach.weight !== '') payload.weight = Number(newApproach.weight);
-    if (exerciseDef?.uses_reps && newApproach.reps !== '') payload.reps = Number(newApproach.reps);
-    if (exerciseDef?.uses_duration && newApproach.duration_seconds !== '') payload.duration_seconds = Number(newApproach.duration_seconds);
-    await trainingsApi.addApproach(trainingId, te.id, payload);
-    setNewApproach({ weight: '', reps: '', duration_seconds: '' });
-    onRefresh();
-  };
-
-  const handleUpdateApproach = async (approachId, data) => {
-    await trainingsApi.updateApproach(approachId, data);
-    onRefresh();
-  };
-
-  const handleDeleteApproach = async (approachId) => {
-    await trainingsApi.deleteApproach(approachId);
-    onRefresh();
-  };
-
-  const name = te.exercise_name_snapshot || exerciseDef?.name || `Exercise #${te.id}`;
-
-  return (
-    <Box
-      mb={2}
-      sx={{
-        '& .ex-actions': { opacity: 0, transition: 'opacity 0.15s' },
-        '&:hover .ex-actions': { opacity: 1 },
-      }}
-    >
-      <Box display="flex" alignItems="center" justifyContent="space-between">
-        <Typography variant="body1" fontWeight={600}>{name}</Typography>
-        <Box className="ex-actions">
-          <IconButton size="small" color="error" onClick={() => onDelete(te.id)} aria-label="remove exercise">
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        </Box>
-      </Box>
-      <List dense disablePadding>
-        {(te.approaches || []).map((a) => (
-          <ApproachRow
-            key={a.id}
-            approach={a}
-            exerciseDef={exerciseDef}
-            onUpdate={handleUpdateApproach}
-            onDelete={handleDeleteApproach}
-          />
-        ))}
-      </List>
-      {addingApproach ? (
-        <Box display="flex" gap={1} alignItems="center" mt={1} flexWrap="wrap">
-          {exerciseDef?.uses_weight && (
-            <TextField size="small" label="kg" value={newApproach.weight} onChange={(e) => setNewApproach((p) => ({ ...p, weight: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0 }} />
-          )}
-          {(exerciseDef?.uses_reps || !exerciseDef) && (
-            <TextField size="small" label="Reps" value={newApproach.reps} onChange={(e) => setNewApproach((p) => ({ ...p, reps: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0 }} />
-          )}
-          {exerciseDef?.uses_duration && (
-            <TextField size="small" label="Seconds" value={newApproach.duration_seconds} onChange={(e) => setNewApproach((p) => ({ ...p, duration_seconds: e.target.value }))} type="number" sx={{ width: 80 }} inputProps={{ min: 0 }} />
-          )}
-          <Button size="small" variant="outlined" onClick={handleAddApproach}>Add Set</Button>
-          <Button size="small" onClick={() => setAddingApproach(false)}>Cancel</Button>
-        </Box>
-      ) : (
-        <Button size="small" startIcon={<AddIcon />} onClick={() => setAddingApproach(true)}>Add Set</Button>
-      )}
-    </Box>
-  );
-}
-
-function TrainingCard({ training, allExercises, onEdit, onDelete, onSave, onRefresh }) {
-  const [expanded, setExpanded] = useState(false);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [addExOpen, setAddExOpen] = useState(false);
-  const [selectedEx, setSelectedEx] = useState(null);
-  const [addPhotoOpen, setAddPhotoOpen] = useState(false);
-  const [photo, setPhoto] = useState(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-
-  const handleAddExercise = async () => {
-    if (!selectedEx) return;
-    await trainingsApi.addExercise(training.id, { exercise_id: selectedEx.id });
-    setAddExOpen(false);
-    setSelectedEx(null);
-    onRefresh();
-  };
-
-  const handleDeleteExercise = async (teId) => {
-    await trainingsApi.deleteTrainingExercise(training.id, teId);
-    onRefresh();
-  };
-
-  const handleUploadPhoto = async () => {
-    if (!photo) return;
-    setUploadingPhoto(true);
-    try {
-      const fd = new FormData();
-      fd.append('photo', photo);
-      await trainingsApi.addPhoto(training.id, fd);
-      setAddPhotoOpen(false);
-      setPhoto(null);
-      onRefresh();
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
-
-  return (
-    <Card sx={{
-      mb: 2,
-      position: 'relative',
-      '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-      '&:hover .card-actions': { opacity: 1 },
-    }}>
-      <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1 }}>
-        <IconButton size="small" onClick={(e) => setAnchorEl(e.currentTarget)} aria-label="training actions">
-          <MoreVertIcon fontSize="small" />
-        </IconButton>
-        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-          <MenuItem onClick={() => { setAnchorEl(null); setAddPhotoOpen(true); }}>
-            <ListItemIcon><PhotoCameraIcon fontSize="small" /></ListItemIcon>
-            Add Photo
-          </MenuItem>
-          <MenuItem onClick={() => { setAnchorEl(null); onSave(training); }}>
-            <ListItemIcon><BookmarkBorderIcon fontSize="small" /></ListItemIcon>
-            Save as Template
-          </MenuItem>
-          <MenuItem onClick={() => { setAnchorEl(null); onEdit(training); }}>
-            <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
-            Edit
-          </MenuItem>
-          <MenuItem onClick={() => { setAnchorEl(null); onDelete(training); }} sx={{ color: 'error.main' }}>
-            <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-            Delete
-          </MenuItem>
-        </Menu>
-      </Box>
-      <CardContent
-        onClick={() => setExpanded((p) => !p)}
-        sx={{ cursor: 'pointer', userSelect: 'none', pb: expanded ? undefined : '16px !important' }}
-      >
-        <Box display="flex" alignItems="center" justifyContent="space-between">
-          <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
-            <Chip
-              label={training.training_type}
-              color={TYPE_COLORS[training.training_type] || 'default'}
-              size="small"
-              sx={{ textTransform: 'capitalize' }}
-            />
-            {training.duration_minutes && (
-              <Chip label={`${training.duration_minutes} min`} size="small" variant="outlined" />
-            )}
-            <Typography variant="caption" color="text.secondary">
-              {training.started_at ? new Date(training.started_at).toLocaleString('en-US', {
-                day: 'numeric', month: 'long', year: 'numeric',
-                hour: '2-digit', minute: '2-digit',
-              }) : ''}
-            </Typography>
-          </Box>
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); setExpanded((p) => !p); }} aria-label="expand training">
-            {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          </IconButton>
-        </Box>
-
-        <Collapse in={expanded}>
-          <Box mt={2} onClick={(e) => e.stopPropagation()}>
-            {(training.training_exercises || []).length === 0 && (
-              <Typography variant="body2" color="text.secondary" mb={1}>No exercises added.</Typography>
-            )}
-            {(training.training_exercises || []).map((te) => (
-              <Box key={te.id}>
-                <TrainingExerciseSection
-                  te={te}
-                  allExercises={allExercises}
-                  trainingId={training.id}
-                  onDelete={handleDeleteExercise}
-                  onRefresh={onRefresh}
-                />
-                <Divider sx={{ mb: 1 }} />
-              </Box>
-            ))}
-            <Button size="small" startIcon={<AddIcon />} onClick={() => setAddExOpen(true)}>
-              Add Exercise
-            </Button>
-          </Box>
-        </Collapse>
-      </CardContent>
-
-      {/* Add Exercise Dialog */}
-      <Dialog open={addExOpen} onClose={() => setAddExOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Add Exercise</DialogTitle>
-        <DialogContent>
-          <Autocomplete
-            options={allExercises}
-            getOptionLabel={(o) => o.name || ''}
-            value={selectedEx}
-            onChange={(_, v) => setSelectedEx(v)}
-            renderInput={(params) => <TextField {...params} label="Exercise" autoFocus sx={{ mt: 1 }} />}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddExOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleAddExercise} disabled={!selectedEx}>Add</Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Add Photo Dialog */}
-      <Dialog open={addPhotoOpen} onClose={() => setAddPhotoOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Add Training Photo</DialogTitle>
-        <DialogContent>
-          <Button variant="outlined" component="label" fullWidth sx={{ mt: 1 }}>
-            {photo ? photo.name : 'Choose Photo'}
-            <input type="file" hidden accept="image/*" onChange={(e) => setPhoto(e.target.files[0] || null)} />
-          </Button>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddPhotoOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleUploadPhoto} disabled={!photo || uploadingPhoto}>
-            {uploadingPhoto ? 'Uploading…' : 'Upload'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Card>
-  );
-}
+const PAGE_SIZE = 10;
+const TABS = [
+  { value: 'sessions', label: 'Sessions' },
+  { value: 'saved', label: 'Saved templates' },
+];
+const TYPE_OPTIONS = TRAINING_TYPES.map((t) => ({ value: t, label: capitalize(t) }));
+const TYPE_FILTER_OPTIONS = [{ value: '', label: 'All types' }, ...TYPE_OPTIONS];
+const WHEN_OPTIONS = [{ value: 'all', label: 'All' }, { value: 'today', label: 'Today' }];
+const ORDER_OPTIONS = [{ value: 'newest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' }];
+const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 export default function TrainingsPage() {
   const { registerFab } = useFabContext();
-  const [tab, setTab] = useState(0);
+  const toast = useToast();
+  const [tab, setTab] = useState('sessions');
 
-  // Filters & sort
-  const [filterType, setFilterType] = useState('');
-  const [filterDate, setFilterDate] = useState('all'); // 'all' | 'today'
-  const [sortOrder, setSortOrder] = useState('desc');  // 'desc' = newest first
-
-  // Trainings
-  const [trainings, setTrainings] = useState([]);
-  const [allExercises, setAllExercises] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState(EMPTY_TRAINING);
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [saveDialog, setSaveDialog] = useState(null);
-  const [saveName, setSaveName] = useState('');
-  const [alert, setAlert] = useState('');
+  // Sessions: server-side filters and pages. "reload" refreshes without a spinner.
+  const [type, setType] = useState('');
+  const [when, setWhen] = useState('all');
+  const [order, setOrder] = useState('newest');
+  const [page, setPage] = useState(1);
+  const [reload, setReload] = useState(0);
+  const [result, setResult] = useState({ view: null, items: [], count: 0, failed: false });
+  const [exercises, setExercises] = useState([]);
+  const view = [page, type, when, order].join('|');
 
   // Saved templates
-  const [savedTrainings, setSavedTrainings] = useState([]);
-  const [savedLoading, setSavedLoading] = useState(false);
-  const [loadDialog, setLoadDialog] = useState(null);
-  const [loadType, setLoadType] = useState('power');
-  const [loadStartedAt, setLoadStartedAt] = useState(() => new Date().toISOString().slice(0, 16));
-  const [editSavedDialog, setEditSavedDialog] = useState(null);
-  const [editSavedForm, setEditSavedForm] = useState({ name: '', is_public: false });
-  const [deleteSavedTarget, setDeleteSavedTarget] = useState(null);
+  const [savedReload, setSavedReload] = useState(0);
+  const [saved, setSaved] = useState({ loaded: false, items: [], failed: false });
+
+  // Dialogs
+  const [trainingDialog, setTrainingDialog] = useState(null); // { item } (item null = new)
+  const [trainingForm, setTrainingForm] = useState({ training_type: 'power', started_at: '', duration_minutes: '' });
+  const [templateFor, setTemplateFor] = useState(null);
+  const [templateName, setTemplateName] = useState('');
+  const [loadFor, setLoadFor] = useState(null);
+  const [loadForm, setLoadForm] = useState({ training_type: 'power', started_at: '' });
+  const [editTemplate, setEditTemplate] = useState(null);
+  const [editTemplateForm, setEditTemplateForm] = useState({ name: '', is_public: false });
+  const [dialogError, setDialogError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [deleteTraining, setDeleteTraining] = useState(null);
+  const [deleteTemplate, setDeleteTemplate] = useState(null);
 
   useEffect(() => {
-    registerFab(tab === 0 ? openCreate : null);
+    let cancelled = false;
+    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, ordering: order };
+    if (type) params.training_type = type;
+    if (when === 'today') Object.assign(params, localTodayRange());
+    trainingsApi.list(params)
+      .then((res) => ({ items: asList(res.data), count: res.data?.count ?? asList(res.data).length, failed: false }))
+      .catch(() => ({ items: [], count: 0, failed: true }))
+      .then((r) => { if (!cancelled) setResult({ view: [page, type, when, order].join('|'), ...r }); });
+    return () => { cancelled = true; };
+  }, [page, type, when, order, reload]);
+
+  // Exercise definitions (which fields a set uses). Loaded once; failure only hides those details.
+  useEffect(() => {
+    trainingsApi.listExercises({ limit: 500 })
+      .then((res) => setExercises(asList(res.data)))
+      .catch(() => setExercises([]));
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'saved') return undefined;
+    let cancelled = false;
+    trainingsApi.listSaved()
+      .then((res) => ({ items: asList(res.data), failed: false }))
+      .catch(() => ({ items: [], failed: true }))
+      .then((r) => { if (!cancelled) setSaved({ loaded: true, ...r }); });
+    return () => { cancelled = true; };
+  }, [tab, savedReload]);
+
+  const refresh = () => setReload((n) => n + 1);
+  const filterChange = (setter) => (value) => { setter(value); setPage(1); };
+
+  const openTraining = (item) => {
+    setTrainingForm(item
+      ? { training_type: item.training_type, started_at: toLocalInput(item.started_at), duration_minutes: item.duration_minutes ?? '' }
+      : { training_type: 'power', started_at: toLocalInput(), duration_minutes: '' });
+    setDialogError('');
+    setTrainingDialog({ item });
+  };
+
+  useEffect(() => {
+    registerFab(tab === 'sessions' ? () => openTraining(null) : null);
     return () => registerFab(null);
-  }, [tab]);
+  }, [tab, registerFab]);
 
-  const load = async (showSpinner = false) => {
-    if (showSpinner) setLoading(true);
-    try {
-      const [trainRes, exRes] = await Promise.allSettled([
-        trainingsApi.list(),
-        trainingsApi.listExercises(),
-      ]);
-      if (trainRes.status === 'fulfilled') {
-        const data = trainRes.value.data;
-        setTrainings(Array.isArray(data) ? data : data?.results || []);
-      }
-      if (exRes.status === 'fulfilled') {
-        const data = exRes.value.data;
-        setAllExercises(Array.isArray(data) ? data : data?.results || []);
-      }
-    } finally {
-      if (showSpinner) setLoading(false);
+  const handleSaveTraining = async (e) => {
+    e.preventDefault();
+    const { item } = trainingDialog;
+    if (!trainingForm.started_at) { setDialogError('Pick when the training started.'); return; }
+    const minutes = String(trainingForm.duration_minutes).trim();
+    if (minutes !== '' && !(/^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 1440)) {
+      setDialogError('Duration must be a whole number of minutes, from 1 to 1440.');
+      return;
     }
-  };
-
-  const loadSaved = async () => {
-    setSavedLoading(true);
-    try {
-      const res = await trainingsApi.listSaved();
-      const data = res.data;
-      setSavedTrainings(Array.isArray(data) ? data : data?.results || []);
-    } finally {
-      setSavedLoading(false);
-    }
-  };
-
-  useEffect(() => { load(true); }, []);
-  useEffect(() => { if (tab === 1) loadSaved(); }, [tab]);
-
-  const openCreate = () => {
-    setEditItem(null);
-    setForm(EMPTY_TRAINING);
-    setFormError('');
-    setDialogOpen(true);
-  };
-
-  const openEdit = (item) => {
-    setEditItem(item);
-    setForm({
-      training_type: item.training_type || 'power',
-      started_at: item.started_at ? item.started_at.slice(0, 16) : new Date().toISOString().slice(0, 16),
-      duration_minutes: item.duration_minutes ?? '',
+    // The field holds local time; the API stores UTC.
+    const data = sanitizeFormData({
+      training_type: trainingForm.training_type,
+      started_at: new Date(trainingForm.started_at).toISOString(),
+      duration_minutes: minutes === '' ? null : Number(minutes),
     });
-    setFormError('');
-    setDialogOpen(true);
-  };
-
-  const handleSave = async () => {
-    setFormError('');
-    const safe = sanitizeFormData({
-      training_type: form.training_type,
-      started_at: new Date(form.started_at).toISOString(),
-      duration_minutes: form.duration_minutes !== '' ? Number(form.duration_minutes) : undefined,
-    });
-
-    setSaving(true);
+    setBusy(true);
+    setDialogError('');
     try {
-      if (editItem) {
-        await trainingsApi.update(editItem.id, safe);
-      } else {
-        await trainingsApi.create(safe);
-      }
-      setDialogOpen(false);
-      load();
-      setAlert(editItem ? 'Training updated.' : 'Training created.');
-      setTimeout(() => setAlert(''), 3000);
+      if (item) await trainingsApi.update(item.id, data);
+      else await trainingsApi.create(data);
+      setTrainingDialog(null);
+      refresh();
+      toast(`${capitalize(data.training_type)} training ${item ? 'updated' : 'logged'}.`);
     } catch (err) {
-      const data = err.response?.data;
-      setFormError(data ? Object.values(data).flat().join(' ') : 'Save failed.');
+      setDialogError(apiErrorMessage(err, 'Could not save the training. Please try again.'));
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
 
-  const handleDelete = async () => {
+  const handleDeleteTraining = async () => {
+    const target = deleteTraining;
+    setDeleteTraining(null);
     try {
-      await trainingsApi.delete(deleteTarget.id);
-      setDeleteTarget(null);
-      load();
-    } catch {
-      setAlert('Failed to delete.');
-      setTimeout(() => setAlert(''), 3000);
+      await trainingsApi.delete(target.id);
+      if (result.items.length === 1 && page > 1) setPage(page - 1);
+      else refresh();
+      toast(`${capitalize(target.training_type)} training deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the training.'), 'danger');
     }
   };
 
-  const handleSaveTemplate = async () => {
-    if (!saveName.trim()) return;
-    const safe = sanitizeFormData({ training_id: saveDialog.id, name: saveName });
+  const openSaveTemplate = (training) => {
+    setTemplateFor(training);
+    setTemplateName('');
+    setDialogError('');
+  };
+
+  const handleSaveTemplate = async (e) => {
+    e.preventDefault();
+    const name = templateName.trim();
+    if (!name) { setDialogError('Enter a name for the template.'); return; }
+    setBusy(true);
     try {
-      await trainingsApi.saveTraining(safe);
-      setSaveDialog(null);
-      setSaveName('');
-      setAlert('Training saved as template.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to save template.');
-      setTimeout(() => setAlert(''), 3000);
+      await trainingsApi.saveTraining(sanitizeFormData({ training_id: templateFor.id, name }));
+      setTemplateFor(null);
+      setSavedReload((n) => n + 1);
+      toast(`Template "${name}" saved.`);
+    } catch (err) {
+      setDialogError(apiErrorMessage(err, 'Could not save the template.'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleLoadSaved = async () => {
+  const openLoad = (template) => {
+    setLoadFor(template);
+    setLoadForm({ training_type: 'power', started_at: toLocalInput() });
+    setDialogError('');
+  };
+
+  const handleLoad = async (e) => {
+    e.preventDefault();
+    if (!loadForm.started_at) { setDialogError('Pick when the training started.'); return; }
+    setBusy(true);
     try {
-      const safe = sanitizeFormData({
-        training_type: loadType,
-        started_at: new Date(loadStartedAt).toISOString(),
-      });
-      await trainingsApi.loadSaved(loadDialog.id, safe);
-      setLoadDialog(null);
-      setTab(0);
-      load(true);
-      setAlert('Template loaded as new training.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to load template.');
-      setTimeout(() => setAlert(''), 3000);
+      await trainingsApi.loadSaved(loadFor.id, sanitizeFormData({
+        training_type: loadForm.training_type,
+        started_at: new Date(loadForm.started_at).toISOString(),
+      }));
+      setLoadFor(null);
+      setTab('sessions');
+      setType('');
+      setWhen('all');
+      setOrder('newest');
+      setPage(1);
+      refresh();
+      toast(`"${loadFor.name}" added as a ${loadForm.training_type} training.`);
+    } catch (err) {
+      setDialogError(apiErrorMessage(err, 'Could not add the training.'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleEditSaved = async () => {
-    const safe = sanitizeFormData({ name: editSavedForm.name, is_public: editSavedForm.is_public });
+  const openEditTemplate = (template) => {
+    setEditTemplate(template);
+    setEditTemplateForm({ name: template.name, is_public: Boolean(template.is_public) });
+    setDialogError('');
+  };
+
+  const handleEditTemplate = async (e) => {
+    e.preventDefault();
+    const name = editTemplateForm.name.trim();
+    if (!name) { setDialogError('Enter a name for the template.'); return; }
+    setBusy(true);
     try {
-      await trainingsApi.updateSaved(editSavedDialog.id, safe);
-      setEditSavedDialog(null);
-      loadSaved();
-    } catch {
-      setAlert('Failed to update template.');
-      setTimeout(() => setAlert(''), 3000);
+      // Only send a changed name: the server refuses a name that is already taken, even your own.
+      const data = { is_public: editTemplateForm.is_public };
+      if (name !== editTemplate.name) data.name = name;
+      await trainingsApi.updateSaved(editTemplate.id, sanitizeFormData(data));
+      setEditTemplate(null);
+      setSavedReload((n) => n + 1);
+      toast(`Template "${name}" saved.`);
+    } catch (err) {
+      setDialogError(apiErrorMessage(err, 'Could not save the template.'));
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDeleteSaved = async () => {
+  const handleDeleteTemplate = async () => {
+    const target = deleteTemplate;
+    setDeleteTemplate(null);
     try {
-      await trainingsApi.deleteSaved(deleteSavedTarget.id);
-      setDeleteSavedTarget(null);
-      loadSaved();
-      setAlert('Template deleted.');
-      setTimeout(() => setAlert(''), 3000);
-    } catch {
-      setAlert('Failed to delete template.');
-      setTimeout(() => setAlert(''), 3000);
+      await trainingsApi.deleteSaved(target.id);
+      setSavedReload((n) => n + 1);
+      toast(`Template "${target.name}" deleted.`);
+    } catch (err) {
+      toast(apiErrorMessage(err, 'Could not delete the template.'), 'danger');
     }
   };
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const displayedTrainings = trainings
-    .filter((t) => {
-      if (filterType && t.training_type !== filterType) return false;
-      if (filterDate === 'today' && !t.started_at?.startsWith(todayStr)) return false;
-      return true;
-    })
-    .sort((a, b) => {
-      const da = new Date(a.started_at || 0).getTime();
-      const db = new Date(b.started_at || 0).getTime();
-      return sortOrder === 'desc' ? db - da : da - db;
-    });
+  const pageCount = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
+  const filtered = Boolean(type) || when === 'today';
+  const errorAlert = dialogError && <Alert>{dialogError}</Alert>;
+  const dialogButtons = (onCancel, label, busyLabel) => (
+    <div className="mt-2 flex flex-wrap justify-end gap-2">
+      <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>
+      <Button type="submit" size="sm" disabled={busy}>{busy ? busyLabel : label}</Button>
+    </div>
+  );
 
   return (
-    <Box>
-      {alert && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setAlert('')}>{alert}</Alert>}
+    <div className="grid gap-7">
+      <PageTitle title="Trainings" description="Log trainings, their exercises and sets. Tick a set when it's done." />
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="Sessions" />
-        <Tab label="Saved Templates" />
+      <Tabs label="Trainings view" tabs={TABS} value={tab} onChange={setTab}>
+        {tab === 'sessions' ? (
+          <div className="grid gap-7">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+              <Select
+                label="Type"
+                options={TYPE_FILTER_OPTIONS}
+                value={type}
+                onChange={(e) => filterChange(setType)(e.target.value)}
+                className="w-full sm:w-44"
+              />
+              <SegmentedControl label="When" options={WHEN_OPTIONS} value={when} onChange={filterChange(setWhen)} className="pb-1" />
+              <SegmentedControl label="Order" options={ORDER_OPTIONS} value={order} onChange={filterChange(setOrder)} className="pb-1" />
+            </div>
+
+            {result.view !== view ? (
+              <div className="grid place-items-center pt-10"><Spinner label="Loading trainings" /></div>
+            ) : result.failed ? (
+              <Alert>Could not load the trainings. Please reload the page.</Alert>
+            ) : result.items.length === 0 ? (
+              <div className="grid justify-items-center gap-4 py-12 text-center">
+                <Text tone="muted">{filtered ? 'No trainings match these filters.' : 'No trainings logged yet.'}</Text>
+                {!filtered && <Button variant="ghost" onClick={() => openTraining(null)}>Log your first training</Button>}
+              </div>
+            ) : (
+              <>
+                <div className="grid items-start gap-7 lg:grid-cols-2">
+                  {result.items.map((t) => (
+                    <TrainingWindow
+                      key={t.id}
+                      training={t}
+                      exercises={exercises}
+                      onChanged={refresh}
+                      onEdit={openTraining}
+                      onSaveTemplate={openSaveTemplate}
+                      onDelete={setDeleteTraining}
+                    />
+                  ))}
+                </div>
+                <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Training pages" />
+              </>
+            )}
+          </div>
+        ) : !saved.loaded ? (
+          <div className="grid place-items-center pt-10"><Spinner label="Loading templates" /></div>
+        ) : saved.failed ? (
+          <Alert>Could not load the templates. Please reload the page.</Alert>
+        ) : saved.items.length === 0 ? (
+          <div className="grid justify-items-center gap-2 py-12 text-center">
+            <Text tone="muted">No saved templates yet.</Text>
+            <Text tone="muted" size="sm">Use "Save as template" on a training to reuse it later.</Text>
+          </div>
+        ) : (
+          <div className="grid items-start gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {saved.items.map((t) => (
+              <Window
+                key={t.id}
+                title={t.name}
+                action={!t.is_own ? <Chip>Shared</Chip> : t.is_public ? <Chip tone="system">Public</Chip> : null}
+              >
+                {(t.saved_exercises || []).length === 0 ? (
+                  <Text tone="muted" size="sm">No exercises.</Text>
+                ) : (
+                  <List label={`${t.name} exercises`}>
+                    {t.saved_exercises.map((ex) => (
+                      <ListRow
+                        key={ex.id}
+                        title={ex.exercise_name_snapshot}
+                        subtitle={(ex.saved_approaches || []).map(setLabel).join(', ') || 'No sets'}
+                      />
+                    ))}
+                  </List>
+                )}
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => openLoad(t)} aria-label={`Add as training: ${t.name}`}>Add as training</Button>
+                  {t.is_own && (
+                    <>
+                      <Button size="sm" variant="ghost" onClick={() => openEditTemplate(t)} aria-label={`Edit ${t.name}`}>Edit</Button>
+                      <Button size="sm" variant="danger" onClick={() => setDeleteTemplate(t)} aria-label={`Delete ${t.name}`}>Delete</Button>
+                    </>
+                  )}
+                </div>
+              </Window>
+            ))}
+          </div>
+        )}
       </Tabs>
 
-      {/* ── Sessions ── */}
-      {tab === 0 && (
-        loading ? (
-          <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-        ) : (
-          <>
-            {/* Filter bar */}
-            <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="center" mb={2}>
-              <ToggleButtonGroup
-                size="small" exclusive
-                value={filterDate}
-                onChange={(_, v) => { if (v !== null) setFilterDate(v); }}
-              >
-                <ToggleButton value="all">All</ToggleButton>
-                <ToggleButton value="today">Today</ToggleButton>
-              </ToggleButtonGroup>
-
-              <ToggleButtonGroup
-                size="small" exclusive
-                value={filterType}
-                onChange={(_, v) => setFilterType(v ?? '')}
-              >
-                <ToggleButton value="">All Types</ToggleButton>
-                {TRAINING_TYPES.map((t) => (
-                  <ToggleButton key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-
-              <ToggleButtonGroup
-                size="small" exclusive
-                value={sortOrder}
-                onChange={(_, v) => { if (v !== null) setSortOrder(v); }}
-              >
-                <ToggleButton value="desc">Newest</ToggleButton>
-                <ToggleButton value="asc">Oldest</ToggleButton>
-              </ToggleButtonGroup>
-            </Box>
-
-            {displayedTrainings.length === 0 ? (
-              <Box textAlign="center" py={6}>
-                <FitnessCenterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-                <Typography color="text.secondary">
-                  {trainings.length === 0 ? 'No trainings logged yet.' : 'No trainings match the filters.'}
-                </Typography>
-                {trainings.length === 0 && (
-                  <Button variant="outlined" sx={{ mt: 2 }} startIcon={<AddIcon />} onClick={openCreate}>
-                    Log your first training
-                  </Button>
-                )}
-              </Box>
-            ) : (
-              displayedTrainings.map((t) => (
-                <TrainingCard
-                  key={t.id}
-                  training={t}
-                  allExercises={allExercises}
-                  onEdit={openEdit}
-                  onDelete={setDeleteTarget}
-                  onSave={(tr) => { setSaveDialog(tr); setSaveName(''); }}
-                  onRefresh={load}
-                />
-              ))
-            )}
-          </>
-        )
-      )}
-
-      {/* ── Saved Templates ── */}
-      {tab === 1 && (
-        savedLoading ? (
-          <Box display="flex" justifyContent="center" pt={6}><CircularProgress /></Box>
-        ) : savedTrainings.length === 0 ? (
-          <Box textAlign="center" py={6}>
-            <BookmarkBorderIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-            <Typography color="text.secondary">No saved training templates yet.</Typography>
-            <Typography variant="caption" color="text.secondary" display="block">
-              Use "Save as Template" in any training session's menu.
-            </Typography>
-          </Box>
-        ) : (
-          <Grid container spacing={2}>
-            {savedTrainings.map((st) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={st.id}>
-                <Card sx={{
-                  position: 'relative',
-                  '& .card-actions': { opacity: 0, transition: 'opacity 0.15s' },
-                  '&:hover .card-actions': { opacity: 1 },
-                }}>
-                  <Box className="card-actions" sx={{ position: 'absolute', top: 4, right: 4, zIndex: 1, display: 'flex' }}>
-                    <IconButton size="small" onClick={() => { setEditSavedDialog(st); setEditSavedForm({ name: st.name, is_public: st.is_public }); }} aria-label="edit template">
-                      <EditIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton size="small" color="error" onClick={() => setDeleteSavedTarget(st)} aria-label="delete template">
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                  <CardContent>
-                    <Box display="flex" alignItems="center" gap={1} mb={1} pr={7}>
-                      <Typography variant="subtitle1" fontWeight={600}>{st.name}</Typography>
-                      {st.is_public && <Chip label="Public" size="small" color="primary" />}
-                    </Box>
-                    {(st.saved_exercises || []).map((ex) => (
-                      <Box key={ex.id} mb={0.5}>
-                        <Typography variant="body2" fontWeight={500}>
-                          {ex.exercise_name_snapshot || `Exercise #${ex.id}`}
-                        </Typography>
-                        {(ex.saved_approaches || []).map((a, i) => {
-                          const parts = [
-                            a.weight != null ? `${a.weight}kg` : null,
-                            a.reps != null ? `${a.reps} reps` : null,
-                            a.duration_seconds != null ? `${a.duration_seconds}s` : null,
-                          ].filter(Boolean);
-                          return (
-                            <Typography key={a.id} variant="caption" color="text.secondary" display="block" pl={1}>
-                              Set {i + 1}: {parts.join(' · ') || '—'}
-                            </Typography>
-                          );
-                        })}
-                      </Box>
-                    ))}
-                    {(st.saved_exercises || []).length === 0 && (
-                      <Typography variant="body2" color="text.secondary" mb={1}>No exercises.</Typography>
-                    )}
-                    <Button
-                      size="small" variant="outlined" fullWidth sx={{ mt: 1.5 }}
-                      startIcon={<BookmarkBorderIcon />}
-                      onClick={() => { setLoadDialog(st); setLoadType('power'); setLoadStartedAt(new Date().toISOString().slice(0, 16)); }}
-                    >
-                      Load as Training
-                    </Button>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )
-      )}
-
-      {/* Create/Edit Training Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Training' : 'Log Training'}</DialogTitle>
-        <DialogContent>
-          {formError && <Alert severity="error" sx={{ mb: 2 }}>{formError}</Alert>}
-          <Stack spacing={2} mt={1}>
-            <FormControl fullWidth>
-              <InputLabel>Training Type</InputLabel>
-              <Select value={form.training_type} label="Training Type" onChange={(e) => setForm((p) => ({ ...p, training_type: e.target.value }))}>
-                {TRAINING_TYPES.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <TextField
-              label="Started At" type="datetime-local" value={form.started_at}
-              onChange={(e) => setForm((p) => ({ ...p, started_at: e.target.value }))}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="Duration (minutes)" type="number" value={form.duration_minutes}
-              onChange={(e) => setForm((p) => ({ ...p, duration_minutes: e.target.value }))}
-              inputProps={{ min: 1, max: 600 }}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
-        </DialogActions>
+      <Dialog
+        open={Boolean(trainingDialog)}
+        onClose={() => setTrainingDialog(null)}
+        title={trainingDialog?.item ? 'Edit training' : 'Log training'}
+      >
+        <form onSubmit={handleSaveTraining} noValidate className="grid gap-4">
+          <Select
+            label="Type"
+            options={TYPE_OPTIONS}
+            value={trainingForm.training_type}
+            onChange={(e) => setTrainingForm((p) => ({ ...p, training_type: e.target.value }))}
+          />
+          <TextField
+            label="Started at"
+            type="datetime-local"
+            value={trainingForm.started_at}
+            onChange={(e) => { setTrainingForm((p) => ({ ...p, started_at: e.target.value })); setDialogError(''); }}
+            required
+          />
+          <TextField
+            label="Duration (minutes, optional)"
+            type="number"
+            min={1}
+            max={1440}
+            step={1}
+            value={trainingForm.duration_minutes}
+            onChange={(e) => { setTrainingForm((p) => ({ ...p, duration_minutes: e.target.value })); setDialogError(''); }}
+          />
+          {errorAlert}
+          {dialogButtons(() => setTrainingDialog(null), 'Save', 'Saving…')}
+        </form>
       </Dialog>
 
-      {/* Save as template dialog */}
-      <Dialog open={Boolean(saveDialog)} onClose={() => setSaveDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Save as Template</DialogTitle>
-        <DialogContent>
-          <TextField label="Template Name" value={saveName} onChange={(e) => setSaveName(e.target.value)} fullWidth autoFocus sx={{ mt: 1 }} inputProps={{ maxLength: 100 }} />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setSaveDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSaveTemplate}>Save</Button>
-        </DialogActions>
+      <Dialog open={Boolean(templateFor)} onClose={() => setTemplateFor(null)} title="Save as template">
+        <form onSubmit={handleSaveTemplate} noValidate className="grid gap-4">
+          {templateFor && <Text tone="muted" size="sm">{capitalize(templateFor.training_type)}, {formatStart(templateFor.started_at)}</Text>}
+          <TextField
+            label="Template name"
+            value={templateName}
+            onChange={(e) => { setTemplateName(e.target.value); setDialogError(''); }}
+            required
+            autoFocus
+            maxLength={100}
+          />
+          {errorAlert}
+          {dialogButtons(() => setTemplateFor(null), 'Save template', 'Saving…')}
+        </form>
       </Dialog>
 
-      {/* Load saved training dialog */}
-      <Dialog open={Boolean(loadDialog)} onClose={() => setLoadDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Load "{loadDialog?.name}"</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} mt={1}>
-            <FormControl fullWidth>
-              <InputLabel>Training Type</InputLabel>
-              <Select value={loadType} label="Training Type" onChange={(e) => setLoadType(e.target.value)}>
-                {TRAINING_TYPES.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
-              </Select>
-            </FormControl>
-            <TextField
-              label="Started At" type="datetime-local" value={loadStartedAt}
-              onChange={(e) => setLoadStartedAt(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setLoadDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handleLoadSaved}>Load</Button>
-        </DialogActions>
+      <Dialog open={Boolean(loadFor)} onClose={() => setLoadFor(null)} title={`Add "${loadFor?.name ?? ''}" as a training`}>
+        <form onSubmit={handleLoad} noValidate className="grid gap-4">
+          <Select
+            label="Type"
+            options={TYPE_OPTIONS}
+            value={loadForm.training_type}
+            onChange={(e) => setLoadForm((p) => ({ ...p, training_type: e.target.value }))}
+          />
+          <TextField
+            label="Started at"
+            type="datetime-local"
+            value={loadForm.started_at}
+            onChange={(e) => { setLoadForm((p) => ({ ...p, started_at: e.target.value })); setDialogError(''); }}
+            required
+          />
+          {errorAlert}
+          {dialogButtons(() => setLoadFor(null), 'Add training', 'Adding…')}
+        </form>
       </Dialog>
 
-      {/* Edit saved training dialog */}
-      <Dialog open={Boolean(editSavedDialog)} onClose={() => setEditSavedDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>Edit Template</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} mt={1}>
-            <TextField
-              label="Name" value={editSavedForm.name}
-              onChange={(e) => setEditSavedForm((p) => ({ ...p, name: e.target.value }))}
-              fullWidth autoFocus inputProps={{ maxLength: 100 }}
-            />
-            <FormControlLabel
-              control={<Switch checked={editSavedForm.is_public} onChange={(e) => setEditSavedForm((p) => ({ ...p, is_public: e.target.checked }))} />}
-              label="Public"
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditSavedDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={handleEditSaved}>Save</Button>
-        </DialogActions>
+      <Dialog open={Boolean(editTemplate)} onClose={() => setEditTemplate(null)} title="Edit template">
+        <form onSubmit={handleEditTemplate} noValidate className="grid gap-4">
+          <TextField
+            label="Name"
+            value={editTemplateForm.name}
+            onChange={(e) => { setEditTemplateForm((p) => ({ ...p, name: e.target.value })); setDialogError(''); }}
+            required
+            maxLength={100}
+          />
+          <Checkbox
+            label="Public"
+            description="Other users can see this template and add it as a training."
+            checked={editTemplateForm.is_public}
+            onChange={(e) => setEditTemplateForm((p) => ({ ...p, is_public: e.target.checked }))}
+          />
+          {errorAlert}
+          {dialogButtons(() => setEditTemplate(null), 'Save', 'Saving…')}
+        </form>
       </Dialog>
 
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Delete Training"
-        message="Delete this training session? This cannot be undone."
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        open={Boolean(deleteTraining)}
+        title="Delete training"
+        message={deleteTraining
+          ? `Delete the ${deleteTraining.training_type} training of ${formatStart(deleteTraining.started_at)}, with its sets and photos? This cannot be undone.`
+          : ''}
+        onConfirm={handleDeleteTraining}
+        onCancel={() => setDeleteTraining(null)}
       />
-
       <ConfirmDialog
-        open={Boolean(deleteSavedTarget)}
-        title="Delete Template"
-        message={`Delete template "${deleteSavedTarget?.name}"? This cannot be undone.`}
-        onConfirm={handleDeleteSaved}
-        onCancel={() => setDeleteSavedTarget(null)}
+        open={Boolean(deleteTemplate)}
+        title="Delete template"
+        message={`Delete the template "${deleteTemplate?.name ?? ''}"? Trainings made from it stay.`}
+        onConfirm={handleDeleteTemplate}
+        onCancel={() => setDeleteTemplate(null)}
       />
-    </Box>
+    </div>
   );
 }

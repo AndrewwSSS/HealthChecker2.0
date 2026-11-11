@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily quest - HealthChecker System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+  <header class="sysbar">
+    <a class="sysbar__brand" href="index.html">HealthChecker System</a>
+    <nav class="sysbar__nav" aria-label="Main">
+      <a href="index.html">Status</a>
+      <a href="daily-quest.html" aria-current="page">Daily quest</a>
+      <a href="quests.html">Quests</a>
+      <a href="login.html">Log out</a>
+    </nav>
+  </header>
+
+  <main class="stage daily">
+    <section class="win win--float dq" style="--d:0ms" aria-labelledby="dq-tag">
+      <div class="tag"><span id="dq-tag">Quest info</span></div>
+
+      <h1 class="dq__title">Daily quest: Upper body training</h1>
+      <p class="dq__time"><span class="muted">Time left</span> <b>05:42:10</b></p>
+
+      <h2 class="dq__goal">Goals</h2>
+      <ol class="dq__list">
+        <li class="ex">
+          <input type="checkbox" id="ex-1" checked>
+          <label for="ex-1">
+            <span class="ex__name">Bench press</span>
+            <span class="ex__count">[4 / 4 sets]</span>
+          </label>
+          <ul class="sets">
+            <li>60 kg × 10</li><li>70 kg × 8</li><li>75 kg × 6</li><li>75 kg × 6</li>
+          </ul>
+        </li>
+        <li class="ex">
+          <input type="checkbox" id="ex-2" checked>
+          <label for="ex-2">
+            <span class="ex__name">Pull-ups</span>
+            <span class="ex__count">[3 / 3 sets]</span>
+          </label>
+          <ul class="sets">
+            <li>12 reps</li><li>10 reps</li><li>8 reps</li>
+          </ul>
+        </li>
+        <li class="ex">
+          <input type="checkbox" id="ex-3">
+          <label for="ex-3">
+            <span class="ex__name">Overhead press</span>
+            <span class="ex__count">[1 / 3 sets]</span>
+          </label>
+          <ul class="sets">
+            <li>40 kg × 8</li><li class="is-todo">Set 2</li><li class="is-todo">Set 3</li>
+          </ul>
+        </li>
+        <li class="ex">
+          <input type="checkbox" id="ex-4">
+          <label for="ex-4">
+            <span class="ex__name">Plank</span>
+            <span class="ex__count">[0 / 3 sets]</span>
+          </label>
+          <ul class="sets">
+            <li class="is-todo">60 s</li><li class="is-todo">60 s</li><li class="is-todo">60 s</li>
+          </ul>
+        </li>
+      </ol>
+
+      <p class="dq__progress"><span class="muted">Done</span> <b class="dq__counter"></b> <span class="muted">of 4 exercises</span></p>
+      <p class="dq__done">All exercises done. Finish the training to save it.</p>
+
+      <div class="dq__actions">
+        <a class="btn btn--primary" href="index.html">Finish training</a>
+        <a class="btn btn--ghost" href="#history">Add exercise</a>
+      </div>
+    </section>
+
+    <div class="dq-side">
+      <section class="win win--danger warn" style="--d:200ms" aria-labelledby="warn-tag">
+        <div class="tag"><span id="warn-tag">Warning</span></div>
+        <p class="msg">If you skip today's quest, your <strong>12-day streak</strong> resets to 0.</p>
+      </section>
+    </div>
+
+    <!-- Sessions / Saved templates tabs, CSS only -->
+    <section class="win history" id="history" style="--d:440ms" aria-labelledby="history-title">
+      <h2 class="win__title" id="history-title">Training log</h2>
+
+      <div class="tabs" role="presentation">
+        <input type="radio" name="tab" id="t-sessions" checked><label for="t-sessions">Sessions</label>
+        <input type="radio" name="tab" id="t-templates"><label for="t-templates">Saved templates</label>
+
+        <ul class="rows tabs__panel tabs__panel--sessions">
+          <li><span><b>Leg day</b><br><span class="muted">Nov 7, strength</span></span><span class="chip">62 min</span></li>
+          <li><span><b>Morning run</b><br><span class="muted">Nov 6, cardio</span></span><span class="chip">35 min</span></li>
+          <li><span><b>Push day</b><br><span class="muted">Nov 4, strength</span></span><span class="chip">74 min</span></li>
+          <li><span><b>Mobility</b><br><span class="muted">Nov 3, flexibility</span></span><span class="chip">20 min</span></li>
+        </ul>
+
+        <ul class="rows tabs__panel tabs__panel--templates">
+          <li><span><b>Upper body</b><br><span class="muted">4 exercises</span></span><a class="win__link" href="#dq-tag">Start</a></li>
+          <li><span><b>Leg day</b><br><span class="muted">5 exercises</span></span><a class="win__link" href="#dq-tag">Start</a></li>
+          <li><span><b>5 km run</b><br><span class="muted">1 exercise</span></span><a class="win__link" href="#dq-tag">Start</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

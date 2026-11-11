@@ -1,17 +1,11 @@
 import { useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import {
-  Box, Card, CardContent, TextField, Button, Typography,
-  Alert, InputAdornment, IconButton, Link
-} from '@mui/material';
-import Visibility from '@mui/icons-material/Visibility';
-import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
-import { useAuth } from '../../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/auth';
+import { apiErrorMessage } from '../../utils/apiErrors';
+import { Alert, Button, PasswordField, Screen, TextField, TextLink, Window } from '../../ui-kit';
 
 export default function Register() {
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' });
-  const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -43,47 +37,36 @@ export default function Register() {
       await register({ username: form.username, email: form.email, password: form.password });
       navigate('/login');
     } catch (err) {
-      const data = err.response?.data;
-      if (data) {
-        const msgs = Object.values(data).flat().join(' ');
-        setError(msgs || 'Registration failed.');
-      } else {
-        setError('Registration failed.');
-      }
+      setError(apiErrorMessage(err, 'Registration failed. Please try again.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Box
-      display="flex"
-      justifyContent="center"
-      alignItems="center"
-      minHeight="100vh"
-      bgcolor="background.default"
-      px={2}
-    >
-      <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent sx={{ p: 4 }}>
-          <Box display="flex" flexDirection="column" alignItems="center" mb={3}>
-            <MonitorHeartIcon color="primary" sx={{ fontSize: 48, mb: 1 }} />
-            <Typography variant="h5" fontWeight={700}>
-              Create Account
-            </Typography>
-          </Box>
-
-          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-          <Box component="form" onSubmit={handleSubmit} noValidate>
+    <Screen centered>
+      {/* Equal space above and below: keeps the window centered, and leaves room
+          for the error above it on short screens. */}
+      <div className="w-full max-w-md py-24">
+        <Window
+          variant="float"
+          tag="Notification"
+          title="Create an account"
+          description="Start tracking meals, trainings and goals."
+          headingLevel={1}
+          centered
+          footer={<>Already a player? <TextLink to="/login">Log in</TextLink></>}
+        >
+          <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4">
             <TextField
               label="Username"
               name="username"
               value={form.username}
               onChange={handleChange}
-              fullWidth required autoFocus
-              inputProps={{ maxLength: 150 }}
-              sx={{ mb: 2 }}
+              required
+              autoFocus
+              autoComplete="username"
+              maxLength={150}
             />
             <TextField
               label="Email"
@@ -91,60 +74,37 @@ export default function Register() {
               type="email"
               value={form.email}
               onChange={handleChange}
-              fullWidth required
-              inputProps={{ maxLength: 254 }}
-              sx={{ mb: 2 }}
+              required
+              autoComplete="email"
+              maxLength={254}
             />
-            <TextField
+            <PasswordField
               label="Password"
               name="password"
-              type={showPass ? 'text' : 'password'}
               value={form.password}
               onChange={handleChange}
-              fullWidth required
-              inputProps={{ maxLength: 128 }}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPass(!showPass)} edge="end" aria-label="toggle password visibility">
-                      {showPass ? <VisibilityOff /> : <Visibility />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-              sx={{ mb: 2 }}
+              required
+              autoComplete="new-password"
+              maxLength={128}
             />
-            <TextField
-              label="Confirm Password"
+            <PasswordField
+              label="Confirm password"
               name="confirm"
-              type={showPass ? 'text' : 'password'}
               value={form.confirm}
               onChange={handleChange}
-              fullWidth required
-              inputProps={{ maxLength: 128 }}
-              sx={{ mb: 3 }}
+              required
+              autoComplete="new-password"
+              maxLength={128}
             />
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              size="large"
-              disabled={loading}
-            >
-              {loading ? 'Creating account…' : 'Register'}
+            <Button type="submit" disabled={loading} className="mt-2 w-full">
+              {loading ? 'Creating account…' : 'Create account'}
             </Button>
-          </Box>
-
-          <Box textAlign="center" mt={2}>
-            <Typography variant="body2">
-              Already have an account?{' '}
-              <Link component={RouterLink} to="/login">
-                Sign in
-              </Link>
-            </Typography>
-          </Box>
-        </CardContent>
-      </Card>
-    </Box>
+            {/* Shown just above the window, so the window doesn't grow and the fields
+                don't move (password manager icons are placed over the fields). */}
+            {error && <Alert className="absolute inset-x-0 bottom-full mb-5">{error}</Alert>}
+          </form>
+        </Window>
+      </div>
+    </Screen>
   );
 }

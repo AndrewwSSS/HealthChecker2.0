@@ -64,43 +64,43 @@ class MealServiceTests(TestCase):
         self.assertIsNotNone(meal2.id)
 
     def test_meal_add_product(self):
-        meal_add_product(self.meal.id, self.product.id, 200)
+        meal_add_product(self.meal.id, self.product.id, 200, user=self.user)
         self.assertEqual(self.meal.products.count(), 1)
 
     def test_meal_remove_product(self):
-        meal_add_product(self.meal.id, self.product.id, 200)
-        meal_remove_product(self.meal.id, self.product.id)
+        meal_add_product(self.meal.id, self.product.id, 200, user=self.user)
+        meal_remove_product(self.meal.id, self.product.id, user=self.user)
         self.assertEqual(self.meal.products.count(), 0)
 
     def test_meal_update_product(self):
-        meal_add_product(self.meal.id, self.product.id, 200)
-        meal_update_product(self.meal.id, self.product.id, 300)
+        meal_add_product(self.meal.id, self.product.id, 200, user=self.user)
+        meal_update_product(self.meal.id, self.product.id, 300, user=self.user)
         self.assertEqual(
             MealProduct.objects.get(meal=self.meal, product=self.product).grams, 300
         )
 
     def test_meal_add_dish(self):
-        meal_add_dish(self.meal.id, self.dish.id, 150)
+        meal_add_dish(self.meal.id, self.dish.id, 150, user=self.user)
         self.assertEqual(self.meal.dishes.count(), 1)
 
     def test_meal_remove_dish(self):
-        meal_add_dish(self.meal.id, self.dish.id, 150)
-        meal_remove_dish(self.meal.id, self.dish.id)
+        meal_add_dish(self.meal.id, self.dish.id, 150, user=self.user)
+        meal_remove_dish(self.meal.id, self.dish.id, user=self.user)
         self.assertEqual(self.meal.dishes.count(), 0)
 
     def test_meal_update_dish(self):
-        meal_add_dish(self.meal.id, self.dish.id, 150)
-        meal_update_dish(self.meal.id, self.dish.id, 300)
+        meal_add_dish(self.meal.id, self.dish.id, 150, user=self.user)
+        meal_update_dish(self.meal.id, self.dish.id, 300, user=self.user)
         self.assertEqual(
             MealDish.objects.get(meal=self.meal, dish=self.dish).grams, 300
         )
 
     def test_meal_delete(self):
-        meal_delete(self.meal.id)
+        meal_delete(self.meal.id, user=self.user)
         self.assertEqual(Meal.objects.count(), 0)
 
     def test_meal_totals_queryset(self):
-        meal_add_product(self.meal.id, self.product.id, 200)
+        meal_add_product(self.meal.id, self.product.id, 200, user=self.user)
         qs = Meal.objects.filter(id=self.meal.id)
         meal = meal_totals_queryset(qs).first()
         self.assertEqual(meal.total_calories, 330.0)
@@ -110,14 +110,14 @@ class MealServiceTests(TestCase):
 
     def test_totals_preserved_after_product_deleted(self):
         meal = Meal.objects.create(date=timezone.now(), user=self.user)
-        meal_add_product(meal.id, self.product.id, 200)
+        meal_add_product(meal.id, self.product.id, 200, user=self.user)
         self.product.delete()
         result = meal_totals_queryset(Meal.objects.filter(id=meal.id)).first()
         self.assertEqual(result.total_calories, 330.0)
 
     def test_snapshot_fields_populated_on_add(self):
         meal = Meal.objects.create(date=timezone.now(), user=self.user)
-        meal_add_product(meal.id, self.product.id, 100)
+        meal_add_product(meal.id, self.product.id, 100, user=self.user)
         mp = MealProduct.objects.get(meal=meal)
         self.assertEqual(mp.name_snapshot, "Chicken Breast")
         self.assertEqual(mp.calories_snapshot, 165)

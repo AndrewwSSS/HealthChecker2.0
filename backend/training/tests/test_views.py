@@ -248,3 +248,46 @@ class SavedTrainingViewTests(APITestCase):
         url = reverse("saved-training-detail", kwargs={"saved_training_id": saved.id})
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class TrainingListFilterTests(APITestCase):
+    def setUp(self):
+        from datetime import datetime, timezone
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+        at = lambda d, h: datetime(2026, 11, d, h, 0, tzinfo=timezone.utc)  # noqa: E731
+        self.run_9 = training_create(user=self.user, training_type=Training.RUNNING, started_at=at(9, 7))
+        self.power_10 = training_create(user=self.user, training_type=Training.POWER, started_at=at(10, 18))
+        self.run_10 = training_create(user=self.user, training_type=Training.RUNNING, started_at=at(10, 6))
+        other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
+        training_create(user=other, training_type=Training.RUNNING, started_at=at(10, 8))
+
+    def ids(self, **params):
+        response = self.client.get(reverse("training-list-create"), params)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return [t["id"] for t in response.data["results"]]
+
+    def test_newest_first_by_default(self):
+        self.assertEqual(self.ids(), [self.power_10.id, self.run_10.id, self.run_9.id])
+
+    def test_oldest_first(self):
+        self.assertEqual(self.ids(ordering="oldest"), [self.run_9.id, self.run_10.id, self.power_10.id])
+
+    def test_filter_by_type(self):
+        self.assertEqual(self.ids(training_type="running"), [self.run_10.id, self.run_9.id])
+
+    def test_filter_by_time_range(self):
+        # The client sends its own local day; here: Nov 10 from 05:00 to 12:00 UTC.
+        ids = self.ids(started_from="2026-11-10T05:00:00Z", started_to="2026-11-10T12:00:00Z")
+        self.assertEqual(ids, [self.run_10.id])
+
+    def test_filters_combine_with_paging(self):
+        response = self.client.get(reverse("training-list-create"), {"training_type": "running", "limit": 1, "offset": 1})
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual([t["id"] for t in response.data["results"]], [self.run_9.id])
+
+    def test_bad_filter_values_return_400(self):
+        for params in ({"training_type": "dance"}, {"started_from": "yesterday"}, {"ordering": "random"}):
+            with self.subTest(params):
+                response = self.client.get(reverse("training-list-create"), params)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

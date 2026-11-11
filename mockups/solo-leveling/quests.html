@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quests - HealthChecker System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Saira:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="system.css">
+</head>
+<body>
+  <header class="sysbar">
+    <a class="sysbar__brand" href="index.html">HealthChecker System</a>
+    <nav class="sysbar__nav" aria-label="Main">
+      <a href="index.html">Status</a>
+      <a href="daily-quest.html">Daily quest</a>
+      <a href="quests.html" aria-current="page">Quests</a>
+      <a href="login.html">Log out</a>
+    </nav>
+  </header>
+
+  <main class="stage quests">
+    <div class="stage__head quests__head">
+      <div>
+        <h1 class="stage__title">Quest log</h1>
+        <p class="stage__sub">Your goals. Complete a quest by reaching its target before the end date.</p>
+      </div>
+
+      <details class="newquest">
+        <summary class="btn btn--primary">New quest</summary>
+        <section class="win win--float newquest__win" aria-labelledby="new-tag">
+          <div class="tag"><span id="new-tag">New quest</span></div>
+          <div class="newquest__form">
+            <div class="field field--wide"><label for="q-name">Goal name</label><input id="q-name" placeholder="For example: Reach 75 kg"></div>
+            <div class="field">
+              <label for="q-type">Goal type</label>
+              <select id="q-type">
+                <option>Weight</option>
+                <option>Calories</option>
+                <option>Protein</option>
+                <option>Steps</option>
+                <option>Trainings</option>
+              </select>
+            </div>
+            <div class="field"><label for="q-target">Target value (kg)</label><input id="q-target" type="number" placeholder="75"></div>
+            <div class="field"><label for="q-start">Start date</label><input id="q-start" type="date" value="2026-11-09"></div>
+            <div class="field"><label for="q-end">End date (optional)</label><input id="q-end" type="date"></div>
+            <div class="newquest__actions">
+              <button class="btn btn--primary" type="button">Accept quest</button>
+            </div>
+          </div>
+        </section>
+      </details>
+    </div>
+
+    <fieldset class="filters">
+      <legend class="filters__legend">Show</legend>
+      <input type="radio" name="f" id="f-all" checked><label for="f-all">All</label>
+      <input type="radio" name="f" id="f-active"><label for="f-active">In progress</label>
+      <input type="radio" name="f" id="f-achieved"><label for="f-achieved">Achieved</label>
+      <input type="radio" name="f" id="f-failed"><label for="f-failed">Failed</label>
+    </fieldset>
+
+    <ul class="quest-list">
+      <li class="win quest is-active" style="--d:0ms">
+        <div class="quest__top">
+          <span class="chip chip--blue">Weight</span>
+          <span class="chip">Until Dec 31</span>
+        </div>
+        <h2 class="quest__name">Reach 75 kg</h2>
+        <p class="quest__num"><b>78.2</b> <span class="muted">/ 75 kg</span></p>
+        <div class="bar bar--slim" style="--v:0.62"><span class="bar__track"><span class="bar__fill"></span></span></div>
+      </li>
+
+      <li class="win quest is-active" style="--d:90ms">
+        <div class="quest__top">
+          <span class="chip chip--blue">Steps</span>
+          <span class="chip">Daily</span>
+        </div>
+        <h2 class="quest__name">10,000 steps a day</h2>
+        <p class="quest__num"><b>8,420</b> <span class="muted">/ 10,000 steps</span></p>
+        <div class="bar bar--slim" style="--v:0.84"><span class="bar__track"><span class="bar__fill"></span></span></div>
+      </li>
+
+      <li class="win quest is-active" style="--d:180ms">
+        <div class="quest__top">
+          <span class="chip chip--blue">Protein</span>
+          <span class="chip">Daily</span>
+        </div>
+        <h2 class="quest__name">140 g protein a day</h2>
+        <p class="quest__num"><b>96</b> <span class="muted">/ 140 g</span></p>
+        <div class="bar bar--slim" style="--v:0.69"><span class="bar__track"><span class="bar__fill"></span></span></div>
+      </li>
+
+      <li class="win quest is-active" style="--d:270ms">
+        <div class="quest__top">
+          <span class="chip chip--blue">Trainings</span>
+          <span class="chip">Until Nov 30</span>
+        </div>
+        <h2 class="quest__name">12 trainings this month</h2>
+        <p class="quest__num"><b>5</b> <span class="muted">/ 12 trainings</span></p>
+        <div class="bar bar--slim" style="--v:0.42"><span class="bar__track"><span class="bar__fill"></span></span></div>
+      </li>
+
+      <li class="win quest is-achieved" style="--d:360ms">
+        <span class="quest__stamp">Achieved</span>
+        <div class="quest__top">
+          <span class="chip chip--gold">Calories</span>
+          <span class="chip">Ended Oct 31</span>
+        </div>
+        <h2 class="quest__name">Under 2,200 kcal for 30 days</h2>
+        <p class="quest__num"><b>30</b> <span class="muted">/ 30 days</span></p>
+        <div class="bar bar--slim bar--gold" style="--v:1"><span class="bar__track"><span class="bar__fill"></span></span></div>
+      </li>
+
+      <li class="win win--danger quest is-failed" style="--d:450ms">
+        <span class="quest__stamp">Failed</span>
+        <div class="quest__top">
+          <span class="chip">Trainings</span>
+          <span class="chip">Ended Sep 30</span>
+        </div>
+        <h2 class="quest__name">Run 50 km in September</h2>
+        <p class="quest__num"><b>31.4</b> <span class="muted">/ 50 km</span></p>
+        <div class="bar bar--slim bar--hp" style="--v:0.63"><span class="bar__track"><span class="bar__fill"></span></span></div>
+        <p class="quest__reward"><span class="muted">Penalty</span> streak reset</p>
+      </li>
+    </ul>
+
+  </main>
+</body>
+</html>
