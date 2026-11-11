@@ -31,8 +31,10 @@ REST_FRAMEWORK = {
     )
 }
 
+# Short access tokens: the frontend gets a new one with the refresh token on a 401.
+# Each refresh also returns a new refresh token (rotation), so active users stay logged in.
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=500),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "ROTATE_REFRESH_TOKENS": True,
 }

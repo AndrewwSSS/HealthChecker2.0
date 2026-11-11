@@ -64,6 +64,8 @@ api.interceptors.response.use(
           refresh: refreshToken,
         });
         window.__accessToken = data.access;
+        // Refresh tokens rotate: keep the new one, or the session ends when the first one expires.
+        if (data.refresh) localStorage.setItem('refreshToken', data.refresh);
         processQueue(null, data.access);
         originalRequest.headers.Authorization = `Bearer ${data.access}`;
         return api(originalRequest);
