@@ -11,11 +11,14 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import MealsPage from './pages/Meals/MealsPage';
 import ProductsPage from './pages/Products/ProductsPage';
 import DishesPage from './pages/Dishes/DishesPage';
-import MetricsPage from './pages/Metrics/MetricsPage';
 import GoalsPage from './pages/Goals/GoalsPage';
 import TrainingsPage from './pages/Trainings/TrainingsPage';
 import ExercisesPage from './pages/Exercises/ExercisesPage';
 import ProfilePage from './pages/Profile/ProfilePage';
+import { Spinner } from './ui-kit';
+
+// Metrics loads on first visit: its charts (Recharts) are most of the bundle.
+const MetricsPage = lazy(() => import('./pages/Metrics/MetricsPage'));
 
 // UI kit preview, only in development (not in the production bundle).
 const UiKitPreview = import.meta.env.DEV ? lazy(() => import('./ui-kit/preview/UiKitPreview')) : null;
@@ -52,7 +55,16 @@ export default function App() {
             <Route path="dishes" element={<DishesPage />} />
             <Route path="trainings" element={<TrainingsPage />} />
             <Route path="exercises" element={<ExercisesPage />} />
-            <Route path="metrics" element={<MetricsPage />} />
+            <Route
+              path="metrics"
+              element={
+                <Suspense
+                  fallback={<div className="grid place-items-center pt-10"><Spinner label="Loading metrics" /></div>}
+                >
+                  <MetricsPage />
+                </Suspense>
+              }
+            />
             <Route path="goals" element={<GoalsPage />} />
             <Route path="profile" element={<ProfilePage />} />
           </Route>
