@@ -169,6 +169,10 @@ OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
 # Counted in the default cache, so with several server processes use a shared cache (Redis).
 AI_RATE_LIMIT = os.getenv("AI_RATE_LIMIT", "20/hour")
 
+# Sign-up attempts per IP address (see common/throttles.py). Sign-up errors say
+# whether a username or email is taken, so this keeps checking many of them slow.
+SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10/hour")
+
 # Tests always use the stub AI provider (see common/test_runner.py).
 TEST_RUNNER = "common.test_runner.TestRunner"
 

@@ -2,7 +2,7 @@ import math
 
 from django.conf import settings
 from rest_framework.exceptions import ErrorDetail, Throttled
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import SimpleRateThrottle, UserRateThrottle
 
 PERIOD_NAMES = {1: "second", 60: "minute", 3600: "hour", 86400: "day"}
 
@@ -51,6 +51,37 @@ class AiThrottleMixin:
     throttle_classes = (AiRateThrottle,)
 
     def throttled(self, request, wait):
-        exc = Throttled(wait)
-        exc.detail = ErrorDetail(ai_limit_message(wait), code=exc.default_code)
-        raise exc
+        raise _throttled(wait, ai_limit_message(wait))
+
+
+def _throttled(wait: float | None, message: str) -> Throttled:
+    """DRF's 429 (with its Retry-After header) carrying our own message."""
+    exc = Throttled(wait)
+    exc.detail = ErrorDetail(message, code=exc.default_code)
+    return exc
+
+
+class SignUpRateThrottle(SimpleRateThrottle):
+    """Sign-up attempts per IP address, so checking which usernames and emails
+    exist (the sign-up errors say so) is slow. Counted for every request, logged
+    in or not. The rate is read on each request; None turns it off.
+
+    Behind a proxy, set NUM_PROXIES in REST_FRAMEWORK so the real client IP is used.
+    """
+
+    scope = "signup"
+
+    def get_rate(self):
+        return settings.SIGNUP_RATE_LIMIT
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+class SignUpThrottleMixin:
+    """For the sign-up view: the per-IP limit, with a readable message."""
+
+    throttle_classes = (SignUpRateThrottle,)
+
+    def throttled(self, request, wait):
+        raise _throttled(wait, f"Too many sign-up attempts from your network. Try again {_wait_text(wait)}.")

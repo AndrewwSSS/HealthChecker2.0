@@ -96,3 +96,50 @@ class AiLimitMessageTests(SimpleTestCase):
             ai_limit_message(90000),
             "You've reached the limit of 1 AI request per day. Try again in 25 hours.",
         )
+
+
+@override_settings(SIGNUP_RATE_LIMIT="2/hour")
+class SignUpRateThrottleTests(APITestCase):
+    url = reverse("user-create")
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        Account.objects.create_user(username="taken", email="taken@example.com", password="Pass-12345")
+
+    def _sign_up(self, n, ip="10.0.0.1"):
+        data = {"username": f"new{n}", "email": f"new{n}@example.com", "password": "Strong-pass-123"}
+        return self.client.post(self.url, data, REMOTE_ADDR=ip)
+
+    def test_limit_with_a_readable_message(self):
+        for n in range(2):
+            self.assertEqual(self._sign_up(n).status_code, status.HTTP_200_OK)
+
+        response = self._sign_up(3)
+
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(
+            response.data["detail"], "Too many sign-up attempts from your network. Try again in 1 hour."
+        )
+        self.assertIn("Retry-After", response.headers)
+
+    def test_failed_attempts_count_too(self):
+        # Checking whether an email is registered is a failed sign-up.
+        probe = {"username": "x", "email": "taken@example.com", "password": "Strong-pass-123"}
+        for _ in range(2):
+            self.client.post(self.url, probe, REMOTE_ADDR="10.0.0.1")
+
+        self.assertEqual(self._sign_up(1).status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_limit_is_per_ip_address(self):
+        for n in range(2):
+            self._sign_up(n)
+
+        self.assertEqual(self._sign_up(3, ip="10.0.0.2").status_code, status.HTTP_200_OK)
+
+    def test_logged_in_requests_are_limited_too(self):
+        self.client.force_authenticate(Account.objects.get(username="taken"))
+        for n in range(2):
+            self._sign_up(n)
+
+        self.assertEqual(self._sign_up(3).status_code, status.HTTP_429_TOO_MANY_REQUESTS)

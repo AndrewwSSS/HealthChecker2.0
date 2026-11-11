@@ -5,12 +5,14 @@ from django.test.utils import override_settings
 class TestRunner(DiscoverRunner):
     """Runs every test with the stub AI provider and no API key,
     so no test can call a paid AI API, whatever .env says.
-    The AI rate limit is off, so tests don't share one request counter;
-    common/tests/test_throttles.py turns it on."""
+    The AI and sign-up rate limits are off, so tests don't share one request counter;
+    common/tests/test_throttles.py turns them on."""
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
-        self._ai_settings = override_settings(AI_PROVIDER="stub", OPENAI_API_KEY="", AI_RATE_LIMIT=None)
+        self._ai_settings = override_settings(
+            AI_PROVIDER="stub", OPENAI_API_KEY="", AI_RATE_LIMIT=None, SIGNUP_RATE_LIMIT=None
+        )
         self._ai_settings.enable()
 
     def teardown_test_environment(self, **kwargs):

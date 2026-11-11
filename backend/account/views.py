@@ -19,6 +19,7 @@ from account.selectors import user_get, user_list
 from account.services import user_create, user_update, user_update_password
 from common.pagination import get_paginated_response
 from common.mixins import ApiAdminMixin, ApiAuthMixin
+from common.throttles import SignUpThrottleMixin
 
 
 def check_password_rules(password: str, user: Account) -> None:
@@ -75,7 +76,7 @@ class UserListApi(ApiAdminMixin, APIView):
         )
 
 
-class UserCreateApi(APIView):
+class UserCreateApi(SignUpThrottleMixin, APIView):
     class InputSerializer(serializers.Serializer):
         username = serializers.CharField(
             max_length=20,
