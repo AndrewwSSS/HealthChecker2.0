@@ -8,6 +8,7 @@ from rest_framework.viewsets import ModelViewSet
 from ai.registry import get_ai_provider
 from common.mixins import ApiAuthMixin
 from common.throttles import AiRateThrottle
+from common.validators import validate_photo_size
 from dish.models import Dish, Product
 from dish.selectors import dish_list, product_list
 from dish.services import dish_create, dish_update, product_create, product_update
@@ -18,6 +19,7 @@ class ProductViewSet(ApiAuthMixin, ModelViewSet):
         class Meta:
             model = Product
             fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo")
+            extra_kwargs = {"photo": {"validators": [validate_photo_size]}}
 
     class OutputSerializer(serializers.ModelSerializer):
         class Meta:
@@ -80,7 +82,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         carbohydrates = serializers.IntegerField()
         proteins = serializers.IntegerField()
         fats = serializers.IntegerField()
-        photo = serializers.ImageField(required=False, allow_null=True)
+        photo = serializers.ImageField(required=False, allow_null=True, validators=[validate_photo_size])
         product_ids = serializers.ListField(
             child=serializers.IntegerField(), required=False, default=list
         )

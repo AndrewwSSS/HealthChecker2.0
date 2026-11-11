@@ -6,8 +6,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.mixins import ApiAuthMixin
-from common.throttles import AiRateThrottle
 from common.pagination import get_paginated_response
+from common.throttles import AiRateThrottle
+from common.validators import validate_photo_size
 from meal.models import Meal, MealType
 from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
 from meal.services import (
@@ -244,17 +245,11 @@ class SavedMealLoadApi(ApiAuthMixin, APIView):
 class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
     """Returns the AI's guess for a meal photo. Nothing is saved until the user applies it."""
 
-    MAX_PHOTO_BYTES = 10 * 1024 * 1024
     throttle_classes = (AiRateThrottle,)
 
     class InputSerializer(serializers.Serializer):
-        photo = serializers.ImageField()
-
-        def validate_photo(self, photo):
-            # The whole photo is read into memory and sent to the AI provider.
-            if photo.size > MealAnalyzePhotoApi.MAX_PHOTO_BYTES:
-                raise serializers.ValidationError("The photo must be 10 MB or smaller.")
-            return photo
+        # The whole photo is read into memory and sent to the AI provider.
+        photo = serializers.ImageField(validators=[validate_photo_size])
 
     class OutputSerializer(serializers.Serializer):
         calories = serializers.IntegerField()
