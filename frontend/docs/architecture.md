@@ -8,7 +8,8 @@ Code: [`src/api/client.js`](../src/api/client.js)
 
 - **One file per resource.** Each domain has its own file (`meals.js`, `products.js`, …) that imports the shared Axios instance. Never create a second Axios instance.
 - **Bearer auth.** The request interceptor reads `window.__accessToken` and sets `Authorization: Bearer <token>` on every request. Never hardcode tokens.
-- **Automatic token refresh.** The response interceptor catches a 401, calls `/api/v1/token/refresh/`, then retries the original request. Several 401s at the same time wait for one refresh and are then replayed. If the refresh fails, it fires the `auth:logout` event.
+- **Automatic token refresh.** The response interceptor catches a 401, calls `refreshAccessToken()` (`/api/v1/token/refresh/`), then retries the original request. If the refresh fails, it fires the `auth:logout` event.
+- **One refresh at a time.** A refresh token works only once (the server blacklists it after use), so two refreshes must never send the same one. In a tab, all callers share one request; across tabs, a browser lock (`navigator.locks`) makes them take turns, so each sends the cookie the previous one received.
 
 ### Response shapes
 
@@ -39,9 +40,12 @@ Code: [`src/contexts/AuthContext.jsx`](../src/contexts/AuthContext.jsx)
 | Token | Where | Lifetime |
 | --- | --- | --- |
 | Access token | `window.__accessToken` (memory only) | Lost on page reload |
-| Refresh token | `localStorage.refreshToken` | Kept between sessions |
+| Refresh token | HTTP-only cookie `refresh_token`, sent only to `/api/v1/token/` | 1 day, renewed on each refresh |
 
-- **Session restore.** On start, `AuthContext` exchanges the stored refresh token for a new access token and loads `/api/v1/users/` before the app renders.
+Page scripts can't read the cookie, so an XSS bug can't steal it. Requests to the token endpoints use `withCredentials: true` so the browser sends and stores it. The cookie is `SameSite=Strict`: the frontend and the API must be on the same site (`localhost:3000` + `localhost:8000`, or `app.example.com` + `api.example.com`). Opening the app at `127.0.0.1` while the API is `localhost` won't keep you logged in.
+
+- **Session restore.** On start, `AuthContext` calls `refreshAccessToken()` and loads `/api/v1/me/` before the app renders.
+- **Log out.** Calls `/api/v1/token/logout/`, which blacklists the cookie's token and deletes the cookie, then clears the tab (even if that request fails). Other open tabs notice when their next refresh fails, within 15 minutes.
 - **`auth:logout` event.** The API client fires it when a refresh fails; `AuthContext` listens and clears the session. This keeps the API layer independent from React.
 
 ## State

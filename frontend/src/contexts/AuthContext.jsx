@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/auth';
+import { refreshAccessToken } from '../api/client';
 import { sanitizeFormData, sanitizeString } from '../utils/sanitize';
 import { AuthContext } from './auth';
 
@@ -7,34 +8,36 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const logout = useCallback(() => {
+  // Forgets the session in this tab only.
+  const clearSession = useCallback(() => {
     window.__accessToken = null;
-    localStorage.removeItem('refreshToken');
     setUser(null);
   }, []);
 
-  // Listen for forced logout from API interceptor
+  // "Log out": ends the session on the server, which also deletes the refresh
+  // token cookie. This tab is cleared even if that request fails.
+  const logout = useCallback(() => {
+    authApi.logout().catch(() => {});
+    clearSession();
+  }, [clearSession]);
+
+  // The API client ends the session when a refresh fails (it was already rejected).
   useEffect(() => {
-    window.addEventListener('auth:logout', logout);
-    return () => window.removeEventListener('auth:logout', logout);
-  }, [logout]);
+    window.addEventListener('auth:logout', clearSession);
+    return () => window.removeEventListener('auth:logout', clearSession);
+  }, [clearSession]);
 
   // Restore session on mount
   useEffect(() => {
     const restore = async () => {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) {
-        setLoading(false);
-        return;
-      }
+      // Older versions kept the refresh token here; it's in a cookie now.
+      try { localStorage.removeItem('refreshToken'); } catch { /* storage blocked */ }
       try {
-        const { data } = await authApi.refresh(refreshToken);
-        window.__accessToken = data.access;
-        if (data.refresh) localStorage.setItem('refreshToken', data.refresh);
+        await refreshAccessToken();
         const meRes = await authApi.getMe();
         setUser(meRes.data);
       } catch {
-        localStorage.removeItem('refreshToken');
+        // No cookie, or the session has ended: show the login page.
         window.__accessToken = null;
       } finally {
         setLoading(false);
@@ -47,7 +50,6 @@ export function AuthProvider({ children }) {
     // Passwords are sent exactly as typed: cleaning would change them (see docs/architecture.md).
     const { data } = await authApi.login(sanitizeString(username), password);
     window.__accessToken = data.access;
-    localStorage.setItem('refreshToken', data.refresh);
     try {
       const meRes = await authApi.getMe();
       setUser(meRes.data);
