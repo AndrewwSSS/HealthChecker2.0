@@ -14,12 +14,32 @@ from dish.selectors import dish_list, product_list
 from dish.services import dish_create, dish_update, product_create, product_update
 
 
+class NutritionListFilterSerializer(serializers.Serializer):
+    """Query params of the product and dish lists."""
+
+    search = serializers.CharField(required=False, allow_blank=True)
+    calories_min = serializers.IntegerField(required=False)
+    calories_max = serializers.IntegerField(required=False)
+    # default=None: a missing boolean in query params would otherwise mean False.
+    is_system = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+# Per 100 g; the AI suggestion endpoints use the same rule.
+NUTRITION_KWARGS = {"min_value": 0}
+
+
 class ProductViewSet(ApiAuthMixin, ModelViewSet):
     class InputSerializer(serializers.ModelSerializer):
         class Meta:
             model = Product
             fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo")
-            extra_kwargs = {"photo": {"validators": [validate_photo_size]}}
+            extra_kwargs = {
+                "photo": {"validators": [validate_photo_size]},
+                "calories": NUTRITION_KWARGS,
+                "carbohydrates": NUTRITION_KWARGS,
+                "proteins": NUTRITION_KWARGS,
+                "fats": NUTRITION_KWARGS,
+            }
 
     class OutputSerializer(serializers.ModelSerializer):
         class Meta:
@@ -33,17 +53,9 @@ class ProductViewSet(ApiAuthMixin, ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        filters = {}
-        params = self.request.query_params
-        if params.get("search"):
-            filters["search"] = params["search"]
-        if params.get("calories_min") is not None:
-            filters["calories_min"] = int(params["calories_min"])
-        if params.get("calories_max") is not None:
-            filters["calories_max"] = int(params["calories_max"])
-        if params.get("is_system") is not None:
-            filters["is_system"] = params["is_system"].lower() == "true"
-        return product_list(user=self.request.user, filters=filters or None)
+        filters = NutritionListFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        return product_list(user=self.request.user, filters=filters.validated_data)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):
@@ -78,10 +90,10 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         description = serializers.CharField(allow_blank=True, required=False, default="")
         receipt = serializers.CharField(allow_blank=True, required=False, default="")
         is_public = serializers.BooleanField(required=False, default=False)
-        calories = serializers.IntegerField()
-        carbohydrates = serializers.IntegerField()
-        proteins = serializers.IntegerField()
-        fats = serializers.IntegerField()
+        calories = serializers.IntegerField(**NUTRITION_KWARGS)
+        carbohydrates = serializers.IntegerField(**NUTRITION_KWARGS)
+        proteins = serializers.IntegerField(**NUTRITION_KWARGS)
+        fats = serializers.IntegerField(**NUTRITION_KWARGS)
         photo = serializers.ImageField(required=False, allow_null=True, validators=[validate_photo_size])
         product_ids = serializers.ListField(
             child=serializers.IntegerField(), required=False, default=list
@@ -107,17 +119,9 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        filters = {}
-        params = self.request.query_params
-        if params.get("search"):
-            filters["search"] = params["search"]
-        if params.get("calories_min") is not None:
-            filters["calories_min"] = int(params["calories_min"])
-        if params.get("calories_max") is not None:
-            filters["calories_max"] = int(params["calories_max"])
-        if params.get("is_system") is not None:
-            filters["is_system"] = params["is_system"].lower() == "true"
-        return dish_list(user=self.request.user, filters=filters or None)
+        filters = NutritionListFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        return dish_list(user=self.request.user, filters=filters.validated_data)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):

@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -156,32 +156,14 @@ class DailyMetricsAnalyticsApi(ApiAuthMixin, APIView):
             child=serializers.DictField()
         )
 
+    class FilterSerializer(serializers.Serializer):
+        measurement_type_id = serializers.IntegerField()
+        date_from = serializers.DateField(required=False)
+        date_to = serializers.DateField(required=False)
+
     def get(self, request) -> Response:
-        measurement_type_id = request.query_params.get("measurement_type_id")
-        if not measurement_type_id:
-            return Response({"measurement_type_id": ["This field is required."]}, status=status.HTTP_400_BAD_REQUEST)
+        filters = self.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
 
-        date_from = None
-        date_to = None
-
-        raw_from = request.query_params.get("date_from")
-        raw_to = request.query_params.get("date_to")
-
-        if raw_from:
-            try:
-                date_from = date.fromisoformat(raw_from)
-            except ValueError:
-                return Response({"date_from": ["Invalid date format. Use YYYY-MM-DD."]}, status=status.HTTP_400_BAD_REQUEST)
-        if raw_to:
-            try:
-                date_to = date.fromisoformat(raw_to)
-            except ValueError:
-                return Response({"date_to": ["Invalid date format. Use YYYY-MM-DD."]}, status=status.HTTP_400_BAD_REQUEST)
-
-        result = measurement_analytics(
-            user=request.user,
-            measurement_type_id=int(measurement_type_id),
-            date_from=date_from,
-            date_to=date_to,
-        )
+        result = measurement_analytics(user=request.user, **filters.validated_data)
         return Response(self.OutputSerializer(result).data)

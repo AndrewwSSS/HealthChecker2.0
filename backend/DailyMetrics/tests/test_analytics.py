@@ -142,6 +142,11 @@ class DailyMetricsAnalyticsViewTests(APITestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_invalid_measurement_type_id_returns_400(self):
+        response = self.client.get(self.url, {"measurement_type_id": "abc"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("measurement_type_id", response.data)
+
     def test_invalid_date_format_returns_400(self):
         response = self.client.get(
             self.url,

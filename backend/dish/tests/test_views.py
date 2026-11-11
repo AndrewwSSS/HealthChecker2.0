@@ -251,3 +251,32 @@ class DuplicateNameTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("name", response.data)
+
+
+class NegativeNutritionTests(APITestCase):
+    NUTRITION = {"calories": 100, "proteins": 5, "fats": 3, "carbohydrates": 10}
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+
+    def test_negative_values_are_rejected(self):
+        for url_name in ("product-list", "dish-list"):
+            for field in self.NUTRITION:
+                with self.subTest(url=url_name, field=field):
+                    data = {"name": "Bad", **self.NUTRITION, field: -1}
+                    response = self.client.post(reverse(url_name), data)
+                    self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                    self.assertIn(field, response.data)
+
+    def test_zero_is_allowed(self):
+        data = {"name": "Water", "calories": 0, "proteins": 0, "fats": 0, "carbohydrates": 0}
+        response = self.client.post(reverse("product-list"), data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_negative_value_on_update_is_rejected(self):
+        dish = Dish.objects.create(name="Soup", owner=self.user, **self.NUTRITION)
+        response = self.client.put(reverse("dish-detail", args=[dish.id]), {"calories": -5})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        dish.refresh_from_db()
+        self.assertEqual(dish.calories, 100)

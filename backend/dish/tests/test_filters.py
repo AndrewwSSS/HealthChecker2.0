@@ -64,6 +64,20 @@ class ProductFilterTests(APITestCase):
         self.assertEqual(len(response.data["results"]), 3)
 
 
+    def test_no_is_system_returns_own_and_system(self):
+        response = self.client.get(reverse("product-list"))
+        names = [r["name"] for r in response.data["results"]]
+        self.assertIn("Average Apple", names)
+        self.assertIn("Chicken Breast", names)
+
+    def test_bad_values_return_400(self):
+        for params in ({"calories_min": "abc"}, {"calories_max": "1.5"}, {"is_system": "maybe"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("product-list"), params)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(next(iter(params)), response.data)
+
+
 class DishFilterTests(APITestCase):
     def setUp(self):
         self.user = Account.objects.create_user(
@@ -101,6 +115,19 @@ class DishFilterTests(APITestCase):
         names = [r["name"] for r in response.data["results"]]
         self.assertEqual(names, ["Average Stir Fry"])
 
+
+    def test_no_is_system_returns_own_and_system(self):
+        response = self.client.get(reverse("dish-list"))
+        names = [r["name"] for r in response.data["results"]]
+        self.assertIn("Average Stir Fry", names)
+        self.assertIn("Chicken Salad", names)
+
+    def test_bad_values_return_400(self):
+        for params in ({"calories_min": "abc"}, {"calories_max": "1.5"}, {"is_system": "maybe"}):
+            with self.subTest(params=params):
+                response = self.client.get(reverse("dish-list"), params)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(next(iter(params)), response.data)
 
 class MealFilterTests(APITestCase):
     def setUp(self):
