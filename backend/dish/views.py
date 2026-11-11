@@ -7,6 +7,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from ai.registry import get_ai_provider
 from common.mixins import ApiAuthMixin
+from common.throttles import AiRateThrottle
 from dish.models import Dish, Product
 from dish.selectors import dish_list, product_list
 from dish.services import dish_create, dish_update, product_create, product_update
@@ -144,6 +145,8 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
 
 
 class DishSuggestNutritionApi(ApiAuthMixin, APIView):
+    throttle_classes = (AiRateThrottle,)
+
     class OutputSerializer(serializers.Serializer):
         calories = serializers.IntegerField()
         proteins = serializers.IntegerField()

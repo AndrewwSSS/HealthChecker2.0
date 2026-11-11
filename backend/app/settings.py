@@ -145,6 +145,9 @@ AWS_S3_URL_PROTOCOL = "http:"
 AI_PROVIDER = os.getenv("AI_PROVIDER", "openai")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+# Per-user limit for all AI endpoints together (DRF rate format, e.g. "20/hour").
+# Counted in the default cache, so with several server processes use a shared cache (Redis).
+AI_RATE_LIMIT = os.getenv("AI_RATE_LIMIT", "20/hour")
 
 # Tests always use the stub AI provider (see common/test_runner.py).
 TEST_RUNNER = "common.test_runner.TestRunner"

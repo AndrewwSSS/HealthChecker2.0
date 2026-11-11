@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.mixins import ApiAuthMixin
+from common.throttles import AiRateThrottle
 from common.pagination import get_paginated_response
 from meal.models import Meal, MealType
 from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
@@ -244,6 +245,7 @@ class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
     """Returns the AI's guess for a meal photo. Nothing is saved until the user applies it."""
 
     MAX_PHOTO_BYTES = 10 * 1024 * 1024
+    throttle_classes = (AiRateThrottle,)
 
     class InputSerializer(serializers.Serializer):
         photo = serializers.ImageField()
