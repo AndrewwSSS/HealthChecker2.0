@@ -7,7 +7,7 @@ import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Alert, Button, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl, Spinner, Text,
+  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl, Spinner, Text,
   TextArea, TextField, Window,
 } from '../../ui-kit';
 
@@ -20,7 +20,7 @@ const NUTRIENTS = [
   ['fats', 'Fat (g)'],
   ['carbohydrates', 'Carbs (g)'],
 ];
-const EMPTY = { name: '', description: '', calories: '', proteins: '', fats: '', carbohydrates: '', photo: null };
+const EMPTY = { name: '', description: '', calories: '', proteins: '', fats: '', carbohydrates: '', photo: null, is_public: false };
 const SHOW_OPTIONS = [
   { value: '', label: 'All' },
   { value: 'false', label: 'Mine' },
@@ -136,6 +136,7 @@ export default function ProductsPage() {
       fats: item.fats ?? '',
       carbohydrates: item.carbohydrates ?? '',
       photo: null,
+      is_public: Boolean(item.is_public),
     });
     setFormError('');
     setDialogOpen(true);
@@ -161,7 +162,7 @@ export default function ProductsPage() {
     const bad = NUTRIENTS.find(([key]) => form[key] !== '' && !(Number(form[key]) >= 0));
     if (bad) { setFormError(`${bad[1]} must be a number, 0 or more.`); return; }
 
-    const fields = { name: form.name.trim(), description: form.description, is_public: editItem?.is_public ?? false };
+    const fields = { name: form.name.trim(), description: form.description, is_public: form.is_public };
     for (const [key] of NUTRIENTS) if (form[key] !== '') fields[key] = Number(form[key]);
     const safe = sanitizeFormData(fields);
 
@@ -268,6 +269,12 @@ export default function ProductsPage() {
             accept={PHOTO_TYPES}
             file={form.photo}
             onChange={choosePhoto}
+          />
+          <Checkbox
+            label="Public"
+            description="Other users can see this product and add it to their meals."
+            checked={form.is_public}
+            onChange={(e) => setForm((p) => ({ ...p, is_public: e.target.checked }))}
           />
           {formError && <Alert>{formError}</Alert>}
           <div className="mt-2 flex flex-wrap justify-end gap-2">

@@ -1,7 +1,6 @@
 export const CATEGORY_LABELS = { body: 'Body', activity: 'Activity', nutrition: 'Nutrition' };
 
-// Today in the user's time zone, as YYYY-MM-DD.
-export const localToday = () => new Date().toLocaleDateString('en-CA');
+export { localToday } from '../../utils/dates';
 
 /** YYYY-MM-DD for the local day `days` before today. */
 export function localDaysAgo(days) {

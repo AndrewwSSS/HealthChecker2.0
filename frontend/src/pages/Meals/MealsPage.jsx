@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { mealsApi } from '../../api/meals';
 import { sanitizeFormData } from '../../utils/sanitize';
+import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFabContext } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
@@ -15,7 +16,6 @@ import PhotoAnalyzeDialog from './PhotoAnalyzeDialog';
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 // Today in the user's time zone, as YYYY-MM-DD.
-const localToday = () => new Date().toLocaleDateString('en-CA');
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 const sum = (meals, field) => meals.reduce((s, m) => s + (m[field] || 0), 0);
 

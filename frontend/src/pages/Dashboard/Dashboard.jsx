@@ -3,6 +3,7 @@ import { mealsApi } from '../../api/meals';
 import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
 import { metricsApi } from '../../api/metrics';
+import { localToday, localTodayRange } from '../../utils/dates';
 import {
   Button, Chip, FieldGroup, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Tile, Window,
 } from '../../ui-kit';
@@ -24,7 +25,7 @@ function groupByCategory(types) {
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const mealCalories = (m) => Math.round((m.total_calories || 0) + (m.ai_calories || 0));
 
-const todayStr = new Date().toISOString().split('T')[0];
+const METRICS_SAVE_DELAY_MS = 1500;
 
 const SAVE_STATUS = {
   saving: { tone: 'system', text: 'Saving…' },
@@ -37,22 +38,28 @@ export default function Dashboard() {
   const [goals, setGoals] = useState([]);
   const [goalStatsMap, setGoalStatsMap] = useState({});
   const [trainings, setTrainings] = useState([]);
+  const [todayTrainingsCount, setTodayTrainingsCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // Metrics state
   const [measurementTypes, setMeasurementTypes] = useState([]);
   const [metricValues, setMetricValues] = useState({});
   const [metricsStatus, setMetricsStatus] = useState('idle'); // 'idle'|'saving'|'saved'|'error'
-  const metricsIsDirtyRef = useRef(false);
+  const pendingMetrics = useRef(null); // values waiting to be saved
+  const metricsTimer = useRef(null);
+  // The user's local date when the page opened: everything here, saves included, is for this day.
+  const [todayStr] = useState(localToday);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [mealsRes, goalsRes, goalStatsRes, trainingsRes, typesRes] = await Promise.allSettled([
+        const [mealsRes, goalsRes, goalStatsRes, trainingsRes, todayTrainingsRes, typesRes] = await Promise.allSettled([
           mealsApi.list({ date_from: todayStr, date_to: todayStr }),
           goalsApi.list({ is_active: true }),
           goalsApi.statistics(),
           trainingsApi.list(),
+          // Only the count is needed; the server filters by the local day.
+          trainingsApi.list({ ...localTodayRange(), limit: 1 }),
           metricsApi.listMeasurementTypes(),
         ]);
 
@@ -75,6 +82,9 @@ export default function Dashboard() {
           const data = trainingsRes.value.data;
           setTrainings(Array.isArray(data) ? data : data?.results || []);
         }
+        if (todayTrainingsRes.status === 'fulfilled') {
+          setTodayTrainingsCount(todayTrainingsRes.value.data?.count ?? 0);
+        }
         if (typesRes.status === 'fulfilled') {
           const data = typesRes.value.data;
           setMeasurementTypes(Array.isArray(data) ? data : data?.results || []);
@@ -84,43 +94,54 @@ export default function Dashboard() {
       }
     };
     load();
-  }, []);
+  }, [todayStr]);
 
   // Load today's metrics values once on mount
   useEffect(() => {
     metricsApi.getOrCreate({ date: todayStr })
       .then((res) => setMetricValues(res.data.measurements || {}))
       .catch(() => setMetricValues({}));
-  }, []);
+  }, [todayStr]);
 
-  const handleMetricChange = (name, val) => {
-    metricsIsDirtyRef.current = true;
-    setMetricValues((p) => ({ ...p, [name]: val }));
+  const saveMetrics = async (values) => {
+    const measurements = {};
+    Object.entries(values).forEach(([k, v]) => {
+      if (v !== '' && v !== undefined && !isNaN(Number(v))) measurements[k] = Number(v);
+    });
+    try {
+      await metricsApi.update({ date: todayStr, measurements });
+      // A newer change may be waiting; its own timer will report it.
+      if (pendingMetrics.current) return;
+      setMetricsStatus('saved');
+      setTimeout(() => setMetricsStatus('idle'), 2000);
+    } catch {
+      setMetricsStatus('error');
+      setTimeout(() => setMetricsStatus('idle'), 3000);
+    }
   };
 
-  // Auto-save metrics 1.5s after last change
-  useEffect(() => {
-    if (!metricsIsDirtyRef.current) return;
+  // Saves a waiting change right away (also when leaving the page), like DailyRecord in Metrics.
+  const flushMetrics = () => {
+    clearTimeout(metricsTimer.current);
+    if (pendingMetrics.current) {
+      const values = pendingMetrics.current;
+      pendingMetrics.current = null;
+      saveMetrics(values);
+    }
+  };
+
+  useEffect(() => () => flushMetrics(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleMetricChange = (name, val) => {
+    const next = { ...metricValues, [name]: val };
+    setMetricValues(next);
+    pendingMetrics.current = next;
     setMetricsStatus('saving');
-    const t = setTimeout(async () => {
-      try {
-        const measurements = {};
-        Object.entries(metricValues).forEach(([k, v]) => {
-          if (v !== '' && v !== undefined && !isNaN(Number(v))) measurements[k] = Number(v);
-        });
-        await metricsApi.update({ date: todayStr, measurements });
-        setMetricsStatus('saved');
-        setTimeout(() => setMetricsStatus('idle'), 2000);
-      } catch {
-        setMetricsStatus('error');
-        setTimeout(() => setMetricsStatus('idle'), 3000);
-      }
-    }, 1500);
-    return () => { clearTimeout(t); setMetricsStatus('idle'); };
-  }, [metricValues]);
+    clearTimeout(metricsTimer.current);
+    metricsTimer.current = setTimeout(flushMetrics, METRICS_SAVE_DELAY_MS);
+  };
 
   const totalCalories = meals.reduce((sum, m) => sum + mealCalories(m), 0);
-  const todayTrainings = trainings.filter((t) => t.started_at?.startsWith(todayStr));
 
   if (loading) {
     return (
@@ -141,7 +162,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatTile value={totalCalories.toLocaleString('en-US')} unit="kcal" label="Today's calories" to="/meals" />
           <StatTile value={meals.length} label="Meals today" to="/meals" />
-          <StatTile value={todayTrainings.length} label="Trainings today" to="/trainings" />
+          <StatTile value={todayTrainingsCount} label="Trainings today" to="/trainings" />
           <StatTile value={goals.length} label="Active goals" to="/goals" />
         </div>
       </Window>
