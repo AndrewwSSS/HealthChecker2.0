@@ -8,7 +8,7 @@ import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Alert, Button, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl,
+  Alert, Button, Checkbox, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl,
   Spinner, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
@@ -26,6 +26,7 @@ const EMPTY = {
   calories: '', proteins: '', fats: '', carbohydrates: '',
   ingredients: [], // [{ id, name }]
   photo: null,
+  is_public: false,
 };
 const SHOW_OPTIONS = [
   { value: '', label: 'All' },
@@ -191,6 +192,7 @@ export default function DishesPage() {
       carbohydrates: item.carbohydrates ?? '',
       ingredients: item.products || [],
       photo: null,
+      is_public: Boolean(item.is_public),
     });
     setFormError('');
     setDialogOpen(true);
@@ -241,7 +243,7 @@ export default function DishesPage() {
       name: form.name.trim(),
       description: form.description,
       receipt: form.receipt,
-      is_public: editItem?.is_public ?? false,
+      is_public: form.is_public,
       ...Object.fromEntries(NUTRIENTS.map(([key]) => [key, Number(form[key])])),
     });
     // IDs are numbers, so they don't need cleaning.
@@ -364,6 +366,12 @@ export default function DishesPage() {
             accept={PHOTO_TYPES}
             file={form.photo}
             onChange={choosePhoto}
+          />
+          <Checkbox
+            label="Public"
+            description="Other users can see this dish and add it to their meals."
+            checked={form.is_public}
+            onChange={(e) => setForm((p) => ({ ...p, is_public: e.target.checked }))}
           />
           {formError && <Alert>{formError}</Alert>}
           <div className="mt-2 flex flex-wrap justify-end gap-2">
