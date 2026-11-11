@@ -16,25 +16,23 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// The refresh token is in an HTTP-only cookie that this code can't read; the
+// browser sends it to the token endpoints when a request has withCredentials.
 // Each refresh token works once (the server blacklists it after use), so two
-// refreshes must never send the same token:
+// refreshes must never send the same cookie:
 // - in this tab, everyone shares one request;
-// - across tabs, a browser lock makes them take turns, and each reads the token
-//   the previous one saved.
+// - across tabs, a browser lock makes them take turns, so each one sends the
+//   cookie the previous one received.
 let refreshPromise = null;
 
 async function refreshOnce() {
-  const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) throw new Error('No session');
-  const { data } = await axios.post(`${BASE_URL}/api/v1/token/refresh/`, { refresh: refreshToken });
+  const { data } = await axios.post(`${BASE_URL}/api/v1/token/refresh/`, null, { withCredentials: true });
   window.__accessToken = data.access;
-  // Refresh tokens rotate: keep the new one, the old one no longer works.
-  if (data.refresh) localStorage.setItem('refreshToken', data.refresh);
   return data.access;
 }
 
 /**
- * Gets a new access token with the stored refresh token and saves both.
+ * Gets a new access token with the refresh token cookie (the server rotates it).
  * Returns the access token; throws if there is no session or it has ended.
  */
 export function refreshAccessToken() {
@@ -70,7 +68,6 @@ api.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${access}`;
       return api(originalRequest);
     } catch (refreshError) {
-      localStorage.removeItem('refreshToken');
       window.__accessToken = null;
       window.dispatchEvent(new Event('auth:logout'));
       return Promise.reject(refreshError);

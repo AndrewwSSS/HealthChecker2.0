@@ -1,6 +1,8 @@
 from unittest import mock
 
+from django.conf import settings
 from django.db import IntegrityError
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -242,48 +244,102 @@ class UserUpdatePasswordApiTests(APITestCase):
 
 
 class TokenTests(APITestCase):
-    """The frontend relies on this: short access tokens and a new refresh token on each refresh."""
+    """Login session: short access tokens in the body, the refresh token in an
+    HTTP-only cookie that rotates on each refresh and works only once."""
 
     def setUp(self):
         Account.objects.create_user(username="u", email="u@t.com", password="Pass-12345")
-        response = self.client.post(reverse("token_obtain_pair"), {"username": "u", "password": "Pass-12345"})
-        self.tokens = response.data
+        self.login = self.client.post(
+            reverse("token_obtain_pair"), {"username": "u", "password": "Pass-12345"}
+        )
+
+    def cookie(self, response=None):
+        return (response or self.login).cookies.get(settings.REFRESH_COOKIE_NAME)
+
+    def refresh(self, token=None):
+        if token is not None:
+            self.client.cookies[settings.REFRESH_COOKIE_NAME] = token
+        return self.client.post(reverse("token_refresh"))
 
     def test_access_token_lasts_15_minutes(self):
-        token = AccessToken(self.tokens["access"])
+        token = AccessToken(self.login.data["access"])
 
         self.assertEqual(token["exp"] - token["iat"], 15 * 60)
 
-    def test_refresh_returns_a_new_working_refresh_token(self):
-        response = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+    def test_login_puts_refresh_token_only_in_a_safe_cookie(self):
+        self.assertNotIn("refresh", self.login.data)
+        cookie = self.cookie()
+        self.assertTrue(cookie.value)
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Strict")
+        self.assertEqual(cookie["path"], "/api/v1/token/")
+        self.assertTrue(cookie["secure"])
+        self.assertEqual(cookie["max-age"], 24 * 60 * 60)
+
+    @override_settings(REFRESH_COOKIE_SECURE=False)
+    def test_secure_flag_can_be_turned_off_for_local_http(self):
+        login = self.client.post(reverse("token_obtain_pair"), {"username": "u", "password": "Pass-12345"})
+
+        self.assertFalse(self.cookie(login)["secure"])
+
+    def test_wrong_password_sets_no_cookie(self):
+        self.client.cookies.clear()
+        response = self.client.post(reverse("token_obtain_pair"), {"username": "u", "password": "wrong"})
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertIsNone(self.cookie(response))
+
+    def test_refresh_with_cookie_returns_access_and_rotates_cookie(self):
+        response = self.refresh()
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
-        self.assertNotEqual(response.data["refresh"], self.tokens["refresh"])
-        again = self.client.post(reverse("token_refresh"), {"refresh": response.data["refresh"]})
-        self.assertEqual(again.status_code, status.HTTP_200_OK)
+        self.assertNotIn("refresh", response.data)
+        self.assertNotEqual(self.cookie(response).value, self.cookie().value)
+        self.assertEqual(self.refresh().status_code, status.HTTP_200_OK)
 
     def test_old_refresh_token_is_rejected_after_a_refresh(self):
-        self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+        old = self.cookie().value
+        self.refresh()
 
-        reused = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+        reused = self.refresh(old)
 
         self.assertEqual(reused.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.cookie(reused).value, "")  # cookie deleted
 
-    def test_logout_makes_the_refresh_token_stop_working(self):
-        response = self.client.post(reverse("token_logout"), {"refresh": self.tokens["refresh"]})
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+    def test_refresh_without_cookie_returns_401(self):
+        self.client.cookies.clear()
 
-        after = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+        self.assertEqual(self.refresh().status_code, status.HTTP_401_UNAUTHORIZED)
 
-        self.assertEqual(after.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_refresh_ignores_a_token_in_the_body(self):
+        token = self.cookie().value
+        self.client.cookies.clear()
 
-    def test_logout_with_an_invalid_token_returns_401(self):
-        response = self.client.post(reverse("token_logout"), {"refresh": "not-a-token"})
+        response = self.client.post(reverse("token_refresh"), {"refresh": token})
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_logout_without_a_token_returns_400(self):
-        response = self.client.post(reverse("token_logout"), {})
+    def test_refresh_with_a_garbage_cookie_returns_401(self):
+        self.assertEqual(self.refresh("not-a-token").status_code, status.HTTP_401_UNAUTHORIZED)
 
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+    def test_refresh_for_a_deactivated_user_returns_401(self):
+        Account.objects.filter(username="u").update(is_active=False)
+
+        self.assertEqual(self.refresh().status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_logout_ends_the_session_and_deletes_the_cookie(self):
+        token = self.cookie().value
+
+        response = self.client.post(reverse("token_logout"))
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.cookie(response).value, "")
+        self.assertEqual(self.refresh(token).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_logout_without_or_with_a_bad_cookie_still_succeeds(self):
+        self.client.cookies.clear()
+        self.assertEqual(self.client.post(reverse("token_logout")).status_code, status.HTTP_204_NO_CONTENT)
+
+        self.client.cookies[settings.REFRESH_COOKIE_NAME] = "not-a-token"
+        self.assertEqual(self.client.post(reverse("token_logout")).status_code, status.HTTP_204_NO_CONTENT)

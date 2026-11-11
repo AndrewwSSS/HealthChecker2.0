@@ -2,11 +2,12 @@ import api from './client';
 
 export const authApi = {
   login: (username, password) =>
-    api.post('/api/v1/token/', { username, password }),
+    // withCredentials: lets the browser store the refresh token cookie.
+    api.post('/api/v1/token/', { username, password }, { withCredentials: true }),
 
-  // Ends the session on the server: the refresh token stops working.
-  logout: (refresh) =>
-    api.post('/api/v1/token/logout/', { refresh }),
+  // Ends the session on the server: the refresh token stops working and the cookie is deleted.
+  logout: () =>
+    api.post('/api/v1/token/logout/', null, { withCredentials: true }),
 
   register: (data) =>
     api.post('/api/v1/users/create/', data),

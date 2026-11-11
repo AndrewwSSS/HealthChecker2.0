@@ -24,6 +24,8 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:3000,http://127.0.0.1:3000,"
     "http://localhost:5173,http://127.0.0.1:5173",
 )
+# Lets those origins send the refresh token cookie.
+CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -41,6 +43,16 @@ SIMPLE_JWT = {
     # A stolen copy stops working as soon as the real user refreshes.
     "BLACKLIST_AFTER_ROTATION": True,
 }
+
+# The refresh token lives in an HTTP-only cookie (see account/views.py), so page
+# scripts can't read it. Only the token endpoints receive it (the cookie path).
+# SameSite=Strict: the frontend and the API must be on the same site, e.g.
+# app.example.com + api.example.com, or localhost:3000 + localhost:8000.
+REFRESH_COOKIE_NAME = "refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/token/"
+# Secure (HTTPS only) unless turned off. Chrome and Firefox accept it on
+# http://localhost; Safari may need AUTH_COOKIE_SECURE=false locally.
+REFRESH_COOKIE_SECURE = env_bool("AUTH_COOKIE_SECURE", default=True)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

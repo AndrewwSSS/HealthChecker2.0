@@ -8,18 +8,16 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Forgets the session in this browser only.
+  // Forgets the session in this tab only.
   const clearSession = useCallback(() => {
     window.__accessToken = null;
-    localStorage.removeItem('refreshToken');
     setUser(null);
   }, []);
 
-  // "Log out": also ends the session on the server, so a copied refresh token
-  // stops working. The browser is cleared even if that request fails.
+  // "Log out": ends the session on the server, which also deletes the refresh
+  // token cookie. This tab is cleared even if that request fails.
   const logout = useCallback(() => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    if (refreshToken) authApi.logout(refreshToken).catch(() => {});
+    authApi.logout().catch(() => {});
     clearSession();
   }, [clearSession]);
 
@@ -32,16 +30,14 @@ export function AuthProvider({ children }) {
   // Restore session on mount
   useEffect(() => {
     const restore = async () => {
-      if (!localStorage.getItem('refreshToken')) {
-        setLoading(false);
-        return;
-      }
+      // Older versions kept the refresh token here; it's in a cookie now.
+      try { localStorage.removeItem('refreshToken'); } catch { /* storage blocked */ }
       try {
         await refreshAccessToken();
         const meRes = await authApi.getMe();
         setUser(meRes.data);
       } catch {
-        localStorage.removeItem('refreshToken');
+        // No cookie, or the session has ended: show the login page.
         window.__accessToken = null;
       } finally {
         setLoading(false);
@@ -54,7 +50,6 @@ export function AuthProvider({ children }) {
     // Passwords are sent exactly as typed: cleaning would change them (see docs/architecture.md).
     const { data } = await authApi.login(sanitizeString(username), password);
     window.__accessToken = data.access;
-    localStorage.setItem('refreshToken', data.refresh);
     try {
       const meRes = await authApi.getMe();
       setUser(meRes.data);

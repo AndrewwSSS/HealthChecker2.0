@@ -1,11 +1,16 @@
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from rest_framework import serializers, status
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.validators import UniqueValidator
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
 from account.filters import BaseAccountFilter
@@ -215,3 +220,81 @@ class UserUpdatePasswordApi(ApiAuthMixin, APIView):
             )
 
         return Response({"detail": "Password updated successfully"})
+
+
+# --- Login session: access token in the body, refresh token in an HTTP-only cookie ---
+
+
+def _set_refresh_cookie(response: Response) -> None:
+    """Moves the refresh token from the response body into the cookie."""
+    refresh = response.data.pop("refresh")
+    response.set_cookie(
+        settings.REFRESH_COOKIE_NAME,
+        refresh,
+        max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+        path=settings.REFRESH_COOKIE_PATH,
+        secure=settings.REFRESH_COOKIE_SECURE,
+        httponly=True,
+        samesite="Strict",
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        settings.REFRESH_COOKIE_NAME, path=settings.REFRESH_COOKIE_PATH, samesite="Strict"
+    )
+
+
+def _session_ended() -> Response:
+    response = Response(
+        {"detail": "Your session has ended. Please log in again."},
+        status=status.HTTP_401_UNAUTHORIZED,
+    )
+    _clear_refresh_cookie(response)
+    return response
+
+
+class TokenLoginApi(TokenObtainPairView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            _set_refresh_cookie(response)
+        return response
+
+
+class TokenRefreshApi(TokenRefreshView):
+    """Reads the refresh token from the cookie, sets the new (rotated) one."""
+
+    def post(self, request, *args, **kwargs):
+        refresh = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        if not refresh:
+            return _session_ended()
+
+        serializer = self.get_serializer(data={"refresh": refresh})
+        try:
+            serializer.is_valid(raise_exception=True)
+        except (TokenError, AuthenticationFailed):
+            # Expired, already used (blacklisted), or the user was deactivated.
+            return _session_ended()
+
+        response = Response(serializer.validated_data, status=status.HTTP_200_OK)
+        _set_refresh_cookie(response)
+        return response
+
+
+class TokenLogoutApi(APIView):
+    """Blacklists the refresh token from the cookie and deletes the cookie."""
+
+    authentication_classes = ()
+    permission_classes = ()
+
+    def post(self, request):
+        refresh = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        if refresh:
+            try:
+                RefreshToken(refresh).blacklist()
+            except TokenError:
+                pass  # already expired or used: nothing left to end
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        _clear_refresh_cookie(response)
+        return response
