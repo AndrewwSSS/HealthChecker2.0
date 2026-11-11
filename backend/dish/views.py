@@ -1,3 +1,5 @@
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import LimitOffsetPagination
@@ -161,8 +163,6 @@ class DishSuggestNutritionApi(ApiAuthMixin, APIView):
         explanation = serializers.CharField()
 
     def post(self, request, dish_id: int) -> Response:
-        from django.db.models import Q
-        from django.shortcuts import get_object_or_404
         dish = get_object_or_404(
             Dish,
             Q(owner=request.user) | Q(owner__isnull=True) | Q(is_public=True),

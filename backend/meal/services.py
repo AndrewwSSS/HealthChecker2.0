@@ -5,6 +5,7 @@ from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
+from ai.registry import get_ai_provider
 from dish.selectors import dish_list, product_list
 from meal.models import Meal, MealDish, MealProduct, MealType, SavedMeal, SavedMealDish, SavedMealProduct
 
@@ -177,7 +178,6 @@ def saved_meal_delete(*, saved_meal_id: int, user) -> None:
 
 def meal_analyze_photo(*, photo_bytes: bytes):
     """Ask the AI for the meal's nutrition. Saves nothing: the user applies it with meal_update_ai_nutrition."""
-    from ai.registry import get_ai_provider
     provider = get_ai_provider()
     return provider.analyze_meal_photo(photo_bytes=photo_bytes)
 

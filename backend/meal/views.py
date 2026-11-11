@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
@@ -195,7 +196,6 @@ class SavedMealListCreateApi(ApiAuthMixin, APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        from django.shortcuts import get_object_or_404
         meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"], user=request.user)
 
         saved_meal = saved_meal_create_from_meal(
@@ -254,7 +254,6 @@ class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
         explanation = serializers.CharField()
 
     def post(self, request, meal_id: int) -> Response:
-        from django.shortcuts import get_object_or_404
         get_object_or_404(Meal, id=meal_id, user=request.user)
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -273,7 +272,6 @@ class MealUpdateAiNutritionApi(ApiAuthMixin, APIView):
         explanation = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     def put(self, request, meal_id: int) -> Response:
-        from django.shortcuts import get_object_or_404
         meal = get_object_or_404(Meal, id=meal_id, user=request.user)
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
@@ -47,7 +48,6 @@ class GoalListCreateApi(ApiAuthMixin, APIView):
 
 class GoalDetailApi(ApiAuthMixin, APIView):
     def _get_goal(self, goal_id: int, user) -> DailyGoalRecord:
-        from django.shortcuts import get_object_or_404
         return get_object_or_404(DailyGoalRecord, id=goal_id, user=user)
 
     def get(self, request, goal_id: int) -> Response:

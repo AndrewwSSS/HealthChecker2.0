@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
@@ -99,7 +100,6 @@ def training_delete_photo(*, photo_id: int, user) -> None:
 # ---------------------------------------------------------------------------
 
 def training_add_exercise(*, training: Training, exercise_id: int, user) -> TrainingExercise:
-    from django.db.models import Q
     exercise = get_object_or_404(
         Exercise,
         Q(owner__isnull=True) | Q(owner=user),
@@ -199,7 +199,6 @@ def saved_training_delete(*, saved_training_id: int, user) -> None:
 
 
 def training_create_from_saved(*, saved_training_id: int, user, training_type: str = Training.OTHER, started_at=None) -> Training:
-    from django.db.models import Q
     saved = get_object_or_404(
         SavedTraining,
         Q(user=user) | Q(is_public=True),
