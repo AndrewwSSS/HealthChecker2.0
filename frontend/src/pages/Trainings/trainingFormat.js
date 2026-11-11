@@ -10,14 +10,7 @@ export function toLocalInput(date = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Start and end of the user's local today, as ISO times for the API. */
-export function localTodayRange() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return { started_from: start.toISOString(), started_to: end.toISOString() };
-}
+export { localTodayRange } from '../../utils/dates';
 
 /** "Tue, Nov 10, 18:30" in the user's time zone. */
 export const formatStart = (iso) =>

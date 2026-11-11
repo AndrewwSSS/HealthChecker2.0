@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { goalsApi } from '../../api/goals';
 import { sanitizeFormData } from '../../utils/sanitize';
+import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
@@ -16,11 +17,11 @@ const GOAL_TYPE_UNITS = {
   carbohydrates: 'g', protein: 'g', fats: 'g', calories: 'kcal',
 };
 
-const EMPTY = {
+const emptyForm = () => ({
   name: '', goal_type: 'weight', target_value: '',
-  start_date: new Date().toISOString().slice(0, 10),
+  start_date: localToday(),
   end_date: '',
-};
+});
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const formatNumber = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -82,7 +83,7 @@ export default function GoalsPage() {
   const [filterActive, setFilterActive] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -120,7 +121,7 @@ export default function GoalsPage() {
 
   const openCreate = () => {
     setEditItem(null);
-    setForm(EMPTY);
+    setForm(emptyForm());
     setFormError('');
     setDialogOpen(true);
   };
@@ -133,7 +134,7 @@ export default function GoalsPage() {
       name: item.name || '',
       goal_type: item.goal_type || 'weight',
       target_value: item.target_value ?? '',
-      start_date: item.start_date || new Date().toISOString().slice(0, 10),
+      start_date: item.start_date || localToday(),
       end_date: item.end_date || '',
     });
     setFormError('');
