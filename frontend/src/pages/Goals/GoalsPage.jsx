@@ -91,33 +91,40 @@ export default function GoalsPage() {
 
   const [statsMap, setStatsMap] = useState({});
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const params = {};
-      if (filterType) params.goal_type = filterType;
-      if (filterActive !== '') params.is_active = filterActive;
-      const [goalsRes, statsRes] = await Promise.allSettled([
-        goalsApi.list(params),
-        goalsApi.statistics(),
-      ]);
-      if (goalsRes.status === 'fulfilled') {
-        const data = goalsRes.value.data;
-        setGoals(Array.isArray(data) ? data : data?.results || []);
-      }
-      if (statsRes.status === 'fulfilled') {
-        const map = {};
-        for (const s of (statsRes.value.data.statistics || [])) {
-          map[s.goal_id] = s.actual_value;
-        }
-        setStatsMap(map);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [reload, setReload] = useState(0);
 
-  useEffect(() => { load(); }, [filterType, filterActive]);
+  useEffect(() => {
+    // Ignores a slower, older response after the filters change.
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const params = {};
+        if (filterType) params.goal_type = filterType;
+        if (filterActive !== '') params.is_active = filterActive;
+        const [goalsRes, statsRes] = await Promise.allSettled([
+          goalsApi.list(params),
+          goalsApi.statistics(),
+        ]);
+        if (cancelled) return;
+        if (goalsRes.status === 'fulfilled') {
+          const data = goalsRes.value.data;
+          setGoals(Array.isArray(data) ? data : data?.results || []);
+        }
+        if (statsRes.status === 'fulfilled') {
+          const map = {};
+          for (const s of (statsRes.value.data.statistics || [])) {
+            map[s.goal_id] = s.actual_value;
+          }
+          setStatsMap(map);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, [filterType, filterActive, reload]);
 
   const openCreate = () => {
     setEditItem(null);
@@ -166,7 +173,7 @@ export default function GoalsPage() {
         await goalsApi.create(safe);
       }
       setDialogOpen(false);
-      load();
+      setReload((n) => n + 1);
       toast(editItem ? `Goal "${form.name.trim()}" updated.` : `Goal "${form.name.trim()}" created.`);
     } catch (err) {
       setFormError(apiErrorMessage(err, 'Save failed. Please try again.'));
@@ -179,7 +186,7 @@ export default function GoalsPage() {
     try {
       await goalsApi.delete(deleteTarget.id);
       setDeleteTarget(null);
-      load();
+      setReload((n) => n + 1);
       toast(`Goal "${deleteTarget.name}" deleted.`);
     } catch (err) {
       setDeleteTarget(null);
