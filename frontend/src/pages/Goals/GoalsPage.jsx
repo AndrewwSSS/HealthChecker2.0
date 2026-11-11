@@ -11,7 +11,8 @@ import {
   StatTile, StatusRibbon, Text, TextField, Window,
 } from '../../ui-kit';
 import {
-  DIRECTION_CHIPS, DIRECTION_OPTIONS, GOAL_TYPE_UNITS, progressBarProps, statusTone, suggestedDirection,
+  DIRECTION_CHIPS, DIRECTION_OPTIONS, GOAL_TYPE_UNITS, formatGoalValue, progressBarProps, statusTone,
+  suggestedDirection,
 } from './goalFormat';
 
 const GOAL_TYPES = ['weight', 'steps', 'water', 'carbohydrates', 'protein', 'fats', 'calories'];
@@ -24,7 +25,6 @@ const emptyForm = () => ({
 });
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-const formatNumber = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 // "2026-12-31" → "Dec 31, 2026" (read as a calendar date, so no time-zone shift).
 const formatDate = (d) =>
@@ -84,16 +84,16 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
         // A goal going down shows its path, "95 → 90 kg"; where you are now is under the bar.
         <StatTile
           plain
-          value={formatNumber(goal.start_value)}
-          target={formatNumber(goal.target_value)}
+          value={formatGoalValue(goal.start_value, goal.goal_type)}
+          target={formatGoalValue(goal.target_value, goal.goal_type)}
           unit={unit}
           className="mt-3"
         />
       ) : (
         <StatTile
           plain
-          value={current == null ? '—' : formatNumber(current)}
-          unit={`/ ${formatNumber(goal.target_value)} ${unit}`}
+          value={current == null ? '—' : formatGoalValue(current, goal.goal_type)}
+          unit={`/ ${formatGoalValue(goal.target_value, goal.goal_type)} ${unit}`}
           className="mt-3"
         />
       )}
@@ -104,12 +104,12 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
       />
       {showsPath && (
         <div className="mt-1 flex justify-between gap-3 text-sm text-mist tabular-nums">
-          <span>{current == null ? 'Nothing recorded yet' : `Now ${formatNumber(current)} ${unit}`}</span>
+          <span>{current == null ? 'Nothing recorded yet' : `Now ${formatGoalValue(current, goal.goal_type)} ${unit}`}</span>
           {current != null && (
             <span>
               {current <= goal.target_value
                 ? 'Target reached'
-                : `${formatNumber(current - goal.target_value)} ${unit} to go`}
+                : `${formatGoalValue(current - goal.target_value, goal.goal_type)} ${unit} to go`}
             </span>
           )}
         </div>

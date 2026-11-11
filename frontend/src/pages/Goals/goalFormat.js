@@ -14,6 +14,10 @@ export const DIRECTION_OPTIONS = [
 
 export const DIRECTION_CHIPS = { increase: 'At least', decrease: 'Down to', limit: 'Daily limit' };
 
+/** A goal value for display: weight with one decimal, everything else whole. */
+export const formatGoalValue = (n, goalType) =>
+  Number(n).toLocaleString('en-US', { maximumFractionDigits: goalType === 'weight' ? 1 : 0 });
+
 /** The direction the form suggests when a goal type is picked. */
 export const suggestedDirection = (goalType) => {
   if (goalType === 'weight') return 'decrease';
