@@ -4,7 +4,7 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from account.models import Account
-from DailyMetrics.models import DailyMetricsRecord, MeasurementValue
+from DailyMetrics.models import MeasurementValue
 from GoalRecords.models import DailyGoalRecord
 from meal.models import Meal
 
@@ -36,27 +36,90 @@ def goal_list(*, user: Account, filters: dict = None) -> QuerySet[DailyGoalRecor
         qs = qs.filter(goal_type=goal_type)
 
     is_active = filters.get("is_active")
+    today = timezone.localdate()
     if is_active is True:
-        today = timezone.now().date()
         qs = qs.filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
     elif is_active is False:
-        today = timezone.now().date()
         qs = qs.filter(end_date__lt=today)
 
     return qs
 
 
+class GoalStatus:
+    IN_PROGRESS = "in_progress"
+    ACHIEVED = "achieved"
+    WITHIN_LIMIT = "within_limit"
+    OVER_LIMIT = "over_limit"
+    NO_DATA = "no_data"
+
+
+def goal_progress(
+    *, direction: str, actual: float | None, target: float, start_value: float | None
+) -> tuple[float, str]:
+    """Progress in percent (0 or more, can pass 100) and a status for one goal.
+
+    - increase: actual / target, achieved at or above the target.
+    - decrease: share of the way from start_value down to the target,
+      achieved at or below the target.
+    - limit: share of the limit used; within or over the limit, never "achieved",
+      because the day can still go over.
+    """
+    if actual is None:
+        return 0.0, GoalStatus.NO_DATA
+
+    Direction = DailyGoalRecord.Direction
+
+    if direction == Direction.DECREASE:
+        total = (start_value or 0) - target
+        percent = (start_value - actual) / total * 100 if total > 0 else 0.0
+        status = GoalStatus.ACHIEVED if actual <= target else GoalStatus.IN_PROGRESS
+    elif direction == Direction.LIMIT:
+        if target > 0:
+            percent = actual / target * 100
+        else:
+            percent = 0.0 if actual <= 0 else 100.0
+        status = GoalStatus.WITHIN_LIMIT if actual <= target else GoalStatus.OVER_LIMIT
+    else:
+        percent = actual / target * 100 if target > 0 else 0.0
+        status = GoalStatus.ACHIEVED if actual >= target else GoalStatus.IN_PROGRESS
+
+    return round(max(percent, 0.0), 1), status
+
+
+def _measurement_value(*, user: Account, name: str, for_date: date) -> float | None:
+    """The user's value of a measurement type on a day.
+
+    Weight carries over: if nothing was recorded that day, the latest earlier
+    value is used. Steps and water count per day, so a missing day is 0.
+    """
+    values = MeasurementValue.objects.filter(
+        record__user=user,
+        measurement_type__name=name,
+    ).filter(Q(measurement_type__owner__isnull=True) | Q(measurement_type__owner=user))
+
+    if name == "weight":
+        latest = (
+            values.filter(record__date__lte=for_date)
+            .order_by("-record__date")
+            .values_list("value", flat=True)
+            .first()
+        )
+        return latest
+
+    value = values.filter(record__date=for_date).values_list("value", flat=True).first()
+    return value if value is not None else 0.0
+
+
 def goal_statistics(*, user: Account, for_date: date = None) -> dict:
     if for_date is None:
-        for_date = timezone.now().date()
+        for_date = timezone.localdate()
 
-    today = timezone.now().date()
     active_goals = DailyGoalRecord.objects.filter(
         user=user,
         start_date__lte=for_date,
     ).filter(Q(end_date__isnull=True) | Q(end_date__gte=for_date))
 
-    # Precompute meal totals for the day (only if needed)
+    # Loaded once, only when a goal needs them.
     meal_totals = None
     measurement_values = {}
 
@@ -78,29 +141,28 @@ def goal_statistics(*, user: Account, for_date: date = None) -> dict:
         elif goal.goal_type in MEASUREMENT_GOAL_TYPES:
             mt_name = MEASUREMENT_GOAL_TYPES[goal.goal_type]
             if mt_name not in measurement_values:
-                try:
-                    record = DailyMetricsRecord.objects.get(user=user, date=for_date)
-                    mv = MeasurementValue.objects.filter(
-                        record=record,
-                        measurement_type__name=mt_name,
-                    ).filter(
-                        Q(measurement_type__owner__isnull=True) | Q(measurement_type__owner=user)
-                    ).first()
-                    measurement_values[mt_name] = mv.value if mv else 0.0
-                except DailyMetricsRecord.DoesNotExist:
-                    measurement_values[mt_name] = 0.0
+                measurement_values[mt_name] = _measurement_value(
+                    user=user, name=mt_name, for_date=for_date
+                )
             actual = measurement_values[mt_name]
 
-        target = goal.target_value
-        progress = round((actual / target * 100), 1) if target > 0 else 0.0
+        progress, goal_status = goal_progress(
+            direction=goal.direction,
+            actual=actual,
+            target=goal.target_value,
+            start_value=goal.start_value,
+        )
 
         results.append({
             "goal_id": goal.id,
             "goal_type": goal.goal_type,
             "goal_name": goal.name,
-            "target_value": target,
-            "actual_value": round(actual, 2),
+            "direction": goal.direction,
+            "target_value": goal.target_value,
+            "start_value": goal.start_value,
+            "actual_value": round(actual, 2) if actual is not None else None,
             "progress_percent": progress,
+            "status": goal_status,
         })
 
     return {"date": for_date, "statistics": results}
