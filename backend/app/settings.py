@@ -37,6 +37,9 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "ROTATE_REFRESH_TOKENS": True,
+    # A refresh token works once: after a refresh, or a logout, it is rejected.
+    # A stolen copy stops working as soon as the real user refreshes.
+    "BLACKLIST_AFTER_ROTATION": True,
 }
 
 INSTALLED_APPS = [
@@ -47,6 +50,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
     "storages",
     "account",

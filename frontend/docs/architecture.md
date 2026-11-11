@@ -8,7 +8,8 @@ Code: [`src/api/client.js`](../src/api/client.js)
 
 - **One file per resource.** Each domain has its own file (`meals.js`, `products.js`, …) that imports the shared Axios instance. Never create a second Axios instance.
 - **Bearer auth.** The request interceptor reads `window.__accessToken` and sets `Authorization: Bearer <token>` on every request. Never hardcode tokens.
-- **Automatic token refresh.** The response interceptor catches a 401, calls `/api/v1/token/refresh/`, then retries the original request. Several 401s at the same time wait for one refresh and are then replayed. If the refresh fails, it fires the `auth:logout` event.
+- **Automatic token refresh.** The response interceptor catches a 401, calls `refreshAccessToken()` (`/api/v1/token/refresh/`), then retries the original request. If the refresh fails, it fires the `auth:logout` event.
+- **One refresh at a time.** A refresh token works only once (the server blacklists it after use), so two refreshes must never send the same one. In a tab, all callers share one request; across tabs, a browser lock (`navigator.locks`) makes them take turns, and each reads the token the previous one saved.
 
 ### Response shapes
 
@@ -41,7 +42,8 @@ Code: [`src/contexts/AuthContext.jsx`](../src/contexts/AuthContext.jsx)
 | Access token | `window.__accessToken` (memory only) | Lost on page reload |
 | Refresh token | `localStorage.refreshToken` | Kept between sessions |
 
-- **Session restore.** On start, `AuthContext` exchanges the stored refresh token for a new access token and loads `/api/v1/users/` before the app renders.
+- **Session restore.** On start, `AuthContext` calls `refreshAccessToken()` and loads `/api/v1/me/` before the app renders.
+- **Log out.** Sends the refresh token to `/api/v1/token/logout/`, which blacklists it, then clears the browser (even if that request fails).
 - **`auth:logout` event.** The API client fires it when a refresh fails; `AuthContext` listens and clears the session. This keeps the API layer independent from React.
 
 ## State

@@ -262,3 +262,28 @@ class TokenTests(APITestCase):
         self.assertNotEqual(response.data["refresh"], self.tokens["refresh"])
         again = self.client.post(reverse("token_refresh"), {"refresh": response.data["refresh"]})
         self.assertEqual(again.status_code, status.HTTP_200_OK)
+
+    def test_old_refresh_token_is_rejected_after_a_refresh(self):
+        self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+
+        reused = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+
+        self.assertEqual(reused.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_logout_makes_the_refresh_token_stop_working(self):
+        response = self.client.post(reverse("token_logout"), {"refresh": self.tokens["refresh"]})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        after = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+
+        self.assertEqual(after.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_logout_with_an_invalid_token_returns_401(self):
+        response = self.client.post(reverse("token_logout"), {"refresh": "not-a-token"})
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_logout_without_a_token_returns_400(self):
+        response = self.client.post(reverse("token_logout"), {})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

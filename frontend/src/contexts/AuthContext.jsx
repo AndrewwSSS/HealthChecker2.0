@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/auth';
+import { refreshAccessToken } from '../api/client';
 import { sanitizeFormData, sanitizeString } from '../utils/sanitize';
 import { AuthContext } from './auth';
 
@@ -7,30 +8,36 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const logout = useCallback(() => {
+  // Forgets the session in this browser only.
+  const clearSession = useCallback(() => {
     window.__accessToken = null;
     localStorage.removeItem('refreshToken');
     setUser(null);
   }, []);
 
-  // Listen for forced logout from API interceptor
+  // "Log out": also ends the session on the server, so a copied refresh token
+  // stops working. The browser is cleared even if that request fails.
+  const logout = useCallback(() => {
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (refreshToken) authApi.logout(refreshToken).catch(() => {});
+    clearSession();
+  }, [clearSession]);
+
+  // The API client ends the session when a refresh fails (it was already rejected).
   useEffect(() => {
-    window.addEventListener('auth:logout', logout);
-    return () => window.removeEventListener('auth:logout', logout);
-  }, [logout]);
+    window.addEventListener('auth:logout', clearSession);
+    return () => window.removeEventListener('auth:logout', clearSession);
+  }, [clearSession]);
 
   // Restore session on mount
   useEffect(() => {
     const restore = async () => {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) {
+      if (!localStorage.getItem('refreshToken')) {
         setLoading(false);
         return;
       }
       try {
-        const { data } = await authApi.refresh(refreshToken);
-        window.__accessToken = data.access;
-        if (data.refresh) localStorage.setItem('refreshToken', data.refresh);
+        await refreshAccessToken();
         const meRes = await authApi.getMe();
         setUser(meRes.data);
       } catch {

@@ -4,8 +4,9 @@ export const authApi = {
   login: (username, password) =>
     api.post('/api/v1/token/', { username, password }),
 
-  refresh: (refresh) =>
-    api.post('/api/v1/token/refresh/', { refresh }),
+  // Ends the session on the server: the refresh token stops working.
+  logout: (refresh) =>
+    api.post('/api/v1/token/logout/', { refresh }),
 
   register: (data) =>
     api.post('/api/v1/users/create/', data),
