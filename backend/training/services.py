@@ -20,6 +20,8 @@ from training.models import (
 def exercise_create(*, user, name: str, description: str = "", uses_weight: bool = False, uses_reps: bool = True, uses_duration: bool = False) -> Exercise:
     if Exercise.objects.filter(owner__isnull=True, name=name).exists():
         raise ValidationError(f"'{name}' is already a system exercise.")
+    if Exercise.objects.filter(owner=user, name=name).exists():
+        raise ValidationError({"name": ["You already have an exercise with this name."]})
     return Exercise.objects.create(
         owner=user,
         name=name,
@@ -34,6 +36,8 @@ def exercise_update(*, exercise: Exercise, name: str = None, description: str = 
     if name is not None and name != exercise.name:
         if Exercise.objects.filter(owner__isnull=True, name=name).exists():
             raise ValidationError(f"'{name}' is already a system exercise.")
+        if Exercise.objects.filter(owner=exercise.owner, name=name).exists():
+            raise ValidationError({"name": ["You already have an exercise with this name."]})
         exercise.name = name
     if description is not None:
         exercise.description = description

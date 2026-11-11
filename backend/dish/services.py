@@ -8,12 +8,23 @@ from dish.models import Dish, Product
 from dish.selectors import product_list
 
 
+def _check_name_free(model, *, name: str, owner: Account, exclude_id: int | None = None) -> None:
+    """Own names must be unique (unique_*_name_per_owner); say so before the database does."""
+    taken = model.objects.filter(owner=owner, name=name).exclude(id=exclude_id).exists()
+    if taken:
+        label = model._meta.verbose_name
+        raise ValidationError({"name": [f"You already have a {label} with this name."]})
+
+
 def product_create(*, data: dict, user: Account) -> Product:
+    _check_name_free(Product, name=data["name"], owner=user)
     return Product.objects.create(**data, owner=user)
 
 
 @transaction.atomic
 def product_update(*, product: Product, data: dict) -> Product:
+    if "name" in data:
+        _check_name_free(Product, name=data["name"], owner=product.owner, exclude_id=product.id)
     fields = ["name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo"]
     product, _ = model_update(instance=product, fields=fields, data=data)
     return product
@@ -35,6 +46,7 @@ def _usable_product_ids(product_ids: list[int], user: Account) -> list[int]:
 
 @transaction.atomic
 def dish_create(*, data: dict, user: Account) -> Dish:
+    _check_name_free(Dish, name=data["name"], owner=user)
     product_ids = _usable_product_ids(data.pop("product_ids", []), user)
     dish = Dish.objects.create(**data, owner=user)
     if product_ids:
@@ -44,6 +56,8 @@ def dish_create(*, data: dict, user: Account) -> Dish:
 
 @transaction.atomic
 def dish_update(*, dish: Dish, data: dict) -> Dish:
+    if "name" in data:
+        _check_name_free(Dish, name=data["name"], owner=dish.owner, exclude_id=dish.id)
     product_ids = data.pop("product_ids", None)
     if product_ids is not None:
         # Only the owner can update a dish, so their visibility applies.

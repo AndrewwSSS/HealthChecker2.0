@@ -199,3 +199,55 @@ class DishIngredientAccessTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(dish.products.exists())
+
+
+class DuplicateNameTests(APITestCase):
+    """A taken name is a 400 with a field error, not a database error (500)."""
+
+    NUTRITION = {"calories": 100, "proteins": 5, "fats": 3, "carbohydrates": 10}
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+
+    def test_create_product_with_taken_name(self):
+        Product.objects.create(name="Oats", owner=self.user, **self.NUTRITION)
+
+        response = self.client.post(reverse("product-list"), {"name": "Oats", **self.NUTRITION})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+
+    def test_rename_product_to_taken_name(self):
+        Product.objects.create(name="Oats", owner=self.user, **self.NUTRITION)
+        rice = Product.objects.create(name="Rice", owner=self.user, **self.NUTRITION)
+
+        response = self.client.put(reverse("product-detail", args=[rice.id]), {"name": "Oats"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+
+    def test_same_name_as_another_users_product_is_allowed(self):
+        other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
+        Product.objects.create(name="Oats", owner=other, **self.NUTRITION)
+
+        response = self.client.post(reverse("product-list"), {"name": "Oats", **self.NUTRITION})
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_create_dish_with_taken_name(self):
+        Dish.objects.create(name="Soup", owner=self.user, **self.NUTRITION)
+
+        response = self.client.post(reverse("dish-list"), {"name": "Soup", **self.NUTRITION})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+
+    def test_rename_dish_to_taken_name(self):
+        Dish.objects.create(name="Soup", owner=self.user, **self.NUTRITION)
+        salad = Dish.objects.create(name="Salad", owner=self.user, **self.NUTRITION)
+
+        response = self.client.put(reverse("dish-detail", args=[salad.id]), {"name": "Soup"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)

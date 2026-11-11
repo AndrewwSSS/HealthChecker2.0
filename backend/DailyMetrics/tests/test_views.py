@@ -57,3 +57,32 @@ class DailyMetricsViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("results", response.data)
         self.assertEqual(len(response.data["results"]), 1)
+
+
+class MeasurementTypeDuplicateNameTests(APITestCase):
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+
+    def _create(self, name):
+        return MeasurementType.objects.create(name=name, unit="cm", category=MeasurementType.BODY, owner=self.user)
+
+    def test_create_measurement_type_with_taken_own_name(self):
+        self._create("Waist")
+        data = {"name": "Waist", "unit": "cm", "category": MeasurementType.BODY}
+
+        response = self.client.post(reverse("measurement-type-list-create"), data)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+
+    def test_rename_measurement_type_to_taken_own_name(self):
+        self._create("Waist")
+        hips = self._create("Hips")
+
+        response = self.client.put(
+            reverse("measurement-type-detail", args=[hips.id]), {"name": "Waist"}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)

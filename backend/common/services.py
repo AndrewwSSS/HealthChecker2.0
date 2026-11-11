@@ -1,7 +1,9 @@
 from typing import Any, Dict, List, Tuple
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from common.types import DjangoModelType
 
@@ -77,7 +79,11 @@ def model_update(
                 update_fields.append("updated_at")
                 instance.updated_at = timezone.now()  # type: ignore
 
-        instance.full_clean()
+        try:
+            instance.full_clean()
+        except DjangoValidationError as exc:
+            # DRF only turns its own ValidationError into a 400; Django's would be a 500.
+            raise ValidationError(exc.message_dict)
         # Update only the fields that are meant to be updated.
         # Django docs reference:
         # https://docs.djangoproject.com/en/dev/ref/models/instances/#specifying-which-fields-to-save

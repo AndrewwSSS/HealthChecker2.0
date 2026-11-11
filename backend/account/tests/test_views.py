@@ -86,6 +86,16 @@ class UserAdminEndpointsTests(APITestCase):
             username="admin", email="admin@example.com", password="Pass-12345", is_staff=True
         )
 
+    def test_admin_rename_to_taken_username_returns_400(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.post(reverse("user-update", args=[self.other.id]), {"username": "normal"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("username", response.data)
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.username, "other")
+
     def test_normal_user_cannot_list_users(self):
         self.client.force_authenticate(self.user)
         response = self.client.get(reverse("user-list"))
