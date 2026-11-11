@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from django.db.models import Avg, Max, Min, Q, QuerySet
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from DailyMetrics.models import MeasurementType, MeasurementValue
 
@@ -18,7 +19,7 @@ def measurement_analytics(*, user, measurement_type_id: int, date_from: date = N
     )
 
     if date_to is None:
-        date_to = date.today()
+        date_to = timezone.localdate()
     if date_from is None:
         date_from = date_to - timedelta(days=30)
 

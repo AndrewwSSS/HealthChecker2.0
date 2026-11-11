@@ -291,3 +291,26 @@ class TrainingListFilterTests(APITestCase):
             with self.subTest(params):
                 response = self.client.get(reverse("training-list-create"), params)
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ExerciseDuplicateNameTests(APITestCase):
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+
+    def test_create_exercise_with_taken_own_name(self):
+        Exercise.objects.create(name="My Squat", owner=self.user)
+
+        response = self.client.post(reverse("exercise-list-create"), {"name": "My Squat"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)
+
+    def test_rename_exercise_to_taken_own_name(self):
+        Exercise.objects.create(name="My Squat", owner=self.user)
+        lunge = Exercise.objects.create(name="My Lunge", owner=self.user)
+
+        response = self.client.put(reverse("exercise-detail", args=[lunge.id]), {"name": "My Squat"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("name", response.data)

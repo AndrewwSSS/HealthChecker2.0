@@ -30,6 +30,7 @@ export function AuthProvider({ children }) {
       try {
         const { data } = await authApi.refresh(refreshToken);
         window.__accessToken = data.access;
+        if (data.refresh) localStorage.setItem('refreshToken', data.refresh);
         const meRes = await authApi.getMe();
         setUser(meRes.data);
       } catch {

@@ -1,12 +1,11 @@
-from datetime import datetime
-
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from meal.models import Meal, SavedMeal
 
 
 def meal_list(*, user, filters: dict = None) -> QuerySet[Meal]:
-    now = datetime.now()
+    now = timezone.localdate()
     qs = Meal.objects.filter(user=user)
 
     if not filters:

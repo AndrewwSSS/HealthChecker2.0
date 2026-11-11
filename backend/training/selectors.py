@@ -1,4 +1,5 @@
 from django.db.models import Q, QuerySet
+from django.shortcuts import get_object_or_404
 
 from training.models import Exercise, SavedTraining, Training
 
@@ -33,7 +34,6 @@ def training_list(*, user, filters: dict = None) -> QuerySet[Training]:
 
 
 def training_detail(*, user, training_id: int) -> Training:
-    from django.shortcuts import get_object_or_404
     return get_object_or_404(Training, id=training_id, user=user)
 
 

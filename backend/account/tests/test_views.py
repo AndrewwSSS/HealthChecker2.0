@@ -4,6 +4,7 @@ from django.db import IntegrityError
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import AccessToken
 
 from account.models import Account
 
@@ -85,6 +86,16 @@ class UserAdminEndpointsTests(APITestCase):
         self.admin = Account.objects.create_user(
             username="admin", email="admin@example.com", password="Pass-12345", is_staff=True
         )
+
+    def test_admin_rename_to_taken_username_returns_400(self):
+        self.client.force_authenticate(self.admin)
+
+        response = self.client.post(reverse("user-update", args=[self.other.id]), {"username": "normal"})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("username", response.data)
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.username, "other")
 
     def test_normal_user_cannot_list_users(self):
         self.client.force_authenticate(self.user)
@@ -228,3 +239,26 @@ class UserUpdatePasswordApiTests(APITestCase):
                 self.assertIn("new_password", response.data)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("Old-pass-123"))
+
+
+class TokenTests(APITestCase):
+    """The frontend relies on this: short access tokens and a new refresh token on each refresh."""
+
+    def setUp(self):
+        Account.objects.create_user(username="u", email="u@t.com", password="Pass-12345")
+        response = self.client.post(reverse("token_obtain_pair"), {"username": "u", "password": "Pass-12345"})
+        self.tokens = response.data
+
+    def test_access_token_lasts_15_minutes(self):
+        token = AccessToken(self.tokens["access"])
+
+        self.assertEqual(token["exp"] - token["iat"], 15 * 60)
+
+    def test_refresh_returns_a_new_working_refresh_token(self):
+        response = self.client.post(reverse("token_refresh"), {"refresh": self.tokens["refresh"]})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("access", response.data)
+        self.assertNotEqual(response.data["refresh"], self.tokens["refresh"])
+        again = self.client.post(reverse("token_refresh"), {"refresh": response.data["refresh"]})
+        self.assertEqual(again.status_code, status.HTTP_200_OK)

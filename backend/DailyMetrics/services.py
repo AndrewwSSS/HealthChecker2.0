@@ -28,6 +28,8 @@ def daily_metrics_update(*, date: date, user, data: dict) -> DailyMetricsRecord:
 def measurement_type_create(*, user, name: str, unit: str, category: str, description: str = "") -> MeasurementType:
     if MeasurementType.objects.filter(owner__isnull=True, name=name).exists():
         raise ValidationError(f"'{name}' is already a system measurement type.")
+    if MeasurementType.objects.filter(owner=user, name=name).exists():
+        raise ValidationError({"name": ["You already have a measurement type with this name."]})
     return MeasurementType.objects.create(
         owner=user, name=name, unit=unit, category=category, description=description
     )
@@ -37,6 +39,8 @@ def measurement_type_update(*, measurement_type: MeasurementType, name: str = No
     if name is not None and name != measurement_type.name:
         if MeasurementType.objects.filter(owner__isnull=True, name=name).exists():
             raise ValidationError(f"'{name}' is already a system measurement type.")
+        if MeasurementType.objects.filter(owner=measurement_type.owner, name=name).exists():
+            raise ValidationError({"name": ["You already have a measurement type with this name."]})
         measurement_type.name = name
     if unit is not None:
         measurement_type.unit = unit

@@ -4,7 +4,9 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from account.models import Account
+from DailyMetrics.models import DailyMetricsRecord, MeasurementValue
 from GoalRecords.models import DailyGoalRecord
+from meal.models import Meal
 
 
 # Maps goal_type to the annotated field name on a Meal with_totals() queryset
@@ -45,9 +47,6 @@ def goal_list(*, user: Account, filters: dict = None) -> QuerySet[DailyGoalRecor
 
 
 def goal_statistics(*, user: Account, for_date: date = None) -> dict:
-    from DailyMetrics.models import DailyMetricsRecord, MeasurementValue
-    from meal.models import Meal
-
     if for_date is None:
         for_date = timezone.now().date()
 

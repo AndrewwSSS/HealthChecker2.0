@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
@@ -20,6 +21,8 @@ from training.models import (
 def exercise_create(*, user, name: str, description: str = "", uses_weight: bool = False, uses_reps: bool = True, uses_duration: bool = False) -> Exercise:
     if Exercise.objects.filter(owner__isnull=True, name=name).exists():
         raise ValidationError(f"'{name}' is already a system exercise.")
+    if Exercise.objects.filter(owner=user, name=name).exists():
+        raise ValidationError({"name": ["You already have an exercise with this name."]})
     return Exercise.objects.create(
         owner=user,
         name=name,
@@ -34,6 +37,8 @@ def exercise_update(*, exercise: Exercise, name: str = None, description: str = 
     if name is not None and name != exercise.name:
         if Exercise.objects.filter(owner__isnull=True, name=name).exists():
             raise ValidationError(f"'{name}' is already a system exercise.")
+        if Exercise.objects.filter(owner=exercise.owner, name=name).exists():
+            raise ValidationError({"name": ["You already have an exercise with this name."]})
         exercise.name = name
     if description is not None:
         exercise.description = description
@@ -95,7 +100,6 @@ def training_delete_photo(*, photo_id: int, user) -> None:
 # ---------------------------------------------------------------------------
 
 def training_add_exercise(*, training: Training, exercise_id: int, user) -> TrainingExercise:
-    from django.db.models import Q
     exercise = get_object_or_404(
         Exercise,
         Q(owner__isnull=True) | Q(owner=user),
@@ -195,7 +199,6 @@ def saved_training_delete(*, saved_training_id: int, user) -> None:
 
 
 def training_create_from_saved(*, saved_training_id: int, user, training_type: str = Training.OTHER, started_at=None) -> Training:
-    from django.db.models import Q
     saved = get_object_or_404(
         SavedTraining,
         Q(user=user) | Q(is_public=True),

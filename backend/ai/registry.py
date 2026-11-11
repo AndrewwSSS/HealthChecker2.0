@@ -12,6 +12,9 @@ def get_ai_provider() -> BaseAIProvider:
     """
     provider_name = getattr(settings, "AI_PROVIDER", "openai")
 
+    # Imported here on purpose: only the chosen provider's SDK is loaded
+    # (tests use the stub and never load the openai package).
+
     if provider_name == "stub":
         from ai.stub_provider import StubAIProvider
         return StubAIProvider()

@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
+from common.validators import validate_photo_size
 from training.models import Approach, Exercise, SavedTraining, Training, TrainingExercise
 from training.selectors import exercise_list, saved_training_list, training_detail, training_list
 from training.services import (
@@ -213,7 +214,7 @@ class TrainingDetailApi(ApiAuthMixin, APIView):
 
 class TrainingPhotoApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        photo = serializers.ImageField()
+        photo = serializers.ImageField(validators=[validate_photo_size])
 
     def post(self, request, training_id: int) -> Response:
         training = training_detail(user=request.user, training_id=training_id)

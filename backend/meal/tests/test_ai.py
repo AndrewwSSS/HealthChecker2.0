@@ -93,8 +93,7 @@ class MealAnalyzePhotoViewTests(APITestCase):
 
     def test_analyze_photo_rejects_too_big_photo(self):
         from unittest import mock
-        from meal.views import MealAnalyzePhotoApi
-        with mock.patch.object(MealAnalyzePhotoApi, "MAX_PHOTO_BYTES", 100):
+        with mock.patch("common.validators.MAX_PHOTO_BYTES", 100):
             response = self._post_photo(self._create_meal())
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("10 MB", str(response.data["photo"]))

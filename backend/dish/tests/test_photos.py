@@ -1,4 +1,5 @@
 import io
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -95,6 +96,16 @@ class ProductPhotoTests(APITestCase):
         self.assertIsNotNone(response.data["photo"])
 
 
+    @mock.patch("common.validators.MAX_PHOTO_BYTES", 100)
+    def test_create_product_rejects_too_big_photo(self):
+        data = {"name": "Steak", "calories": 250, "proteins": 26, "fats": 15, "carbohydrates": 0, "photo": _make_image()}
+        response = self.client.post(reverse("product-list"), data, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("10 MB", str(response.data["photo"]))
+        self.assertFalse(Product.objects.filter(name="Steak").exists())
+
+
 class DishPhotoTests(APITestCase):
     def setUp(self):
         self.user = Account.objects.create_user(
@@ -170,3 +181,12 @@ class DishPhotoTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("photo", response.data)
         self.assertIsNotNone(response.data["photo"])
+
+    @mock.patch("common.validators.MAX_PHOTO_BYTES", 100)
+    def test_create_dish_rejects_too_big_photo(self):
+        data = {"name": "Caesar Salad", "calories": 300, "proteins": 20, "fats": 15, "carbohydrates": 10, "photo": _make_image("dish.jpg")}
+        response = self.client.post(reverse("dish-list"), data, format="multipart")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("10 MB", str(response.data["photo"]))
+        self.assertFalse(Dish.objects.filter(name="Caesar Salad").exists())

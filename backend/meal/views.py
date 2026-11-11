@@ -1,5 +1,5 @@
-from datetime import datetime
-
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
@@ -7,6 +7,8 @@ from rest_framework.views import APIView
 
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
+from common.throttles import AiRateThrottle
+from common.validators import validate_photo_size
 from meal.models import Meal, MealType
 from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
 from meal.services import (
@@ -30,10 +32,8 @@ from meal.selectors import meal_list, saved_meal_list
 
 class MealCreateApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        date = serializers.DateTimeField(
-            default_timezone=datetime.now().astimezone().tzinfo,
-            default=datetime.now().astimezone(),
-        )
+        # A callable, so "now" is taken on each request, not once at import.
+        date = serializers.DateTimeField(default=timezone.now)
         meal_type = serializers.ChoiceField(
             choices=MealType.choices, default=MealType.SNACK
         )
@@ -196,7 +196,6 @@ class SavedMealListCreateApi(ApiAuthMixin, APIView):
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        from django.shortcuts import get_object_or_404
         meal = get_object_or_404(Meal, id=serializer.validated_data["meal_id"], user=request.user)
 
         saved_meal = saved_meal_create_from_meal(
@@ -215,10 +214,8 @@ class SavedMealDetailApi(ApiAuthMixin, APIView):
 
 class SavedMealLoadApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        date = serializers.DateTimeField(
-            default_timezone=datetime.now().astimezone().tzinfo,
-            default=datetime.now().astimezone(),
-        )
+        # A callable, so "now" is taken on each request, not once at import.
+        date = serializers.DateTimeField(default=timezone.now)
         meal_type = serializers.ChoiceField(
             choices=MealType.choices, default=MealType.SNACK
         )
@@ -243,16 +240,11 @@ class SavedMealLoadApi(ApiAuthMixin, APIView):
 class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
     """Returns the AI's guess for a meal photo. Nothing is saved until the user applies it."""
 
-    MAX_PHOTO_BYTES = 10 * 1024 * 1024
+    throttle_classes = (AiRateThrottle,)
 
     class InputSerializer(serializers.Serializer):
-        photo = serializers.ImageField()
-
-        def validate_photo(self, photo):
-            # The whole photo is read into memory and sent to the AI provider.
-            if photo.size > MealAnalyzePhotoApi.MAX_PHOTO_BYTES:
-                raise serializers.ValidationError("The photo must be 10 MB or smaller.")
-            return photo
+        # The whole photo is read into memory and sent to the AI provider.
+        photo = serializers.ImageField(validators=[validate_photo_size])
 
     class OutputSerializer(serializers.Serializer):
         calories = serializers.IntegerField()
@@ -262,7 +254,6 @@ class MealAnalyzePhotoApi(ApiAuthMixin, APIView):
         explanation = serializers.CharField()
 
     def post(self, request, meal_id: int) -> Response:
-        from django.shortcuts import get_object_or_404
         get_object_or_404(Meal, id=meal_id, user=request.user)
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -281,7 +272,6 @@ class MealUpdateAiNutritionApi(ApiAuthMixin, APIView):
         explanation = serializers.CharField(required=False, allow_blank=True, max_length=2000)
 
     def put(self, request, meal_id: int) -> Response:
-        from django.shortcuts import get_object_or_404
         meal = get_object_or_404(Meal, id=meal_id, user=request.user)
         serializer = self.InputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
