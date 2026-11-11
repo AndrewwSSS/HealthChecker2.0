@@ -5,7 +5,7 @@ from django.db import IntegrityError
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
 
 from account.models import Account
@@ -241,6 +241,57 @@ class UserUpdatePasswordApiTests(APITestCase):
                 self.assertIn("new_password", response.data)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("Old-pass-123"))
+
+
+class PasswordChangeSessionTests(APITestCase):
+    """Changing the password ends every session except the one that changed it."""
+
+    url = reverse("user-update-password")
+
+    def setUp(self):
+        Account.objects.create_user(username="me", email="me@example.com", password="Old-pass-123")
+        self.other = APIClient()  # another device, logged in too
+        self._login(self.other)
+        access = self._login(self.client)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.this_cookie = self.client.cookies[settings.REFRESH_COOKIE_NAME].value
+
+    def _login(self, client):
+        response = client.post(reverse("token_obtain_pair"), {"username": "me", "password": "Old-pass-123"})
+        return response.data["access"]
+
+    def _change(self, current="Old-pass-123"):
+        return self.client.post(self.url, {"current_password": current, "new_password": "New-pass-456"})
+
+    def _refresh(self, client, cookie=None):
+        if cookie is not None:
+            client.cookies[settings.REFRESH_COOKIE_NAME] = cookie
+        return client.post(reverse("token_refresh"))
+
+    def test_other_devices_are_logged_out(self):
+        self.assertEqual(self._change().status_code, status.HTTP_200_OK)
+
+        self.assertEqual(self._refresh(self.other).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_this_device_gets_a_new_session(self):
+        response = self._change()
+
+        self.assertIn("access", response.data)
+        self.assertNotIn("refresh", response.data)
+        new_cookie = response.cookies[settings.REFRESH_COOKIE_NAME]
+        self.assertTrue(new_cookie["httponly"])
+        self.assertNotEqual(new_cookie.value, self.this_cookie)
+        self.assertEqual(self._refresh(self.client).status_code, status.HTTP_200_OK)
+
+    def test_old_cookie_of_this_device_stops_working(self):
+        self._change()
+
+        self.assertEqual(self._refresh(APIClient(), self.this_cookie).status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_wrong_current_password_ends_nothing(self):
+        self.assertEqual(self._change(current="wrong").status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.assertEqual(self._refresh(self.other).status_code, status.HTTP_200_OK)
 
 
 class TokenTests(APITestCase):

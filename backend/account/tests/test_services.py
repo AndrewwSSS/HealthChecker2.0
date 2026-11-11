@@ -1,6 +1,9 @@
 from django.test import TestCase
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from account.models import Account
-from account.services import user_create, user_update
+from account.services import user_create, user_sessions_end, user_update
 
 
 class AccountServiceTests(TestCase):
@@ -33,3 +36,28 @@ class AccountServiceTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.email, "new@example.com")
         self.assertEqual(user.bio, "Runs every morning.")
+
+
+class UserSessionsEndTests(TestCase):
+    def setUp(self):
+        self.user = Account.objects.create_user(username="me", email="me@example.com", password="Pass-12345")
+        self.other = Account.objects.create_user(username="other", email="o@example.com", password="Pass-12345")
+
+    def test_blacklists_all_of_the_users_tokens_only(self):
+        mine = [RefreshToken.for_user(self.user) for _ in range(3)]
+        theirs = RefreshToken.for_user(self.other)
+
+        user_sessions_end(user=self.user)
+
+        blacklisted = set(BlacklistedToken.objects.values_list("token__jti", flat=True))
+        self.assertEqual(blacklisted, {t["jti"] for t in mine})
+        self.assertNotIn(theirs["jti"], blacklisted)
+
+    def test_running_twice_is_safe(self):
+        token = RefreshToken.for_user(self.user)
+        token.blacklist()
+
+        user_sessions_end(user=self.user)
+        user_sessions_end(user=self.user)
+
+        self.assertEqual(BlacklistedToken.objects.count(), 1)

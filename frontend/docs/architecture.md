@@ -46,6 +46,7 @@ Page scripts can't read the cookie, so an XSS bug can't steal it. Requests to th
 
 - **Session restore.** On start, `AuthContext` calls `refreshAccessToken()` and loads `/api/v1/me/` before the app renders.
 - **Log out.** Calls `/api/v1/token/logout/`, which blacklists the cookie's token and deletes the cookie, then clears the tab (even if that request fails). Other open tabs notice when their next refresh fails, within 15 minutes.
+- **Password change.** The server ends every session (blacklists all refresh tokens) and starts a new one for this tab: a new access token in the response and a new cookie. Other devices are logged out within 15 minutes, when their access token runs out.
 - **`auth:logout` event.** The API client fires it when a refresh fails; `AuthContext` listens and clears the session. This keeps the API layer independent from React.
 
 ## State

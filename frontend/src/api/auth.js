@@ -18,6 +18,8 @@ export const authApi = {
   updateMe: (data) =>
     api.post('/api/v1/me/update/', data),
 
+  // Ends all other sessions; the response starts a new one for this tab
+  // (access token in the body, refresh token cookie, hence withCredentials).
   changePassword: (data) =>
-    api.post('/api/v1/me/change_password', data),
+    api.post('/api/v1/me/change_password', data, { withCredentials: true }),
 };

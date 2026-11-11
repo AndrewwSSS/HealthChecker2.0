@@ -69,9 +69,12 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // Only passwords here, so nothing is cleaned.
-  const changePassword = async ({ current_password, new_password }) =>
-    authApi.changePassword({ current_password, new_password });
+  // Only passwords here, so nothing is cleaned. The server ends every other
+  // session and returns a new access token for this one.
+  const changePassword = async ({ current_password, new_password }) => {
+    const { data } = await authApi.changePassword({ current_password, new_password });
+    if (data?.access) window.__accessToken = data.access;
+  };
 
   return (
     <AuthContext.Provider

@@ -219,7 +219,15 @@ class UserUpdatePasswordApi(ApiAuthMixin, APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        return Response({"detail": "Password updated successfully"})
+        # All sessions were ended; this one continues with new tokens.
+        refresh = RefreshToken.for_user(request.user)
+        response = Response({
+            "detail": "Password updated successfully",
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        })
+        _set_refresh_cookie(response)
+        return response
 
 
 # --- Login session: access token in the body, refresh token in an HTTP-only cookie ---

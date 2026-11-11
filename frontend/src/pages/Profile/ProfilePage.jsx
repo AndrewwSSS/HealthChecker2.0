@@ -82,7 +82,7 @@ export default function ProfilePage() {
         new_password: passwords.new_password,
       });
       setPasswords(EMPTY_PASSWORDS);
-      showPasswordNotice('Password changed.', 'system');
+      showPasswordNotice('Password changed. Other devices have been logged out.', 'system');
     } catch (err) {
       showPasswordNotice(apiErrorMessage(err, 'Could not change the password. Please try again.'));
     } finally {
