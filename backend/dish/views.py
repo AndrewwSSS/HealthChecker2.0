@@ -9,7 +9,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from ai.registry import get_ai_provider
 from common.mixins import ApiAuthMixin
-from common.throttles import AiRateThrottle
+from common.throttles import AiThrottleMixin
 from common.validators import validate_photo_size
 from dish.models import Dish, Product
 from dish.selectors import dish_list, product_list
@@ -152,9 +152,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 
-class DishSuggestNutritionApi(ApiAuthMixin, APIView):
-    throttle_classes = (AiRateThrottle,)
-
+class DishSuggestNutritionApi(ApiAuthMixin, AiThrottleMixin, APIView):
     class OutputSerializer(serializers.Serializer):
         calories = serializers.IntegerField()
         proteins = serializers.IntegerField()

@@ -3,13 +3,14 @@ from datetime import datetime
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from account.models import Account
+from common.throttles import ai_limit_message
 from dish.models import Dish
 from meal.services import meal_create
 
@@ -43,6 +44,15 @@ class AiRateThrottleTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertIn("Retry-After", response.headers)
 
+    def test_limit_message_is_readable(self):
+        for _ in range(2):
+            self.client.post(self.dish_url)
+
+        detail = self.client.post(self.dish_url).data["detail"]
+
+        # Both requests were just now, so the next one is allowed in about an hour.
+        self.assertEqual(detail, "You've reached the limit of 2 AI requests per hour. Try again in 1 hour.")
+
     def test_both_ai_endpoints_share_one_limit(self):
         self.client.post(self.dish_url)
         self.client.post(self.meal_url, {"photo": _photo()}, format="multipart")
@@ -61,3 +71,28 @@ class AiRateThrottleTests(APITestCase):
         response = self.client.post(reverse("dish-suggest-nutrition", kwargs={"dish_id": dish.id}))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class AiLimitMessageTests(SimpleTestCase):
+    @override_settings(AI_RATE_LIMIT="20/hour")
+    def test_wait_in_words(self):
+        start = "You've reached the limit of 20 AI requests per hour. Try again"
+        cases = {
+            30: "in less than a minute",
+            60: "in 1 minute",
+            61: "in 2 minutes",
+            3412: "in 57 minutes",
+            3600: "in 1 hour",
+            7200: "in 2 hours",
+            None: "later",
+        }
+        for wait, words in cases.items():
+            with self.subTest(wait=wait):
+                self.assertEqual(ai_limit_message(wait), f"{start} {words}.")
+
+    @override_settings(AI_RATE_LIMIT="1/day")
+    def test_one_request_per_day(self):
+        self.assertEqual(
+            ai_limit_message(90000),
+            "You've reached the limit of 1 AI request per day. Try again in 25 hours.",
+        )
