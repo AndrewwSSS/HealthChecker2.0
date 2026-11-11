@@ -1,5 +1,4 @@
-from datetime import datetime
-
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
@@ -32,10 +31,8 @@ from meal.selectors import meal_list, saved_meal_list
 
 class MealCreateApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        date = serializers.DateTimeField(
-            default_timezone=datetime.now().astimezone().tzinfo,
-            default=datetime.now().astimezone(),
-        )
+        # A callable, so "now" is taken on each request, not once at import.
+        date = serializers.DateTimeField(default=timezone.now)
         meal_type = serializers.ChoiceField(
             choices=MealType.choices, default=MealType.SNACK
         )
@@ -217,10 +214,8 @@ class SavedMealDetailApi(ApiAuthMixin, APIView):
 
 class SavedMealLoadApi(ApiAuthMixin, APIView):
     class InputSerializer(serializers.Serializer):
-        date = serializers.DateTimeField(
-            default_timezone=datetime.now().astimezone().tzinfo,
-            default=datetime.now().astimezone(),
-        )
+        # A callable, so "now" is taken on each request, not once at import.
+        date = serializers.DateTimeField(default=timezone.now)
         meal_type = serializers.ChoiceField(
             choices=MealType.choices, default=MealType.SNACK
         )

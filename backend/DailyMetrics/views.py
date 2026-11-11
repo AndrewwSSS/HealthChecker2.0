@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -41,7 +39,7 @@ class DailyMetricsListApi(ApiAuthMixin, APIView):
         max_limit = 100
 
     def get(self, request):
-        today = datetime.now().date()
+        today = timezone.localdate()
         records = DailyMetricsRecord.objects.filter(
             user=request.user,
             date__year=today.year,
@@ -61,7 +59,7 @@ class DailyMetricsUpdateApi(ApiAuthMixin, APIView):
     def post(self, request):
         record = get_object_or_404(
             DailyMetricsRecord,
-            date=request.data.get("date", timezone.now().date()),
+            date=request.data.get("date", timezone.localdate()),
             user=request.user
         )
 

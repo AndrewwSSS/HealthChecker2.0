@@ -326,3 +326,30 @@ class MealDuplicateTests(APITestCase):
         self.client.force_authenticate(user=other)
         response = self.client.post(reverse("saved-meals-list-create"), {"meal_id": other_meal.id, "name": "Lunch"})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+
+class MealDefaultDateTests(APITestCase):
+    """Without a date, a meal gets the time of the request, not of server start."""
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@t.com", password="pass")
+        self.client.force_authenticate(user=self.user)
+
+    def test_create_meal_without_date_uses_now(self):
+        before = timezone.now()
+
+        response = self.client.post(reverse("meals-create"), {"meal_type": "lunch"})
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertGreaterEqual(Meal.objects.get(user=self.user).date, before)
+
+    def test_load_saved_meal_without_date_uses_now(self):
+        saved = SavedMeal.objects.create(user=self.user, name="Template")
+        before = timezone.now()
+
+        response = self.client.post(
+            reverse("saved-meal-load", kwargs={"saved_meal_id": saved.id}), {"meal_type": "lunch"}
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertGreaterEqual(Meal.objects.get(user=self.user).date, before)
