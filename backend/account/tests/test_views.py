@@ -315,7 +315,9 @@ class TokenTests(APITestCase):
     def test_access_token_lasts_15_minutes(self):
         token = AccessToken(self.login.data["access"])
 
-        self.assertEqual(token["exp"] - token["iat"], 15 * 60)
+        # "iat" comes from the refresh token, "exp" is set a moment later, so a
+        # second can tick over between them.
+        self.assertAlmostEqual(token["exp"] - token["iat"], 15 * 60, delta=1)
 
     def test_login_puts_refresh_token_only_in_a_safe_cookie(self):
         self.assertNotIn("refresh", self.login.data)
