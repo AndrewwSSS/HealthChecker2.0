@@ -30,7 +30,9 @@ CORS_ALLOW_CREDENTIALS = True
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-    )
+    ),
+    # Turns a broken unique rule (two identical requests at once) into a 400.
+    "EXCEPTION_HANDLER": "common.exception_handler.exception_handler",
 }
 
 # Short access tokens: the frontend gets a new one with the refresh token on a 401.
