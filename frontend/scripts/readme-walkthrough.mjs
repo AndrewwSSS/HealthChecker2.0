@@ -1,6 +1,7 @@
-// Records the README walkthrough with the demo account, as docs/screenshots/walkthrough.gif
-// and walkthrough.mp4 (smoother; GitHub plays it only when uploaded through the website):
-// dashboard → add a snack → goals → weight chart. The snack it adds is deleted again at the end.
+// Records the README walkthrough video (docs/screenshots/walkthrough.mp4) with the demo account.
+// GitHub plays it only when uploaded through the website: drag it into an issue's text box and put
+// the link it creates in README.md.
+// dashboard → add a snack → goals → a strength training → weight chart. The snack it adds is deleted again at the end.
 // Needs the app running (make up), the demo data (make demo) and ffmpeg. From the repo root:
 //   node frontend/scripts/readme-walkthrough.mjs
 import { execFileSync } from 'node:child_process';
@@ -10,7 +11,6 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
-const gif = path.join(repoRoot, 'docs', 'screenshots', 'walkthrough.gif');
 const mp4 = path.join(repoRoot, 'docs', 'screenshots', 'walkthrough.mp4');
 const base = `http://localhost:${process.env.FRONTEND_HOST_PORT || 3000}`;
 const size = { width: 1280, height: 800 };
@@ -107,6 +107,23 @@ try {
   await page.getByText('Stay under 2,300 kcal').first().waitFor();
   await pause(2200);
 
+  // Trainings: open a strength session and scroll through its sets.
+  await click(page.getByRole('link', { name: 'Trainings' }).first());
+  const type = page.getByLabel('Type').first();
+  await type.waitFor();
+  await pause(700);
+  const typeBox = await type.boundingBox();
+  await glide(typeBox.x + typeBox.width / 2, typeBox.y + typeBox.height / 2);
+  await type.selectOption('power');
+  const powerHeading = page.getByRole('heading', { name: 'Power' }).first();
+  await powerHeading.waitFor();
+  await pause(800);
+  const session = powerHeading.locator('xpath=ancestor::*[.//button[normalize-space()="Show exercises"]][1]');
+  await click(session.getByRole('button', { name: 'Show exercises' }));
+  await pause(700);
+  await page.evaluate(() => window.scrollBy({ top: 520, behavior: 'smooth' }));
+  await pause(2000);
+
   // Metrics: the weight chart.
   await click(page.getByRole('link', { name: 'Metrics' }).first());
   await click(page.getByRole('button', { name: 'Charts' }).or(page.getByRole('tab', { name: 'Charts' })).first());
@@ -128,17 +145,10 @@ try {
 
   execFileSync('ffmpeg', [
     '-y', '-loglevel', 'error', '-ss', String(trimStart), '-t', String(length), '-i', video,
-    // Smooth but small: 15 fps, 640 px wide, one palette, only changed areas redrawn.
-    '-vf', 'fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
-    '-loop', '0', gif,
-  ]);
-  execFileSync('ffmpeg', [
-    '-y', '-loglevel', 'error', '-ss', String(trimStart), '-t', String(length), '-i', video,
     // H.264 that every browser plays; full size, 30 fps, no sound.
     '-vf', 'fps=30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart', '-an', mp4,
   ]);
-  console.log(gif);
   console.log(mp4);
 } finally {
   await browser.close();

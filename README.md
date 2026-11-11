@@ -4,7 +4,7 @@ A health tracker for meals, workouts, body measurements and goals. I designed an
 
 **Django · Django REST Framework · PostgreSQL · React · Tailwind CSS · OpenAI API · Docker**
 
-https://github.com/user-attachments/assets/b66914dc-8078-4757-aa0a-03a6e947f2aa
+https://github.com/user-attachments/assets/2b24a5d3-4167-4e33-8255-09f91625cb99
 
 ## Features
 
