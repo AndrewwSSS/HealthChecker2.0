@@ -4,6 +4,7 @@ import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
 import { metricsApi } from '../../api/metrics';
 import { localToday, localTodayRange } from '../../utils/dates';
+import { progressBarProps } from '../Goals/goalFormat';
 import {
   Button, Chip, FieldGroup, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Tile, Window,
 } from '../../ui-kit';
@@ -74,7 +75,7 @@ export default function Dashboard() {
         if (goalStatsRes.status === 'fulfilled') {
           const map = {};
           for (const s of (goalStatsRes.value.data.statistics || [])) {
-            map[s.goal_id] = s.actual_value;
+            map[s.goal_id] = s;
           }
           setGoalStatsMap(map);
         }
@@ -191,11 +192,7 @@ export default function Dashboard() {
           ) : (
             <div className="grid gap-3.5">
               {goals.slice(0, 4).map((g) => (
-                <ProgressBar
-                  key={g.id}
-                  label={g.name}
-                  value={g.target_value > 0 ? (goalStatsMap[g.id] ?? 0) / g.target_value : 0}
-                />
+                <ProgressBar key={g.id} label={g.name} {...progressBarProps(goalStatsMap[g.id])} />
               ))}
             </div>
           )}
