@@ -1,5 +1,7 @@
 # HealthChecker
 
+[![CI](https://github.com/AndrewwSSS/HealthChecker2.0/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AndrewwSSS/HealthChecker2.0/actions/workflows/ci.yml?query=branch%3Adevelop)
+
 A health tracker for meals, workouts, body measurements and goals. I designed and built it end to end: the database, the REST API, the React interface, the AI features and the Docker setup.
 
 **Django · Django REST Framework · PostgreSQL · React · Tailwind CSS · OpenAI API · Docker**
