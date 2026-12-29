@@ -40,3 +40,10 @@ export const progressBarProps = (stat) => {
   else if (percent > 100) valueText = `${Math.round(percent)}%`; // e.g. 120% of a limit
   return { value: percent / 100, tone: statusTone(stat?.status), valueText };
 };
+
+/** Where a goal stands, e.g. "82.5 → 78 kg" on the way down or "6,200 / 10,000 steps". */
+export const goalValueText = (goal, stat) => {
+  if (stat?.actual_value == null) return 'No data';
+  const [now, target] = [stat.actual_value, goal.target_value].map((n) => formatGoalValue(n, goal.goal_type));
+  return `${now} ${goal.direction === 'decrease' ? '→' : '/'} ${target} ${GOAL_TYPE_UNITS[goal.goal_type] || ''}`;
+};

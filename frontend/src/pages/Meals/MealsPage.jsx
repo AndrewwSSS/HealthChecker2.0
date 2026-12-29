@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { mealsApi } from '../../api/meals';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
@@ -34,6 +35,8 @@ const formatDay = (d) =>
 export default function MealsPage() {
   const { registerFab } = useFabContext();
   const toast = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('daily');
 
   // Daily meals. "view" = what is shown; "reload" refreshes it after a change without a spinner.
@@ -48,7 +51,7 @@ export default function MealsPage() {
   const [saved, setSaved] = useState({ loaded: false, items: [], failed: false });
 
   // Dialogs
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(Boolean(location.state?.create));
   const [newType, setNewType] = useState('breakfast');
   const [createError, setCreateError] = useState('');
   const [addFor, setAddFor] = useState(null); // { meal, type }
@@ -63,6 +66,11 @@ export default function MealsPage() {
   const [deleteMeal, setDeleteMeal] = useState(null);
   const [deleteTemplate, setDeleteTemplate] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // Opened from the Dashboard's quick action. Cleared, so a reload doesn't open the dialog again.
+  useEffect(() => {
+    if (location.state?.create) navigate('.', { replace: true, state: null });
+  }, [location.state, navigate]);
 
   useEffect(() => {
     let cancelled = false;

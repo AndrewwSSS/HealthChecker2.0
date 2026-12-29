@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { goalsApi } from '../../api/goals';
 import { metricsApi } from '../../api/metrics';
 import { sanitizeFormData } from '../../utils/sanitize';
@@ -7,7 +8,7 @@ import { apiErrorMessage } from '../../utils/apiErrors';
 import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
+  ActionMenu, Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
   StatTile, StatusRibbon, Text, TextField, Window,
 } from '../../ui-kit';
 import {
@@ -29,6 +30,22 @@ const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 // "2026-12-31" → "Dec 31, 2026" (read as a calendar date, so no time-zone shift).
 const formatDate = (d) =>
   new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const isNumber = (v) => v !== '' && Number.isFinite(Number(v));
+
+/** Errors by field name; empty when the form is fine. Keys are in the order of the fields. */
+function validate(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = 'Enter a name for the goal.';
+  if (form.direction === 'decrease') {
+    if (!isNumber(form.start_value)) errors.start_value = 'Enter a number.';
+    else if (isNumber(form.target_value) && Number(form.start_value) <= Number(form.target_value)) {
+      errors.start_value = 'Must be higher than the target.';
+    }
+  }
+  if (!isNumber(form.target_value)) errors.target_value = 'Enter a number.';
+  return errors;
+}
 
 const TYPE_FILTER_OPTIONS = [
   { value: '', label: 'All types' },
@@ -81,10 +98,10 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
       </div>
 
       {showsPath ? (
-        // A goal going down shows its path, "95 → 90 kg"; where you are now is under the bar.
+        // Where you are now and where you are going, "82.5 → 78 kg"; the start is under the bar.
         <StatTile
           plain
-          value={formatGoalValue(goal.start_value, goal.goal_type)}
+          value={current == null ? '-' : formatGoalValue(current, goal.goal_type)}
           target={formatGoalValue(goal.target_value, goal.goal_type)}
           unit={unit}
           className="mt-3"
@@ -104,7 +121,7 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
       />
       {showsPath && (
         <div className="mt-1 flex justify-between gap-3 text-sm text-mist tabular-nums">
-          <span>{current == null ? 'Nothing recorded yet' : `Now ${formatGoalValue(current, goal.goal_type)} ${unit}`}</span>
+          <span>{current == null ? 'Nothing recorded yet' : `From ${formatGoalValue(goal.start_value, goal.goal_type)} ${unit}`}</span>
           {current != null && (
             <span>
               {current <= goal.target_value
@@ -117,13 +134,14 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
 
       <Text tone="muted" size="sm" className="mt-3">Started {formatDate(goal.start_date)}</Text>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex justify-between gap-2">
         <Button size="sm" variant="ghost" onClick={() => onEdit(goal)} aria-label={`Edit ${goal.name}`}>
           Edit
         </Button>
-        <Button size="sm" variant="danger" onClick={() => onDelete(goal)} aria-label={`Delete ${goal.name}`}>
-          Delete
-        </Button>
+        <ActionMenu
+          label={`More actions for ${goal.name}`}
+          items={[{ label: 'Delete', tone: 'danger', onSelect: () => onDelete(goal) }]}
+        />
       </div>
     </Window>
   );
@@ -138,6 +156,7 @@ export default function GoalsPage() {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const toast = useToast();
@@ -183,6 +202,7 @@ export default function GoalsPage() {
     setEditItem(null);
     setForm(emptyForm());
     setFormError('');
+    setFieldErrors({});
     setDialogOpen(true);
   };
 
@@ -200,29 +220,24 @@ export default function GoalsPage() {
       end_date: item.end_date || '',
     });
     setFormError('');
+    setFieldErrors({});
     setDialogOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const formElement = e.currentTarget;
     setFormError('');
-    if (!form.name.trim()) { setFormError('Name is required.'); return; }
-    if (form.target_value === '' || isNaN(Number(form.target_value))) {
-      setFormError('Target value must be a number.');
+    const errors = validate(form);
+    // Shown before focus moves, so screen readers read the error with the field.
+    flushSync(() => setFieldErrors(errors));
+    const [firstInvalid] = Object.keys(errors);
+    if (firstInvalid) {
+      formElement.elements[firstInvalid].focus();
       return;
     }
-    const isDecrease = form.direction === 'decrease';
-    if (isDecrease) {
-      if (form.start_value === '' || isNaN(Number(form.start_value))) {
-        setFormError('Start value must be a number.');
-        return;
-      }
-      if (Number(form.start_value) <= Number(form.target_value)) {
-        setFormError('The start value must be higher than the target.');
-        return;
-      }
-    }
 
+    const isDecrease = form.direction === 'decrease';
     const safe = sanitizeFormData({
       name: form.name,
       goal_type: form.goal_type,
@@ -262,7 +277,10 @@ export default function GoalsPage() {
     }
   };
 
-  const setField = (name) => (e) => setForm((p) => ({ ...p, [name]: e.target.value }));
+  const setField = (name) => (e) => {
+    setForm((p) => ({ ...p, [name]: e.target.value }));
+    setFieldErrors((p) => ({ ...p, [name]: undefined }));
+  };
 
   // A new goal suggests the usual direction for its type; an edited goal keeps its own.
   const setGoalType = (e) => {
@@ -325,14 +343,15 @@ export default function GoalsPage() {
         title={editItem ? 'Edit goal' : 'New goal'}
       >
         <form onSubmit={handleSave} noValidate className="grid gap-4">
-          {formError && <Alert>{formError}</Alert>}
-          <TextField label="Goal name" value={form.name} onChange={setField('name')} required maxLength={255} />
+          <TextField label="Goal name" name="name" error={fieldErrors.name} value={form.name} onChange={setField('name')} required maxLength={255} />
           <Select label="Goal type" options={TYPE_FORM_OPTIONS} value={form.goal_type} onChange={setGoalType} />
           <Select label="Direction" options={DIRECTION_OPTIONS} value={form.direction} onChange={setField('direction')} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             {form.direction === 'decrease' && (
               <TextField
                 label={`Start value (${unit})`}
+                name="start_value"
+                error={fieldErrors.start_value}
                 value={form.start_value}
                 onChange={setField('start_value')}
                 type="number"
@@ -343,6 +362,8 @@ export default function GoalsPage() {
             )}
             <TextField
               label={form.direction === 'limit' ? `Daily limit (${unit})` : `Target value (${unit})`}
+              name="target_value"
+              error={fieldErrors.target_value}
               value={form.target_value}
               onChange={setField('target_value')}
               type="number"
@@ -356,6 +377,7 @@ export default function GoalsPage() {
             <TextField label="Start date" type="date" value={form.start_date} onChange={setField('start_date')} />
             <TextField label="End date (optional)" type="date" value={form.end_date} onChange={setField('end_date')} />
           </div>
+          {formError && <Alert>{formError}</Alert>}
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
