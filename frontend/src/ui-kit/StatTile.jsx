@@ -9,20 +9,22 @@ import { cx } from './cx';
  *   (value, arrow, target, unit) instead of "92 kg".
  * @param {string} [label] E.g. "Today's calories".
  * @param {string} [to] Route to open on click.
+ * @param {'lg'|'md'} [size] md = a supporting number next to an lg one, e.g. protein next to calories.
  * @param {boolean} [plain] No box around it (e.g. the big value on a goal card).
  * @param {string} [className] Outer layout only.
  */
-export function StatTile({ value, unit, label, target, to, plain = false, className }) {
+export function StatTile({ value, unit, label, target, to, size = 'lg', plain = false, className }) {
   const unitText = unit && <span className="ml-1 text-base font-normal text-mist">{unit}</span>;
+  const number = cx('font-display leading-tight font-semibold tabular-nums', size === 'md' ? 'text-2xl sm:text-3xl' : 'text-4xl');
   const content = (
     <>
       {target == null ? (
-        <span className="font-display text-4xl leading-tight font-semibold text-frost tabular-nums">
+        <span className={cx(number, 'text-frost')}>
           {value}
           {unitText}
         </span>
       ) : (
-        <span className="flex flex-wrap items-baseline gap-x-3 font-display text-4xl leading-tight font-semibold tabular-nums">
+        <span className={cx(number, 'flex flex-wrap items-baseline gap-x-3')}>
           <span className="text-frost">{value}</span>
           {/* A drawn arrow, centred on the numbers (a → character sits on the baseline). */}
           <svg

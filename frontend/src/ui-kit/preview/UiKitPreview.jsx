@@ -128,6 +128,7 @@ export default function UiKitPreview() {
               <StatTile value={3} label="Meals today" to="/ui-kit" />
               <StatTile value={1} label="Trainings today" to="/ui-kit" />
               <StatTile value={4} label="Active goals" />
+              <StatTile size="md" value={69} unit="g" label="Protein (md)" />
             </div>
           </Window>
           <div className="grid gap-7 md:grid-cols-2">
