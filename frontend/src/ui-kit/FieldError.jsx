@@ -4,8 +4,9 @@
  */
 export function FieldError({ id, children }) {
   if (!children) return null;
+  // relative keeps the text above the shadow of the focused field.
   return (
-    <p id={id} className="text-sm text-danger">
+    <p id={id} className="relative text-sm text-danger">
       {children}
     </p>
   );
