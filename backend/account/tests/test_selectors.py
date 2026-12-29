@@ -30,3 +30,8 @@ class AccountSelectorTests(TestCase):
         users = user_list(filters={"username": "user1"})
         self.assertEqual(users.count(), 1)
         self.assertEqual(users.first(), self.user1)
+
+    def test_user_list_keeps_creation_order_after_an_update(self):
+        self.user1.save()
+
+        self.assertEqual(list(user_list()), [self.user1, self.user2])

@@ -26,7 +26,7 @@ MEASUREMENT_GOAL_TYPES = {
 
 
 def goal_list(*, user: Account, filters: dict = None) -> QuerySet[DailyGoalRecord]:
-    qs = DailyGoalRecord.objects.filter(user=user)
+    qs = DailyGoalRecord.objects.filter(user=user).order_by("id")
 
     if filters is None:
         return qs

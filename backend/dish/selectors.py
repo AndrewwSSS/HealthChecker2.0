@@ -5,7 +5,7 @@ from dish.models import Dish, Product
 
 
 def product_list(*, user: Account, filters: dict = None) -> QuerySet[Product]:
-    qs = Product.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True))
+    qs = Product.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by("name", "id")
 
     if not filters:
         return qs
@@ -32,7 +32,7 @@ def product_list(*, user: Account, filters: dict = None) -> QuerySet[Product]:
 
 
 def dish_list(*, user: Account, filters: dict = None) -> QuerySet[Dish]:
-    qs = Dish.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True))
+    qs = Dish.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by("name", "id")
 
     if not filters:
         return qs
