@@ -50,10 +50,10 @@ export function Tabs({ label, tabs, value, onChange, className, children }) {
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(t.value)}
               className={cx(
-                'cursor-pointer border px-4 py-1.5 font-display text-sm',
+                'cursor-pointer border px-4 py-1.5 font-display text-sm pointer-coarse:min-h-11',
                 'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold',
                 selected
-                  ? 'border-system bg-system/10 text-system text-shadow-glow'
+                  ? 'border-system bg-system/10 text-system'
                   : 'border-system/16 text-mist hover:border-system/55 hover:text-frost active:bg-system/16',
               )}
             >

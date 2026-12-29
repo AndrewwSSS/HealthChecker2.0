@@ -2,9 +2,9 @@
 
 The UI kit is the set of reusable components and design tokens that every page is built from. It lives in [`src/ui-kit/`](../src/ui-kit/) and is styled with Tailwind CSS.
 
-The kit carries the "System window" design: dark glass windows with glowing blue frames, a light-blue accent, a red one for warnings and a gold one for achievements. The reference mockups are in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/) (open them with any local static server, for example `python3 -m http.server` in that folder).
+The kit carries the "System window" design: quiet dark panels, one glowing window per page, a light-blue accent, a red one for warnings and a gold one for achievements. The first mockups, where every window glows, are in [`/mockups/solo-leveling/`](../../mockups/solo-leveling/) (open them with any local static server, for example `python3 -m http.server` in that folder).
 
-> **Status:** Tailwind, the design tokens and the first components (for the Login page) are done. See the **Status** column in [Components](#components).
+**Glow means "the System is speaking".** Only a page's main window, dialogs, notifications and warnings glow and have corner brackets. Everything else is quiet, so the main thing is easy to find.
 
 ## The rule: kit first
 
@@ -87,9 +87,8 @@ Tailwind's default color palette is switched off (`--color-*: initial`), so clas
 | `danger` | `#ff4060` | Warnings, failed goals, time running out |
 | `danger-deep` | `#3c0a18` | Background of danger windows |
 | `gold` | `#ffd27a` | Achieved goals, keyboard focus ring |
-| `aura` | `#8a6cff` | Page background glow only |
 
-Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't put `system-deep` or `aura` text on dark backgrounds.
+Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't put `system-deep` text on dark backgrounds. Field borders use `mist/65`, which keeps 3:1 contrast on every surface (WCAG 1.4.11).
 
 ### Type
 
@@ -109,12 +108,11 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 
 | Token | Value | Use for |
 | --- | --- | --- |
-| `shadow-glow` | blue edge + soft blue glow + dark drop shadow | Normal windows |
+| `shadow-glow` | blue edge + soft blue glow + dark drop shadow | `Window` `main` |
 | `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
 | `shadow-glow-danger` | the same in red | Warning windows |
 | `shadow-bar-system`, `shadow-bar-gold`, `shadow-bar-danger` | small glow under a progress fill | `ProgressBar` |
 | `inset-shadow-glow`, `inset-shadow-glow-danger` | soft inner glow | Window tags |
-| `text-shadow-glow` | soft blue text glow | Current link in the top bar |
 | `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
 | `ease-out-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Windows opening, bars filling |
 | `animate-window-open` | 720 ms: a thin line of light widens, then unfolds to full height | Windows appearing |
@@ -126,15 +124,14 @@ Styles that plain Tailwind classes can't express. They're defined with `@utility
 
 | Utility | What it draws | Used by |
 | --- | --- | --- |
-| `bg-system-grid` | Glows at the top and bottom corner, plus a faint 48 px grid | `PageTitle` | Page heading (h1) with an optional description and actions | `title`, `description`, `actions` | list pages | Done |
-| `Screen` |
-| `bg-scanlines` | Faint horizontal scanlines (as an overlay) | `Screen` |
-| `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` |
+| `bg-system-grid` | One glow at the top, plus a faint 48 px grid | `Screen` |
+| `anchored-menu` | Places a popover under its button; a bar at the bottom of the screen in browsers without anchor positioning (Firefox) | `ActionMenu` |
+| `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` (all but `default`) |
 | `brackets-<color>` | Color of the brackets, e.g. `brackets-danger` | `Window` |
 | `autofill-dark` | Covers the browser's yellow autofill background and keeps the text light | `TextField` |
 
 - **No rounded corners.** System windows are sharp. Only circles use `rounded-full`.
-- **Depth levels:** page (`void`) → window (`glass`, `shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.
+- **Depth levels:** page (`void`) → window (`glass`, thin border) → main window (`shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.
 
 ## Components
 
@@ -142,20 +139,22 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 
 | Component | What it is | Props / variants | Seen in mockup | Status |
 | --- | --- | --- | --- | --- |
-| `Screen` | Full-height dark page background (grid, glows, scanlines); sets body font and text color | `centered` | every page | Done |
-| `Window` | Glass panel with a glowing frame, corner brackets and the opening animation | `variant`: `default`, `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
+| `Screen` | Full-height dark page background (grid, glow); sets body font and text color | `centered` | every page | Done |
+| `PageTitle` | Page heading (h1) with an optional description and actions | `title`, `description`, `actions` | list pages | Done |
+| `Window` | Panel that groups content: quiet by default, the other variants glow | `variant`: `default`, `main` (one per page), `float`, `danger`; `tag`; `tagIcon`; `title`; `description`; `headingLevel`; `centered`; `action` (e.g. a "View all" link); `footer` (small grey text under the content) | every page | Done |
 | `WindowTag` | Centered label at the top of a window (NOTIFICATION, WARNING, STATUS) | `icon`: `alert`, `none`; `tone`: `system`, `danger` | every page | Done |
 | `Button` | Action button, or a link when it gets `to`. `buttonClasses(variant, size)` gives the same look to elements that can't be a `<button>` | `variant`: `primary`, `ghost`, `danger`; `size`: `md`, `sm`; `to` | every page | Done |
+| `ActionMenu` | "⋯" button that opens a list of less-used actions (native popover) | `label` (accessible name); `items` (`{label, onSelect, tone}[]`, `tone`: `default`, `danger`) | - | Done |
 | `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
 | `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
 | `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `plain` (no box) | status, goals | Done |
 | `List` + `ListRow` | Rows with dividers: text on the left, a value on the right | `List`: `label`; `ListRow`: `title`, `subtitle`, `aside` | status, daily quest | Done |
 | `Tile` | Small boxed item inside a window, e.g. one recent training; clickable | `title`, `subtitle`, `to` | status | Done |
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
-| `TextField` | Label + input | `label`; `end` (content inside the right edge); standard input props | status, quests, login | Done |
+| `TextField` | Label + input | `label`; `error` (marks the field and shows the text under it); `end` (content inside the right edge); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
-| `TextArea` | Label + multi-line input, looks like `TextField`; optional character counter | `label`, `rows` (default 4), `maxLength` (shows `12 / 500` when `value` is given); standard textarea props | profile | Done |
-| `Select` | Label + native select | `label`, `options` (`{value, label}[]`); standard select props | goals | Done |
+| `TextArea` | Label + multi-line input, looks like `TextField`; optional character counter | `label`, `rows` (default 4), `error` (marks the field and shows the text under it); `maxLength` (shows `12 / 500` when `value` is given); standard textarea props | profile | Done |
+| `Select` | Label + native select | `label`, `error` (marks the field and shows the text under it); `options` (`{value, label}[]`); standard select props | goals | Done |
 | `ChoiceList` | Scrollable list where one item is picked, e.g. a search result; real radio buttons | `label`, `options` (`{value, label, description}[]`), `value`, `onChange`, `empty` | meals | Done |
 | `FileField` | "Choose file" button (ghost `Button` look) with the chosen file's name | `label`, `file`; standard file input props (`accept`, `onChange`) | meals | Done |
 | `Checkbox` | Square check box with a label (same box as `CheckboxList`) | `label`, `description`; standard checkbox props | daily quest, trainings | Done |

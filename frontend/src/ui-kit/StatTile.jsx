@@ -13,17 +13,17 @@ import { cx } from './cx';
  * @param {string} [className] Outer layout only.
  */
 export function StatTile({ value, unit, label, target, to, plain = false, className }) {
-  const unitText = unit && <span className="ml-1 text-base font-normal text-mist text-shadow-none">{unit}</span>;
+  const unitText = unit && <span className="ml-1 text-base font-normal text-mist">{unit}</span>;
   const content = (
     <>
       {target == null ? (
-        <span className="font-display text-4xl leading-tight font-semibold text-frost tabular-nums text-shadow-glow">
+        <span className="font-display text-4xl leading-tight font-semibold text-frost tabular-nums">
           {value}
           {unitText}
         </span>
       ) : (
         <span className="flex flex-wrap items-baseline gap-x-3 font-display text-4xl leading-tight font-semibold tabular-nums">
-          <span className="text-frost text-shadow-glow">{value}</span>
+          <span className="text-frost">{value}</span>
           {/* A drawn arrow, centred on the numbers (a → character sits on the baseline). */}
           <svg
             viewBox="0 0 24 24"

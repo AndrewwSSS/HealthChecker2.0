@@ -1,4 +1,5 @@
 // Public UI kit API. Pages import only from here. See frontend/docs/ui-kit.md.
+export { ActionMenu } from './ActionMenu';
 export { Alert } from './Alert';
 export { Button } from './Button';
 export { Checkbox } from './Checkbox';

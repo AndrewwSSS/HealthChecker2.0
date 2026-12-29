@@ -17,7 +17,7 @@ export function ChoiceList({ label, options, value, onChange, empty, className }
   return (
     <fieldset className={cx('m-0 grid min-w-0 gap-1.5 border-0 p-0', className)}>
       <legend className="mb-1.5 p-0 font-display text-sm text-mist">{label}</legend>
-      <div className="max-h-56 overflow-y-auto border border-system/16 bg-void/60">
+      <div className="max-h-56 overflow-y-auto border border-mist/65 bg-void/60">
         {options.length === 0 ? (
           <p className="px-3 py-3 text-sm text-mist">{empty}</p>
         ) : (

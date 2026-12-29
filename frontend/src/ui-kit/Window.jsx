@@ -2,15 +2,20 @@ import { useId } from 'react';
 import { cx } from './cx';
 import { WindowTag } from './WindowTag';
 
+// Glow, brackets and the opening animation mean "the System is speaking", so quiet windows have none.
+const glowing = 'window-brackets backdrop-blur-sm motion-safe:animate-window-open';
+
 const variants = {
-  default: 'bg-linear-to-b from-glass-raised/85 to-glass/80 shadow-glow brackets-system',
-  float: 'bg-linear-to-b from-glass-raised/85 to-glass/80 shadow-glow-lg brackets-system',
-  danger: 'bg-linear-to-b from-danger-deep/85 to-void/80 shadow-glow-danger brackets-danger',
+  default: 'border border-system/16 bg-glass/60',
+  main: cx(glowing, 'bg-linear-to-b from-glass-raised/85 to-glass/80 shadow-glow brackets-system'),
+  float: cx(glowing, 'bg-linear-to-b from-glass-raised/85 to-glass/80 shadow-glow-lg brackets-system'),
+  danger: cx(glowing, 'bg-linear-to-b from-danger-deep/85 to-void/80 shadow-glow-danger brackets-danger'),
 };
 
 /**
- * Glass panel with a glowing frame, corner brackets and the opening animation.
- * @param {'default'|'float'|'danger'} [variant] float = notifications and dialogs.
+ * Panel that groups content. Quiet by default; the other variants glow and have corner brackets.
+ * @param {'default'|'main'|'float'|'danger'} [variant] main = the one most important window of a page,
+ *   float = notifications and dialogs, danger = warnings.
  * @param {string} [tag] Label at the top (NOTIFICATION, WARNING).
  * @param {'alert'|'none'} [tagIcon]
  * @param {string} [title]
@@ -43,8 +48,7 @@ export function Window({
     <section
       aria-labelledby={title ? titleId : tag ? tagId : undefined}
       className={cx(
-        'relative window-brackets px-6 pt-5.5 pb-6 backdrop-blur-sm max-sm:px-4',
-        'motion-safe:animate-window-open',
+        'relative px-6 pt-5.5 pb-6 max-sm:px-4',
         variants[variant],
         className,
       )}
