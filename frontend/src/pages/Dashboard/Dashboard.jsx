@@ -6,7 +6,6 @@ import { metricsApi } from '../../api/metrics';
 import { localToday, localTodayRange } from '../../utils/dates';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
 import { metricLabel } from '../Metrics/metricsFormat';
-import NutritionChips from '../../components/common/NutritionChips';
 import {
   Button, Chip, Disclosure, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
@@ -14,6 +13,7 @@ import {
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 // Logged every day, so always visible. The other measurements are in a closed section.
 const DAILY_METRICS = ['weight', 'steps', 'water'];
+const MACROS = [['Protein', 'total_proteins'], ['Fat', 'total_fats'], ['Carbs', 'total_carbohydrates']];
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
@@ -148,6 +148,7 @@ export default function Dashboard() {
   const status = SAVE_STATUS[metricsStatus];
   const totalCalories = Math.round(sum(meals, 'total_calories') + sum(meals, 'ai_calories'));
   const calorieGoal = goals.find((g) => g.goal_type === 'calories' && goalStatsMap[g.id]);
+  const hasCalorieGoal = goals.some((g) => g.goal_type === 'calories');
   const calorieShare = calorieGoal ? totalCalories / calorieGoal.target_value : 0;
   const isLimit = calorieGoal?.direction === 'limit';
 
@@ -171,32 +172,51 @@ export default function Dashboard() {
     <div className="grid gap-7">
       <h1 className="sr-only">Dashboard</h1>
 
-      <Window variant="main" tag="Status" tagIcon="none" description={today} centered>
-        <div className="grid gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <Window variant="main" tag="Status" tagIcon="none">
+        {/* On phones the numbers come before the buttons; from sm the buttons sit next to the date. */}
+        <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div>
+            <p className="text-frost">{today}</p>
+            <Text tone="muted" size="sm">{plural(meals.length, 'meal')}, {plural(todayTrainingsCount, 'training')} today</Text>
+          </div>
+
+          <div className="grid grid-cols-3 items-end gap-x-4 gap-y-4 sm:col-span-2 lg:grid-cols-4">
             <StatTile
               plain
               value={totalCalories.toLocaleString('en-US')}
               unit={calorieGoal ? `/ ${formatGoalValue(calorieGoal.target_value, 'calories')} kcal` : 'kcal'}
-              label={`${plural(meals.length, 'meal')}, ${plural(todayTrainingsCount, 'training')} today`}
+              label="Calories"
+              className="max-lg:col-span-3"
             />
-            <NutritionChips
-              proteins={sum(meals, 'total_proteins')}
-              fats={sum(meals, 'total_fats')}
-              carbohydrates={sum(meals, 'total_carbohydrates')}
-            />
+            {MACROS.map(([label, field]) => (
+              <StatTile
+                key={field}
+                plain
+                size="md"
+                value={Math.round(sum(meals, field))}
+                unit="g"
+                label={label}
+                className="border-l border-system/16 pl-3 sm:pl-5 max-lg:nth-2:border-l-0 max-lg:nth-2:pl-0"
+              />
+            ))}
           </div>
+
           {calorieGoal && (
             <ProgressBar
               label={isLimit ? 'Daily limit used' : calorieGoal.name}
               value={calorieShare}
               valueText={`${Math.round(calorieShare * 100)}%`}
               tone={isLimit && calorieShare > 1 ? 'danger' : 'system'}
+              className="sm:col-span-2"
             />
           )}
-          <div className="flex flex-wrap gap-3">
-            <Button to="/meals" state={{ create: true }} className="flex-1 sm:flex-none">Add meal</Button>
-            <Button to="/trainings" state={{ create: true }} variant="ghost" className="flex-1 sm:flex-none">Log training</Button>
+          {!hasCalorieGoal && (
+            <Text size="sm" className="sm:col-span-2"><TextLink to="/goals">Set a daily calorie goal</TextLink></Text>
+          )}
+
+          <div className="flex flex-wrap gap-3 sm:col-start-2 sm:row-start-1">
+            <Button to="/meals" state={{ create: true }} className="flex-auto sm:flex-none">Add meal</Button>
+            <Button to="/trainings" state={{ create: true }} variant="ghost" className="flex-auto sm:flex-none">Log training</Button>
           </div>
         </div>
       </Window>
