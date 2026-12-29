@@ -43,17 +43,9 @@ export default function UiKitPreview() {
       <TopBar
         brand="HealthChecker"
         brandTo="/ui-kit"
-        links={[
-          { to: '/ui-kit', label: 'UI kit' },
-          { to: '/', label: 'Dashboard' },
-          { to: '/meals', label: 'Meals' },
-          { to: '/products', label: 'Products' },
-          { to: '/dishes', label: 'Dishes' },
-          { to: '/trainings', label: 'Trainings' },
-          { to: '/exercises', label: 'Exercises' },
-          { to: '/metrics', label: 'Metrics' },
-          { to: '/goals', label: 'Goals' },
-          { to: '/profile', label: 'Profile' },
+        groups={[
+          { label: 'UI kit', icon: 'M4 4h16v16H4z', links: [{ to: '/ui-kit', label: 'Components' }, { to: '/', label: 'App' }] },
+          { label: 'Goals', icon: 'M4 4v16h16M8 15l4-5 3 3 5-7', links: [{ to: '/goals', label: 'Goals' }] },
         ]}
         actions={<Button variant="ghost" size="sm">Log out</Button>}
       />
