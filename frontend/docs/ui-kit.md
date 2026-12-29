@@ -148,7 +148,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
 | `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
 | `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `plain` (no box) | status, goals | Done |
-| `List` + `ListRow` | Rows with dividers: text on the left, a value on the right | `List`: `label`; `ListRow`: `title`, `subtitle`, `aside` | status, daily quest | Done |
+| `List` + `ListRow` | Rows with dividers: text on the left, a value on the right; `details` go under the text on phones | `List`: `label`; `ListRow`: `title`, `subtitle`, `photo`, `details`, `aside` | status, daily quest | Done |
 | `Tile` | Small boxed item inside a window, e.g. one recent training; clickable | `title`, `subtitle`, `to` | status | Done |
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
 | `TextField` | Label + input | `label`; `error` (marks the field and shows the text under it); `end` (content inside the right edge); standard input props | status, quests, login | Done |
