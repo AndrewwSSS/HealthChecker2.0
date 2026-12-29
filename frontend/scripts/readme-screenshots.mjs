@@ -40,7 +40,7 @@ try {
 
   await page.goto(`${base}/metrics`);
   await page.getByRole('button', { name: 'Charts' }).or(page.getByRole('tab', { name: 'Charts' })).first().click();
-  await page.locator('select').filter({ hasText: 'Pick a measurement' }).first().selectOption({ label: 'weight (kg)' });
+  await page.locator('select').filter({ hasText: 'Pick a measurement' }).first().selectOption({ label: 'Weight (kg)' });
   await page.locator('.recharts-surface').first().waitFor();
   await settle(page);
   await shot(page, 'metrics');

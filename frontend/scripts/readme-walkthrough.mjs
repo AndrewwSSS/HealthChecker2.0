@@ -77,10 +77,10 @@ try {
   await pause(2200);
 
   // Add a snack: banana, 120 g.
-  await click(page.getByRole('link', { name: 'Meals' }).first());
+  await click(page.getByRole('link', { name: 'Food' }));
   await page.getByRole('heading', { name: 'Breakfast' }).first().waitFor();
   await pause(900);
-  await click(page.getByRole('button', { name: 'Add new item' }));
+  await click(page.getByRole('button', { name: 'Add meal' }));
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Meal type').selectOption('snack');
   await pause(500);
@@ -93,7 +93,7 @@ try {
   await click(addToSnack);
   await dialog.getByLabel('Search').pressSequentially('banana', { delay: 90 });
   await pause(700);
-  await click(dialog.getByText('Average Banana'));
+  await click(dialog.getByText('Banana', { exact: true }));
   await dialog.getByLabel('Grams').fill('');
   await dialog.getByLabel('Grams').pressSequentially('120', { delay: 120 });
   await pause(400);
@@ -103,12 +103,13 @@ try {
   await pause(1500);
 
   // Goals: the calorie limit bar has moved.
-  await click(page.getByRole('link', { name: 'Goals' }).first());
+  await click(page.getByRole('link', { name: 'Progress' }));
+  await click(page.getByRole('link', { name: 'Goals' }));
   await page.getByText('Stay under 2,300 kcal').first().waitFor();
   await pause(2200);
 
   // Trainings: open a strength session and scroll through its sets.
-  await click(page.getByRole('link', { name: 'Trainings' }).first());
+  await click(page.getByRole('link', { name: 'Training', exact: true }));
   const type = page.getByLabel('Type').first();
   await type.waitFor();
   await pause(700);
@@ -125,9 +126,9 @@ try {
   await pause(2000);
 
   // Metrics: the weight chart.
-  await click(page.getByRole('link', { name: 'Metrics' }).first());
+  await click(page.getByRole('link', { name: 'Progress' }));
   await click(page.getByRole('button', { name: 'Charts' }).or(page.getByRole('tab', { name: 'Charts' })).first());
-  await page.locator('select').filter({ hasText: 'Pick a measurement' }).first().selectOption({ label: 'weight (kg)' });
+  await page.locator('select').filter({ hasText: 'Pick a measurement' }).first().selectOption({ label: 'Weight (kg)' });
   await page.locator('.recharts-surface').first().waitFor();
   await glide(900, 300, 800);
   await pause(2500);
