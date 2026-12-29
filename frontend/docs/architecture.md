@@ -51,7 +51,7 @@ Page scripts can't read the cookie, so an XSS bug can't steal it. Requests to th
 
 ## State
 
-- **Global state is auth only** (plus the floating action button and toast contexts). Lists, forms, loading flags and dialog state live in the page with `useState`.
+- **Global state is auth only** (plus the toast context). Lists, forms, loading flags and dialog state live in the page with `useState`.
 - Add a new context only for state that is really shared across pages.
 - No state library. React's built-in tools are enough here.
 

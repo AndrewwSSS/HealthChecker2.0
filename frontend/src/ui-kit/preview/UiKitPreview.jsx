@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Disclosure, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Disclosure, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
-  Tile, TopBar, Window, WindowTag,
+  TopBar, Window, WindowTag,
 } from '..';
 
 const PRODUCTS = [
@@ -154,11 +154,10 @@ export default function UiKitPreview() {
             </Window>
           </div>
           <Window title="Recent trainings">
-            <div className="grid gap-3 md:grid-cols-3">
-              <Tile title="Leg day" subtitle="Nov 7, 62 min" to="/ui-kit" />
-              <Tile title="Morning run" subtitle="Nov 6, 35 min" />
-              <Tile title="Push day" subtitle="Nov 4, 74 min" />
-            </div>
+            <List>
+              <ListRow title="Leg day" subtitle="Nov 7" aside={<Text as="span" tone="muted" size="sm">62 min</Text>} />
+              <ListRow title="Morning run" subtitle="Nov 6" aside={<Text as="span" tone="muted" size="sm">35 min</Text>} />
+            </List>
           </Window>
           <Window title="Today's metrics" action={<Text tone="gold" size="sm" as="span">Saved</Text>}>
             <div className="grid gap-5 md:grid-cols-3">
@@ -320,11 +319,8 @@ export default function UiKitPreview() {
           </div>
         </Section>
 
-        <Section title="Spinner and Fab">
-          <div className="flex items-center gap-8">
-            <Spinner />
-            <Fab label="Add item" floating={false} onClick={() => {}} />
-          </div>
+        <Section title="Spinner">
+          <Spinner />
         </Section>
 
         <Section title="TextLink">
