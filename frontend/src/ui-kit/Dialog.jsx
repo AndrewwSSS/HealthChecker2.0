@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Window } from './Window';
 
 /**
@@ -23,6 +23,13 @@ export function Dialog({ open, onClose, title, variant = 'float', actions, child
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Closes a dialog that is removed while open, so the browser returns focus to where it was.
+  // A layout effect, because its cleanup runs while the element is still on the page.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => dialog.close();
+  }, []);
 
   return (
     <dialog
