@@ -7,6 +7,12 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Keeps a focused element from hiding under the navigation: the bottom bar on phones, the top bar above. */
+    scroll-padding-block: 1rem 5rem;
+
+    @media (width >= 48rem) {
+      scroll-padding-block: 7.5rem 1rem;
+    }
   }
 }
 

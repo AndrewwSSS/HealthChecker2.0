@@ -15,7 +15,7 @@ const tones = {
 export function ToastStack({ toasts, onDismiss }) {
   return (
     // Always in the page, so screen readers already watch it when a message arrives.
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-20 z-50 grid justify-items-center gap-2 px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-20 z-50 md:top-28 grid justify-items-center gap-2 px-4">
       {toasts.map((t) => {
         const tone = tones[t.tone] ?? tones.system;
         return (

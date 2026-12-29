@@ -168,7 +168,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside; Escape or a click outside the window closes it) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
 | `Disclosure` | Section that is closed until opened, for content most people rarely need (native `<details>`) | `label` | - | Done |
 | `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |
-| `TopBar` | Sticky top bar: brand, links (current one highlighted), actions. Below 1280 px the links move behind a Menu button (Escape closes it) | `brand`, `brandTo`, `links` (`{to, label}[]`), `actions` | every page | Done |
+| `TopBar` | App navigation: brand, page groups, actions. The groups are in the top bar, or in a bar at the bottom of the screen on phones; the pages of the open group are in a second row | `brand`, `brandTo`, `groups` (`{label, icon, links: {to, label}[]}[]`), `actions` | every page | Done |
 | `Pagination` | Previous / Next with "Page 2 of 5"; hidden when there is one page; the page number is announced when it changes | `page` (from 1), `pageCount`, `onChange`, `label` | products | Done |
 | `Fab` | Floating "+" button, bottom right, for a page's main add action | `label` (accessible name), `onClick`, `floating` | list pages | Done |
 | `Spinner` | Loading indicator, announced to screen readers | `label` | every page | Done |
