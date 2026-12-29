@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { Alert, Button, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
-import { CATEGORY_LABELS, localToday } from './metricsFormat';
+import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
@@ -116,7 +116,7 @@ export default function DailyRecord({ types }) {
               {group.map((t) => (
                 <div key={t.id} className="grid gap-1.5">
                   <TextField
-                    label={`${t.name} (${t.unit})`}
+                    label={metricLabel(t)}
                     type="number"
                     min={0}
                     step="any"

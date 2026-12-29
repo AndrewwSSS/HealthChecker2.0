@@ -1,9 +1,14 @@
 export const CATEGORY_LABELS = { body: 'Body', activity: 'Activity', nutrition: 'Nutrition' };
 
+/** "body_fat" → "Body fat". */
+export function metricName(name) {
+  const text = name.replaceAll('_', ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** "body_fat", "%" → "Body fat (%)". The unit is left out when it repeats the name ("Steps"). */
 export function metricLabel({ name, unit }) {
-  const text = name.replaceAll('_', ' ');
-  const label = text.charAt(0).toUpperCase() + text.slice(1);
+  const label = metricName(name);
   return unit.toLowerCase() === name.toLowerCase() ? label : `${label} (${unit})`;
 }
 

@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { Alert, Button, PasswordField, Screen, TextField, TextLink, Window } from '../../ui-kit';
+import { usePageTitle } from '../../utils/usePageTitle';
 
 export default function Register() {
+  usePageTitle('Create account');
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

@@ -3,7 +3,7 @@
     "model": "dish.product",
     "pk": 1,
     "fields": {
-      "name": "Average Chicken Breast",
+      "name": "Chicken Breast",
       "description": "Skinless, boneless chicken breast, raw",
       "owner": null,
       "is_public": false,
@@ -18,7 +18,7 @@
     "model": "dish.product",
     "pk": 2,
     "fields": {
-      "name": "Average Beef (lean)",
+      "name": "Beef (lean)",
       "description": "Lean ground beef, raw",
       "owner": null,
       "is_public": false,
@@ -33,7 +33,7 @@
     "model": "dish.product",
     "pk": 3,
     "fields": {
-      "name": "Average Salmon",
+      "name": "Salmon",
       "description": "Atlantic salmon, raw",
       "owner": null,
       "is_public": false,
@@ -48,7 +48,7 @@
     "model": "dish.product",
     "pk": 4,
     "fields": {
-      "name": "Average Tuna (canned)",
+      "name": "Tuna (canned)",
       "description": "Canned tuna in water, drained",
       "owner": null,
       "is_public": false,
@@ -63,7 +63,7 @@
     "model": "dish.product",
     "pk": 5,
     "fields": {
-      "name": "Average Turkey Breast",
+      "name": "Turkey Breast",
       "description": "Skinless turkey breast, raw",
       "owner": null,
       "is_public": false,
@@ -78,7 +78,7 @@
     "model": "dish.product",
     "pk": 6,
     "fields": {
-      "name": "Average Pork (lean)",
+      "name": "Pork (lean)",
       "description": "Lean pork loin, raw",
       "owner": null,
       "is_public": false,
@@ -93,7 +93,7 @@
     "model": "dish.product",
     "pk": 7,
     "fields": {
-      "name": "Average Egg",
+      "name": "Egg",
       "description": "Whole chicken egg, raw",
       "owner": null,
       "is_public": false,
@@ -108,7 +108,7 @@
     "model": "dish.product",
     "pk": 8,
     "fields": {
-      "name": "Average White Rice (cooked)",
+      "name": "White Rice (cooked)",
       "description": "White long-grain rice, cooked",
       "owner": null,
       "is_public": false,
@@ -123,7 +123,7 @@
     "model": "dish.product",
     "pk": 9,
     "fields": {
-      "name": "Average Brown Rice (cooked)",
+      "name": "Brown Rice (cooked)",
       "description": "Brown long-grain rice, cooked",
       "owner": null,
       "is_public": false,
@@ -138,7 +138,7 @@
     "model": "dish.product",
     "pk": 10,
     "fields": {
-      "name": "Average Oats (dry)",
+      "name": "Oats (dry)",
       "description": "Rolled oats, dry",
       "owner": null,
       "is_public": false,
@@ -153,7 +153,7 @@
     "model": "dish.product",
     "pk": 11,
     "fields": {
-      "name": "Average Pasta (cooked)",
+      "name": "Pasta (cooked)",
       "description": "Enriched pasta, cooked without salt",
       "owner": null,
       "is_public": false,
@@ -168,7 +168,7 @@
     "model": "dish.product",
     "pk": 12,
     "fields": {
-      "name": "Average White Bread",
+      "name": "White Bread",
       "description": "White wheat flour bread",
       "owner": null,
       "is_public": false,
@@ -183,7 +183,7 @@
     "model": "dish.product",
     "pk": 13,
     "fields": {
-      "name": "Average Whole Wheat Bread",
+      "name": "Whole Wheat Bread",
       "description": "Whole wheat bread",
       "owner": null,
       "is_public": false,
@@ -198,7 +198,7 @@
     "model": "dish.product",
     "pk": 14,
     "fields": {
-      "name": "Average Potato",
+      "name": "Potato",
       "description": "White potato, raw",
       "owner": null,
       "is_public": false,
@@ -213,7 +213,7 @@
     "model": "dish.product",
     "pk": 15,
     "fields": {
-      "name": "Average Sweet Potato",
+      "name": "Sweet Potato",
       "description": "Sweet potato, raw",
       "owner": null,
       "is_public": false,
@@ -228,7 +228,7 @@
     "model": "dish.product",
     "pk": 16,
     "fields": {
-      "name": "Average Lentils (cooked)",
+      "name": "Lentils (cooked)",
       "description": "Lentils, boiled without salt",
       "owner": null,
       "is_public": false,
@@ -243,7 +243,7 @@
     "model": "dish.product",
     "pk": 17,
     "fields": {
-      "name": "Average Chickpeas (cooked)",
+      "name": "Chickpeas (cooked)",
       "description": "Chickpeas (garbanzo beans), boiled",
       "owner": null,
       "is_public": false,
@@ -258,7 +258,7 @@
     "model": "dish.product",
     "pk": 18,
     "fields": {
-      "name": "Average Black Beans (cooked)",
+      "name": "Black Beans (cooked)",
       "description": "Black beans, boiled without salt",
       "owner": null,
       "is_public": false,
@@ -273,7 +273,7 @@
     "model": "dish.product",
     "pk": 19,
     "fields": {
-      "name": "Average Milk (whole)",
+      "name": "Milk (whole)",
       "description": "Whole cow milk, 3.25% fat",
       "owner": null,
       "is_public": false,
@@ -288,7 +288,7 @@
     "model": "dish.product",
     "pk": 20,
     "fields": {
-      "name": "Average Greek Yogurt",
+      "name": "Greek Yogurt",
       "description": "Plain Greek yogurt, non-fat",
       "owner": null,
       "is_public": false,
@@ -303,7 +303,7 @@
     "model": "dish.product",
     "pk": 21,
     "fields": {
-      "name": "Average Cheddar Cheese",
+      "name": "Cheddar Cheese",
       "description": "Cheddar cheese",
       "owner": null,
       "is_public": false,
@@ -318,7 +318,7 @@
     "model": "dish.product",
     "pk": 22,
     "fields": {
-      "name": "Average Butter",
+      "name": "Butter",
       "description": "Salted butter",
       "owner": null,
       "is_public": false,
@@ -333,7 +333,7 @@
     "model": "dish.product",
     "pk": 23,
     "fields": {
-      "name": "Average Olive Oil",
+      "name": "Olive Oil",
       "description": "Extra virgin olive oil",
       "owner": null,
       "is_public": false,
@@ -348,7 +348,7 @@
     "model": "dish.product",
     "pk": 24,
     "fields": {
-      "name": "Average Almonds",
+      "name": "Almonds",
       "description": "Raw almonds",
       "owner": null,
       "is_public": false,
@@ -363,7 +363,7 @@
     "model": "dish.product",
     "pk": 25,
     "fields": {
-      "name": "Average Walnuts",
+      "name": "Walnuts",
       "description": "Raw walnuts",
       "owner": null,
       "is_public": false,
@@ -378,7 +378,7 @@
     "model": "dish.product",
     "pk": 26,
     "fields": {
-      "name": "Average Peanut Butter",
+      "name": "Peanut Butter",
       "description": "Smooth peanut butter without added sugar",
       "owner": null,
       "is_public": false,
@@ -393,7 +393,7 @@
     "model": "dish.product",
     "pk": 27,
     "fields": {
-      "name": "Average Apple",
+      "name": "Apple",
       "description": "Raw apple with skin",
       "owner": null,
       "is_public": false,
@@ -408,7 +408,7 @@
     "model": "dish.product",
     "pk": 28,
     "fields": {
-      "name": "Average Banana",
+      "name": "Banana",
       "description": "Raw banana",
       "owner": null,
       "is_public": false,
@@ -423,7 +423,7 @@
     "model": "dish.product",
     "pk": 29,
     "fields": {
-      "name": "Average Orange",
+      "name": "Orange",
       "description": "Raw orange, peeled",
       "owner": null,
       "is_public": false,
@@ -438,7 +438,7 @@
     "model": "dish.product",
     "pk": 30,
     "fields": {
-      "name": "Average Strawberry",
+      "name": "Strawberry",
       "description": "Raw strawberries",
       "owner": null,
       "is_public": false,
@@ -453,7 +453,7 @@
     "model": "dish.product",
     "pk": 31,
     "fields": {
-      "name": "Average Blueberry",
+      "name": "Blueberry",
       "description": "Raw blueberries",
       "owner": null,
       "is_public": false,
@@ -468,7 +468,7 @@
     "model": "dish.product",
     "pk": 32,
     "fields": {
-      "name": "Average Avocado",
+      "name": "Avocado",
       "description": "Raw avocado",
       "owner": null,
       "is_public": false,
@@ -483,7 +483,7 @@
     "model": "dish.product",
     "pk": 33,
     "fields": {
-      "name": "Average Broccoli",
+      "name": "Broccoli",
       "description": "Raw broccoli",
       "owner": null,
       "is_public": false,
@@ -498,7 +498,7 @@
     "model": "dish.product",
     "pk": 34,
     "fields": {
-      "name": "Average Spinach",
+      "name": "Spinach",
       "description": "Raw spinach",
       "owner": null,
       "is_public": false,
@@ -513,7 +513,7 @@
     "model": "dish.product",
     "pk": 35,
     "fields": {
-      "name": "Average Carrot",
+      "name": "Carrot",
       "description": "Raw carrot",
       "owner": null,
       "is_public": false,
@@ -528,7 +528,7 @@
     "model": "dish.product",
     "pk": 36,
     "fields": {
-      "name": "Average Tomato",
+      "name": "Tomato",
       "description": "Raw red tomato",
       "owner": null,
       "is_public": false,
@@ -543,7 +543,7 @@
     "model": "dish.product",
     "pk": 37,
     "fields": {
-      "name": "Average Cucumber",
+      "name": "Cucumber",
       "description": "Raw cucumber with peel",
       "owner": null,
       "is_public": false,
@@ -558,7 +558,7 @@
     "model": "dish.product",
     "pk": 38,
     "fields": {
-      "name": "Average Bell Pepper",
+      "name": "Bell Pepper",
       "description": "Raw red bell pepper",
       "owner": null,
       "is_public": false,
@@ -573,7 +573,7 @@
     "model": "dish.product",
     "pk": 39,
     "fields": {
-      "name": "Average White Sugar",
+      "name": "White Sugar",
       "description": "Granulated white sugar",
       "owner": null,
       "is_public": false,
@@ -588,7 +588,7 @@
     "model": "dish.product",
     "pk": 40,
     "fields": {
-      "name": "Average Honey",
+      "name": "Honey",
       "description": "Raw honey",
       "owner": null,
       "is_public": false,

@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
 import { Alert, Button, PasswordField, Screen, TextField, TextLink, Window } from '../../ui-kit';
+import { usePageTitle } from '../../utils/usePageTitle';
 
 export default function Login() {
+  usePageTitle('Log in');
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

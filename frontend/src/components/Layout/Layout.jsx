@@ -1,5 +1,6 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
+import { usePageTitle } from '../../utils/usePageTitle';
 import { Button, Screen, TopBar } from '../../ui-kit';
 
 // Icons are SVG paths in a 24 x 24 box.
@@ -44,6 +45,9 @@ const groups = [
 export default function Layout() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { pathname } = useLocation();
+
+  usePageTitle(groups.flatMap((g) => g.links).find((l) => l.to === pathname)?.label);
 
   const handleLogout = () => {
     logout();
