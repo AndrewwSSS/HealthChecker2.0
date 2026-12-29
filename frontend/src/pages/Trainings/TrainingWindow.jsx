@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { trainingsApi } from '../../api/trainings';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
-import { Alert, Button, Chip, ChoiceList, Dialog, FileField, Text, TextField, Window } from '../../ui-kit';
+import { ActionMenu, Alert, Button, Chip, ChoiceList, Dialog, FileField, Text, TextField, Window } from '../../ui-kit';
 import ExerciseSets from './ExerciseSets';
 import { capitalize, formatStart } from './trainingFormat';
 
@@ -150,17 +150,26 @@ export default function TrainingWindow({ training, exercises, onChanged, onEdit,
         </ul>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button size="sm" variant={open ? 'primary' : 'ghost'} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={panelId}>
-          {open ? 'Hide exercises' : 'Show exercises'}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => onEdit(training)} aria-label={`Edit ${type}, ${formatStart(training.started_at)}`}>Edit</Button>
-        <Button size="sm" variant="ghost" onClick={() => setDialog('photo')}>Add photo</Button>
-        <Button size="sm" variant="ghost" onClick={() => onSaveTemplate(training)}>Save as template</Button>
-        <Button size="sm" variant="danger" onClick={() => onDelete(training)} aria-label={`Delete ${type}, ${formatStart(training.started_at)}`}>Delete</Button>
+      <div className="mt-4 flex justify-between gap-2">
+        {items.length === 0 ? (
+          <Button size="sm" onClick={() => setDialog('exercise')}>Add exercise</Button>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={panelId}>
+            {open ? 'Hide exercises' : 'Show exercises'}
+          </Button>
+        )}
+        <ActionMenu
+          label={`More actions for ${type}, ${formatStart(training.started_at)}`}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(training) },
+            { label: 'Add photo', onSelect: () => setDialog('photo') },
+            { label: 'Save as template', onSelect: () => onSaveTemplate(training) },
+            { label: 'Delete training', tone: 'danger', onSelect: () => onDelete(training) },
+          ]}
+        />
       </div>
 
-      {open && (
+      {open && items.length > 0 && (
         <div id={panelId} className="mt-4 grid gap-3">
           {items.map((te) => (
             <ExerciseSets

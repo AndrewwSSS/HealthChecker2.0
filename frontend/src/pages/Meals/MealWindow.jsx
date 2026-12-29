@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import NutritionChips from '../../components/common/NutritionChips';
-import { Button, Chip, List, ListRow, Text, TextField, Window } from '../../ui-kit';
+import { ActionMenu, Button, Chip, List, ListRow, Text, TextField, Window } from '../../ui-kit';
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const round = (n) => Math.round(n ?? 0);
@@ -89,14 +89,13 @@ export default function MealWindow({ meal, onAddItem, onUpdateItem, onRemoveItem
                 title={item.name}
                 subtitle={`${item.grams} g, ${round(item.calories)} kcal${item.kind === 'dish' ? ', dish' : ''}`}
                 aside={
-                  <span className="flex gap-1.5">
-                    <Button size="sm" variant="ghost" onClick={() => setEditingKey(key)} aria-label={`Edit grams of ${item.name}`}>
-                      Edit
-                    </Button>
-                    <Button size="sm" variant="danger" onClick={() => onRemoveItem(meal, item)} aria-label={`Remove ${item.name}`}>
-                      Remove
-                    </Button>
-                  </span>
+                  <ActionMenu
+                    label={`More actions for ${item.name}`}
+                    items={[
+                      { label: 'Edit grams', onSelect: () => setEditingKey(key) },
+                      { label: 'Remove', tone: 'danger', onSelect: () => onRemoveItem(meal, item) },
+                    ]}
+                  />
                 }
               />
             );
@@ -117,12 +116,17 @@ export default function MealWindow({ meal, onAddItem, onUpdateItem, onRemoveItem
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex justify-between gap-2">
         <Button size="sm" onClick={() => onAddItem(meal, 'product')} aria-label={`Add product to ${type}`}>Add product</Button>
-        <Button size="sm" variant="ghost" onClick={() => onAddItem(meal, 'dish')} aria-label={`Add dish to ${type}`}>Add dish</Button>
-        <Button size="sm" variant="ghost" onClick={() => onAnalyze(meal)} aria-label={`Analyze photo of ${type}`}>Analyze photo</Button>
-        <Button size="sm" variant="ghost" onClick={() => onSaveTemplate(meal)} aria-label={`Save as template: ${type}`}>Save as template</Button>
-        <Button size="sm" variant="danger" onClick={() => onDelete(meal)} aria-label={`Delete ${type}`}>Delete</Button>
+        <ActionMenu
+          label={`More actions for ${type}`}
+          items={[
+            { label: 'Add dish', onSelect: () => onAddItem(meal, 'dish') },
+            { label: 'Analyze photo', onSelect: () => onAnalyze(meal) },
+            { label: 'Save as template', onSelect: () => onSaveTemplate(meal) },
+            { label: 'Delete meal', tone: 'danger', onSelect: () => onDelete(meal) },
+          ]}
+        />
       </div>
     </Window>
   );

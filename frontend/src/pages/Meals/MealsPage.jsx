@@ -4,11 +4,10 @@ import { mealsApi } from '../../api/meals';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
-import { useFabContext } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Alert, Button, ConfirmDialog, Dialog, List, ListRow, PageTitle, Select, Spinner, StatTile, Tabs, Text, TextField, Window,
+  ActionMenu, Alert, Button, ConfirmDialog, Dialog, List, ListRow, PageTitle, Select, Spinner, StatTile, Tabs, Text, TextField, Window,
 } from '../../ui-kit';
 import MealWindow from './MealWindow';
 import AddItemDialog from './AddItemDialog';
@@ -33,7 +32,6 @@ const formatDay = (d) =>
   new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
 export default function MealsPage() {
-  const { registerFab } = useFabContext();
   const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -92,12 +90,6 @@ export default function MealsPage() {
       .then((result) => { if (!cancelled) setSaved({ loaded: true, ...result }); });
     return () => { cancelled = true; };
   }, [tab, savedReload]);
-
-  // The + button adds a meal, only on the daily tab.
-  useEffect(() => {
-    registerFab(tab === 'daily' ? () => { setCreateError(''); setCreateOpen(true); } : null);
-    return () => registerFab(null);
-  }, [tab, registerFab]);
 
   const refresh = () => setReload((n) => n + 1);
 
@@ -230,7 +222,11 @@ export default function MealsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Meals" description="Log what you eat each day, or reuse a saved meal." />
+      <PageTitle
+        title="Meals"
+        description="Log what you eat each day, or reuse a saved meal."
+        actions={tab === 'daily' && <Button onClick={openCreate}>Add meal</Button>}
+      />
 
       <Tabs label="Meals view" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'daily' ? (
@@ -312,11 +308,12 @@ export default function MealsPage() {
                     <ListRow key={i} title={item.name} aside={<Text as="span" tone="muted" size="sm">{item.grams} g</Text>} />
                   ))}
                 </List>
-                <div className="mt-5 flex flex-wrap gap-2">
+                <div className="mt-5 flex justify-between gap-2">
                   <Button size="sm" onClick={() => openLoadTemplate(t)} aria-label={`Add as meal: ${t.name}`}>Add as meal</Button>
-                  <Button size="sm" variant="danger" onClick={() => setDeleteTemplate(t)} aria-label={`Delete ${t.name}`}>
-                    Delete
-                  </Button>
+                  <ActionMenu
+                    label={`More actions for ${t.name}`}
+                    items={[{ label: 'Delete', tone: 'danger', onSelect: () => setDeleteTemplate(t) }]}
+                  />
                 </div>
               </Window>
             ))}

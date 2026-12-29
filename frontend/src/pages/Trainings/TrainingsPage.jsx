@@ -3,10 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
-import { useFabContext } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, List, ListRow, PageTitle, Pagination, SegmentedControl, Select,
+  ActionMenu, Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, List, ListRow, PageTitle, Pagination, SegmentedControl, Select,
   Spinner, Tabs, Text, TextField, Window,
 } from '../../ui-kit';
 import TrainingWindow from './TrainingWindow';
@@ -24,7 +23,6 @@ const ORDER_OPTIONS = [{ value: 'newest', label: 'Newest' }, { value: 'oldest', 
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 export default function TrainingsPage() {
-  const { registerFab } = useFabContext();
   const toast = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -102,11 +100,6 @@ export default function TrainingsPage() {
     setDialogError('');
     setTrainingDialog({ item });
   };
-
-  useEffect(() => {
-    registerFab(tab === 'sessions' ? () => openTraining(null) : null);
-    return () => registerFab(null);
-  }, [tab, registerFab]);
 
   const handleSaveTraining = async (e) => {
     e.preventDefault();
@@ -254,7 +247,11 @@ export default function TrainingsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Trainings" description="Log trainings, their exercises and sets. Tick a set when it's done." />
+      <PageTitle
+        title="Trainings"
+        description="Log trainings, their exercises and sets. Tick a set when it's done."
+        actions={tab === 'sessions' && <Button onClick={() => openTraining(null)}>Log training</Button>}
+      />
 
       <Tabs label="Trainings view" tabs={TABS} value={tab} onChange={setTab}>
         {tab === 'sessions' ? (
@@ -329,13 +326,16 @@ export default function TrainingsPage() {
                     ))}
                   </List>
                 )}
-                <div className="mt-5 flex flex-wrap gap-2">
+                <div className="mt-5 flex justify-between gap-2">
                   <Button size="sm" onClick={() => openLoad(t)} aria-label={`Add as training: ${t.name}`}>Add as training</Button>
                   {t.is_own && (
-                    <>
-                      <Button size="sm" variant="ghost" onClick={() => openEditTemplate(t)} aria-label={`Edit ${t.name}`}>Edit</Button>
-                      <Button size="sm" variant="danger" onClick={() => setDeleteTemplate(t)} aria-label={`Delete ${t.name}`}>Delete</Button>
-                    </>
+                    <ActionMenu
+                      label={`More actions for ${t.name}`}
+                      items={[
+                        { label: 'Edit', onSelect: () => openEditTemplate(t) },
+                        { label: 'Delete', tone: 'danger', onSelect: () => setDeleteTemplate(t) },
+                      ]}
+                    />
                   )}
                 </div>
               </Window>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { trainingsApi } from '../../api/trainings';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
-import { Button, Checkbox, Text, TextField } from '../../ui-kit';
+import { ActionMenu, Button, Checkbox, Text, TextField } from '../../ui-kit';
 import { setLabel } from './trainingFormat';
 
 // Which fields an exercise uses. Without its definition (deleted exercise), only reps.
@@ -93,11 +93,14 @@ export default function ExerciseSets({ trainingId, item, exercise, onChanged, on
 
   return (
     <section aria-label={name} className="border-t border-system/16 pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <h4 className="font-display font-semibold text-frost">
           {name} <span className="font-body text-sm font-normal text-mist">{done} / {sets.length} sets</span>
         </h4>
-        <Button size="sm" variant="danger" onClick={() => onRemove(item)} aria-label={`Remove ${name}`}>Remove</Button>
+        <ActionMenu
+          label={`More actions for ${name}`}
+          items={[{ label: 'Remove exercise', tone: 'danger', onSelect: () => onRemove(item) }]}
+        />
       </div>
 
       <ul className="mt-1">
@@ -117,7 +120,7 @@ export default function ExerciseSets({ trainingId, item, exercise, onChanged, on
                 }}
               />
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+              <div className="flex items-center justify-between gap-2 py-1.5">
                 <Checkbox
                   label={`Set ${i + 1}: ${setLabel(set)}`}
                   checked={set.is_complete}
@@ -126,17 +129,17 @@ export default function ExerciseSets({ trainingId, item, exercise, onChanged, on
                     'Could not update the set.',
                   )}
                 />
-                <span className="flex gap-1.5">
-                  <Button size="sm" variant="ghost" onClick={() => setEditingId(set.id)} aria-label={`Edit set ${i + 1} of ${name}`}>Edit</Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => change(() => trainingsApi.deleteApproach(set.id), 'Could not remove the set.')}
-                    aria-label={`Remove set ${i + 1} of ${name}`}
-                  >
-                    Remove
-                  </Button>
-                </span>
+                <ActionMenu
+                  label={`More actions for set ${i + 1} of ${name}`}
+                  items={[
+                    { label: 'Edit', onSelect: () => setEditingId(set.id) },
+                    {
+                      label: 'Remove',
+                      tone: 'danger',
+                      onSelect: () => change(() => trainingsApi.deleteApproach(set.id), 'Could not remove the set.'),
+                    },
+                  ]}
+                />
               </div>
             )}
           </li>
