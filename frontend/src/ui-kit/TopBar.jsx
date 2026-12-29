@@ -7,7 +7,7 @@ const linkClasses = ({ isActive }) =>
     'border px-3 py-1.5 font-display text-sm active:bg-system/16',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold',
     isActive
-      ? 'border-system/55 bg-system/8 text-system text-shadow-glow'
+      ? 'border-system/55 bg-system/8 text-system'
       : 'border-transparent text-mist hover:border-system/16 hover:text-frost',
   );
 

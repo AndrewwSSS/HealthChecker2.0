@@ -9,7 +9,7 @@ const base =
 
 const sizes = {
   md: 'min-h-11 px-6 py-2 text-base',
-  sm: 'min-h-8 px-3 py-1 text-sm',
+  sm: 'min-h-8 px-3 py-1 text-sm pointer-coarse:min-h-11',
 };
 
 const variants = {

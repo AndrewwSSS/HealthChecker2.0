@@ -1,21 +1,28 @@
 import { useId } from 'react';
 import { cx } from './cx';
+import { FieldError } from './FieldError';
 
-// Shared with TextArea and kept in one place so the fields look the same.
-export const inputClasses =
-  'min-h-11 w-full rounded-none border border-system/16 bg-void/60 px-3 py-2 font-body text-base text-frost ' +
-  'placeholder:text-mist/55 hover:border-system/55 focus:border-system focus:shadow-glow focus:outline-none autofill-dark';
+// Shared with TextArea and Select, so all fields look the same.
+// mist/65 keeps the border at 3:1 contrast or more on every surface (WCAG 1.4.11).
+export const fieldClasses =
+  'min-h-11 w-full rounded-none border border-mist/65 bg-void/60 py-2 font-body text-base text-frost ' +
+  'hover:border-system focus:border-system focus:shadow-glow focus:outline-none ' +
+  'aria-invalid:border-danger aria-invalid:focus:shadow-glow-danger';
+
+export const inputClasses = `${fieldClasses} px-3 placeholder:text-mist/80 autofill-dark`;
 
 /**
  * Label + input.
  * @param {string} label
  * @param {React.ReactNode} [end] Content inside the right edge of the input (e.g. a small button).
+ * @param {string} [error] Marks the field as invalid and shows this text under it.
  * @param {string} [className] Outer layout only.
  * Other props go to the <input> (name, value, onChange, type, autoComplete…).
  */
-export function TextField({ label, id, end, className, ...props }) {
+export function TextField({ label, id, end, error, className, ...props }) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  const errorId = `${inputId}-error`;
 
   return (
     <div className={cx('grid gap-1.5', className)}>
@@ -23,9 +30,16 @@ export function TextField({ label, id, end, className, ...props }) {
         {label}
       </label>
       <div className="relative">
-        <input id={inputId} className={cx(inputClasses, end && 'pr-20')} {...props} />
+        <input
+          id={inputId}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
+          className={cx(inputClasses, end && 'pr-20')}
+          {...props}
+        />
         {end && <div className="absolute inset-y-0 right-0 flex items-center pr-2">{end}</div>}
       </div>
+      <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 }

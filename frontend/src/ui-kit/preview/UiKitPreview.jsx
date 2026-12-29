@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   Tile, TopBar, Window, WindowTag,
 } from '..';
@@ -85,9 +85,15 @@ export default function UiKitPreview() {
               <div className="flex flex-wrap gap-2"><Chip tone="system">Weight</Chip><Chip>Until Dec 31</Chip></div>
               <StatTile plain value="78.2" target="75" unit="kg" className="mt-3" />
               <ProgressBar label="Progress" value={0.62} className="mt-2" />
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex justify-between gap-2">
                 <Button size="sm" variant="ghost" onClick={() => setDialogOpen(true)}>Edit</Button>
-                <Button size="sm" variant="danger" onClick={() => setConfirmOpen(true)}>Delete</Button>
+                <ActionMenu
+                  label="More actions for Reach 75 kg"
+                  items={[
+                    { label: 'Save as template', onSelect: () => toast('Template saved.') },
+                    { label: 'Delete', tone: 'danger', onSelect: () => setConfirmOpen(true) },
+                  ]}
+                />
               </div>
             </Window>
             <Window title="Under 2,200 kcal">
@@ -124,7 +130,7 @@ export default function UiKitPreview() {
         </Section>
 
         <Section title="Dashboard pieces">
-          <Window variant="float" tag="Status" tagIcon="none" description="Monday, November 9" centered>
+          <Window variant="main" tag="Status" tagIcon="none" description="Monday, November 9" centered>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <StatTile value="1,640" unit="kcal" label="Today's calories" to="/ui-kit" />
               <StatTile value={3} label="Meals today" to="/ui-kit" />
@@ -184,7 +190,10 @@ export default function UiKitPreview() {
         <Section title="Window">
           <div className="grid gap-8 md:grid-cols-2">
             <Window title="Default window" action={<TextLink to="/ui-kit">View all</TextLink>}>
-              <p>Plain window with a title and an action link.</p>
+              <p>Quiet window with a title and an action link.</p>
+            </Window>
+            <Window variant="main" title="Main window">
+              <p>The one most important window of a page.</p>
             </Window>
             <Window variant="float" tag="Notification" title="Float window" description="With a tag and a description." centered>
               <p className="text-center text-mist">Used for notifications and dialogs.</p>
@@ -284,6 +293,9 @@ export default function UiKitPreview() {
             <TextField label="Username" value={name} onChange={(e) => setName(e.target.value)} placeholder="Type here" />
             <TextField label="Read only" value="78.2" readOnly />
             <PasswordField label="Password" defaultValue="secret-value" />
+            <TextField label="Goal name" defaultValue="" error="Enter a name for the goal." />
+            <Select label="Goal type" options={[{ value: '', label: 'Pick a type' }]} error="Pick a goal type." />
+            <TextArea label="Notes" rows={2} defaultValue="" error="Write at least one word." />
           </div>
         </Section>
 

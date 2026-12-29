@@ -14,7 +14,7 @@ export function Fab({ label, onClick, floating = true }) {
       onClick={onClick}
       className={cx(
         'z-40 grid size-14 cursor-pointer place-items-center border border-system',
-        'bg-linear-to-b from-system/45 to-system-deep/45 font-display text-3xl leading-none text-frost shadow-glow-lg',
+        'bg-glass-raised bg-linear-to-b from-system/45 to-system-deep/45 font-display text-3xl leading-none text-frost shadow-glow-lg',
         'motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-spring',
         'hover:-translate-y-0.5 active:scale-95',
         'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold',
