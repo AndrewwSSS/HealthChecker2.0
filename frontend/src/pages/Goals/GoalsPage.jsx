@@ -5,7 +5,6 @@ import { metricsApi } from '../../api/metrics';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
-import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import {
   ActionMenu, Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
@@ -206,8 +205,6 @@ export default function GoalsPage() {
     setDialogOpen(true);
   };
 
-  useFab(openCreate);
-
   const openEdit = (item) => {
     setEditItem(item);
     setForm({
@@ -307,7 +304,11 @@ export default function GoalsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Goals" description="Reach a target, get down to one, or stay under a daily limit." />
+      <PageTitle
+        title="Goals"
+        description="Reach a target, get down to one, or stay under a daily limit."
+        actions={<Button onClick={openCreate}>Add goal</Button>}
+      />
 
       <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
         <SegmentedControl label="Show" options={STATUS_OPTIONS} value={filterActive} onChange={setFilterActive} />

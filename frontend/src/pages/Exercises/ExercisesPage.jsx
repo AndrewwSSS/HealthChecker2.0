@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
-import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, PageTitle, SegmentedControl, Spinner, Text, TextArea, TextField,
+  ActionMenu, Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, List, ListRow, PageTitle, SegmentedControl, Spinner, Text, TextArea, TextField,
   Window,
 } from '../../ui-kit';
 
@@ -25,23 +24,29 @@ const SHOW_OPTIONS = [
 
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
-function ExerciseWindow({ exercise, onEdit, onDelete }) {
+function ExerciseRow({ exercise, onEdit, onDelete }) {
   const tracks = TRACKS.filter(([key]) => exercise[key]);
   return (
-    <Window title={exercise.name} action={exercise.is_system ? <Chip>System</Chip> : null}>
-      {exercise.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-3">{exercise.description}</Text>}
-      <div className="flex flex-wrap gap-1.5">
-        {tracks.length === 0
-          ? <Text tone="muted" size="sm">Tracks nothing yet.</Text>
-          : tracks.map(([key, label]) => <Chip key={key} tone="system">{label}</Chip>)}
-      </div>
-      {!exercise.is_system && (
-        <div className="mt-4 flex gap-2">
-          <Button size="sm" variant="ghost" onClick={() => onEdit(exercise)} aria-label={`Edit ${exercise.name}`}>Edit</Button>
-          <Button size="sm" variant="danger" onClick={() => onDelete(exercise)} aria-label={`Delete ${exercise.name}`}>Delete</Button>
-        </div>
+    <ListRow
+      title={exercise.name}
+      subtitle={exercise.description && <span className="line-clamp-1">{exercise.description}</span>}
+      details={
+        <span className="flex flex-wrap gap-1.5">
+          {tracks.length === 0
+            ? <Text as="span" tone="muted" size="sm">Tracks nothing yet.</Text>
+            : tracks.map(([key, label]) => <Chip key={key} tone="system">{label}</Chip>)}
+        </span>
+      }
+      aside={!exercise.is_system && (
+        <ActionMenu
+          label={`More actions for ${exercise.name}`}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(exercise) },
+            { label: 'Delete', tone: 'danger', onSelect: () => onDelete(exercise) },
+          ]}
+        />
       )}
-    </Window>
+    />
   );
 }
 
@@ -77,8 +82,6 @@ export default function ExercisesPage() {
     setFormError('');
     setDialogOpen(true);
   };
-
-  useFab(openCreate);
 
   const openEdit = (item) => {
     setEditItem(item);
@@ -136,7 +139,11 @@ export default function ExercisesPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Exercises" description="What you can add to a training, and what each set records." />
+      <PageTitle
+        title="Exercises"
+        description="What you can add to a training, and what each set records."
+        actions={<Button onClick={openCreate}>Add exercise</Button>}
+      />
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
@@ -147,7 +154,7 @@ export default function ExercisesPage() {
           maxLength={100}
           className="w-full sm:w-72"
         />
-        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={setShow} className="pb-1" />
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={setShow} />
       </div>
 
       {!result.loaded ? (
@@ -160,11 +167,13 @@ export default function ExercisesPage() {
           {!filtered && <Button variant="ghost" onClick={openCreate}>Add your first exercise</Button>}
         </div>
       ) : (
-        <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((ex) => (
-            <ExerciseWindow key={ex.id} exercise={ex} onEdit={openEdit} onDelete={setDeleteTarget} />
-          ))}
-        </div>
+        <Window>
+          <List label="Exercises">
+            {shown.map((ex) => (
+              <ExerciseRow key={ex.id} exercise={ex} onEdit={openEdit} onDelete={setDeleteTarget} />
+            ))}
+          </List>
+        </Window>
       )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title={editItem ? 'Edit exercise' : 'New exercise'}>
