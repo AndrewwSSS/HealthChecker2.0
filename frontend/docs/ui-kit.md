@@ -166,6 +166,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `ToastStack` | Short pop-up messages under the top bar (✓ success, ! error), slide in and out; announced to screen readers. Pages don't render it: they call `useToast()` (see [architecture.md](architecture.md#ui-patterns)) | `toasts` (`{id, text, tone, leaving}[]`), `onDismiss` | meals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
 | `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside; Escape or a click outside the window closes it) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
+| `Disclosure` | Section that is closed until opened, for content most people rarely need (native `<details>`) | `label` | - | Done |
 | `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |
 | `TopBar` | Sticky top bar: brand, links (current one highlighted), actions. Below 1280 px the links move behind a Menu button (Escape closes it) | `brand`, `brandTo`, `links` (`{to, label}[]`), `actions` | every page | Done |
 | `Pagination` | Previous / Next with "Page 2 of 5"; hidden when there is one page; the page number is announced when it changes | `page` (from 1), `pageCount`, `onChange`, `label` | products | Done |

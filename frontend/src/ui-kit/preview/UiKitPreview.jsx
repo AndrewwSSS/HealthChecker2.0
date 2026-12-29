@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Disclosure, Fab, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   Tile, TopBar, Window, WindowTag,
 } from '..';
@@ -248,6 +248,15 @@ export default function UiKitPreview() {
           >
             <Text tone="muted">{tab === 'daily' ? 'Panel: meals of the chosen day.' : 'Panel: saved meal templates.'}</Text>
           </Tabs>
+        </Section>
+
+        <Section title="Disclosure">
+          <Disclosure label="More measurements (2)" className="max-w-md">
+            <div className="grid gap-3">
+              <TextField label="Waist (cm)" type="number" />
+              <TextField label="Hips (cm)" type="number" />
+            </div>
+          </Disclosure>
         </Section>
 
         <Section title="ChoiceList">

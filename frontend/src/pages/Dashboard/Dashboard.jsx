@@ -4,27 +4,21 @@ import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
 import { metricsApi } from '../../api/metrics';
 import { localToday, localTodayRange } from '../../utils/dates';
-import { progressBarProps } from '../Goals/goalFormat';
+import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
+import { metricLabel } from '../Metrics/metricsFormat';
+import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Button, Chip, FieldGroup, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Tile, Window,
+  Button, Chip, Disclosure, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
 
-const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
-const CATEGORY_LABELS = { body: 'Body', activity: 'Activity', nutrition: 'Nutrition' };
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
-
-function groupByCategory(types) {
-  const map = {};
-  for (const t of types) {
-    const cat = t.category || 'body';
-    if (!map[cat]) map[cat] = [];
-    map[cat].push(t);
-  }
-  return CATEGORY_ORDER.filter((c) => map[c]).map((c) => ({ cat: c, types: map[c] }));
-}
+// Logged every day, so always visible. The other measurements are in a closed section.
+const DAILY_METRICS = ['weight', 'steps', 'water'];
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
-const mealCalories = (m) => Math.round((m.total_calories || 0) + (m.ai_calories || 0));
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const sum = (meals, field) => meals.reduce((total, m) => total + (m[field] || 0), 0);
 
 const METRICS_SAVE_DELAY_MS = 1500;
 
@@ -142,8 +136,6 @@ export default function Dashboard() {
     metricsTimer.current = setTimeout(flushMetrics, METRICS_SAVE_DELAY_MS);
   };
 
-  const totalCalories = meals.reduce((sum, m) => sum + mealCalories(m), 0);
-
   if (loading) {
     return (
       <div className="grid place-items-center pt-16">
@@ -154,21 +146,122 @@ export default function Dashboard() {
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const status = SAVE_STATUS[metricsStatus];
+  const totalCalories = Math.round(sum(meals, 'total_calories') + sum(meals, 'ai_calories'));
+  const calorieGoal = goals.find((g) => g.goal_type === 'calories' && goalStatsMap[g.id]);
+  const calorieShare = calorieGoal ? totalCalories / calorieGoal.target_value : 0;
+  const isLimit = calorieGoal?.direction === 'limit';
+
+  const dailyTypes = DAILY_METRICS.map((name) => measurementTypes.find((t) => t.name.toLowerCase() === name)).filter(Boolean);
+  const otherTypes = measurementTypes.filter((t) => !dailyTypes.includes(t));
+
+  const metricField = (t) => (
+    <TextField
+      key={t.id}
+      label={metricLabel(t)}
+      value={metricValues[t.name] ?? ''}
+      onChange={(e) => handleMetricChange(t.name, e.target.value)}
+      type="number"
+      min={0}
+      step="any"
+    />
+  );
+  const water = dailyTypes.find((t) => t.name.toLowerCase() === 'water');
 
   return (
     <div className="grid gap-7">
       <h1 className="sr-only">Dashboard</h1>
 
-      <Window variant="float" tag="Status" tagIcon="none" description={today} centered>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatTile value={totalCalories.toLocaleString('en-US')} unit="kcal" label="Today's calories" to="/meals" />
-          <StatTile value={meals.length} label="Meals today" to="/meals" />
-          <StatTile value={todayTrainingsCount} label="Trainings today" to="/trainings" />
-          <StatTile value={goals.length} label="Active goals" to="/goals" />
+      <Window variant="main" tag="Status" tagIcon="none" description={today} centered>
+        <div className="grid gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <StatTile
+              plain
+              value={totalCalories.toLocaleString('en-US')}
+              unit={calorieGoal ? `/ ${formatGoalValue(calorieGoal.target_value, 'calories')} kcal` : 'kcal'}
+              label={`${plural(meals.length, 'meal')}, ${plural(todayTrainingsCount, 'training')} today`}
+            />
+            <NutritionChips
+              proteins={sum(meals, 'total_proteins')}
+              fats={sum(meals, 'total_fats')}
+              carbohydrates={sum(meals, 'total_carbohydrates')}
+            />
+          </div>
+          {calorieGoal && (
+            <ProgressBar
+              label={isLimit ? 'Daily limit used' : calorieGoal.name}
+              value={calorieShare}
+              valueText={`${Math.round(calorieShare * 100)}%`}
+              tone={isLimit && calorieShare > 1 ? 'danger' : 'system'}
+            />
+          )}
+          <div className="flex flex-wrap gap-3">
+            <Button to="/meals" state={{ create: true }} className="flex-1 sm:flex-none">Add meal</Button>
+            <Button to="/trainings" state={{ create: true }} variant="ghost" className="flex-1 sm:flex-none">Log training</Button>
+          </div>
         </div>
       </Window>
 
-      <div className="grid items-start gap-7 md:grid-cols-2">
+      <div className="grid items-start gap-7 lg:grid-cols-2">
+        <Window
+          title="Today's metrics"
+          action={
+            <span className="flex items-center gap-3">
+              {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
+              <TextLink to="/metrics">Manage</TextLink>
+            </span>
+          }
+        >
+          {measurementTypes.length === 0 ? (
+            <Text tone="muted">
+              No measurement types yet. <TextLink to="/metrics">Create some</TextLink>
+            </Text>
+          ) : (
+            <div className="grid gap-4">
+              <div className="grid gap-4 sm:grid-cols-3">{dailyTypes.map(metricField)}</div>
+              {water && (
+                <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {WATER_STEPS.map((step) => (
+                    <Button
+                      key={step}
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${water.unit} of water`}
+                      onClick={() => handleMetricChange(
+                        water.name,
+                        String(Math.max(0, (Number(metricValues[water.name]) || 0) + step))
+                      )}
+                    >
+                      {step > 0 ? `+${step}` : step}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {otherTypes.length > 0 && (
+                <Disclosure label={`More measurements (${otherTypes.length})`}>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{otherTypes.map(metricField)}</div>
+                </Disclosure>
+              )}
+            </div>
+          )}
+        </Window>
+
+        <Window title="Active goals" action={<TextLink to="/goals">View all</TextLink>}>
+          {goals.length === 0 ? (
+            <Text tone="muted">No active goals.</Text>
+          ) : (
+            <div className="grid gap-3.5">
+              {goals.map((g) => (
+                <ProgressBar
+                  key={g.id}
+                  label={g.name}
+                  {...progressBarProps(goalStatsMap[g.id])}
+                  valueText={goalValueText(g, goalStatsMap[g.id])}
+                />
+              ))}
+            </div>
+          )}
+        </Window>
+
         <Window title="Today's meals" action={<TextLink to="/meals">View all</TextLink>}>
           {meals.length === 0 ? (
             <Text tone="muted">No meals logged today.</Text>
@@ -178,99 +271,31 @@ export default function Dashboard() {
                 <ListRow
                   key={m.id}
                   title={capitalize(m.meal_type)}
-                  subtitle={`${(m.products?.length || 0) + (m.dishes?.length || 0)} items`}
-                  aside={<Chip tone="system">{mealCalories(m)} kcal</Chip>}
+                  subtitle={plural((m.products?.length || 0) + (m.dishes?.length || 0), 'item')}
+                  aside={<Chip tone="system">{Math.round((m.total_calories || 0) + (m.ai_calories || 0))} kcal</Chip>}
                 />
               ))}
             </List>
           )}
         </Window>
 
-        <Window title="Active goals" action={<TextLink to="/goals">View all</TextLink>}>
-          {goals.length === 0 ? (
-            <Text tone="muted">No active goals.</Text>
+        <Window title="Recent trainings" action={<TextLink to="/trainings">View all</TextLink>}>
+          {trainings.length === 0 ? (
+            <Text tone="muted">No trainings logged yet.</Text>
           ) : (
-            <div className="grid gap-3.5">
-              {goals.slice(0, 4).map((g) => (
-                <ProgressBar key={g.id} label={g.name} {...progressBarProps(goalStatsMap[g.id])} />
+            <List>
+              {trainings.slice(0, 5).map((t) => (
+                <ListRow
+                  key={t.id}
+                  title={capitalize(t.training_type)}
+                  subtitle={t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  aside={t.duration_minutes != null && <Text as="span" size="sm" tone="muted">{t.duration_minutes} min</Text>}
+                />
               ))}
-            </div>
+            </List>
           )}
         </Window>
       </div>
-
-      <Window title="Recent trainings" action={<TextLink to="/trainings">View all</TextLink>}>
-        {trainings.length === 0 ? (
-          <Text tone="muted">No trainings logged yet.</Text>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {trainings.slice(0, 5).map((t) => (
-              <Tile
-                key={t.id}
-                to="/trainings"
-                title={capitalize(t.training_type)}
-                subtitle={[
-                  t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                  `${t.duration_minutes ?? '?'} min`,
-                ].filter(Boolean).join(', ')}
-              />
-            ))}
-          </div>
-        )}
-      </Window>
-
-      <Window
-        title="Today's metrics"
-        action={
-          <span className="flex items-center gap-3">
-            {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
-            <TextLink to="/metrics">Manage</TextLink>
-          </span>
-        }
-      >
-        {measurementTypes.length === 0 ? (
-          <Text tone="muted">
-            No measurement types yet. <TextLink to="/metrics">Create some</TextLink>
-          </Text>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {groupByCategory(measurementTypes).map(({ cat, types }) => (
-              <FieldGroup key={cat} legend={CATEGORY_LABELS[cat] || capitalize(cat)} className="grid gap-3">
-                {types.map((t) => (
-                  <div key={t.id} className="grid gap-1.5">
-                    <TextField
-                      label={`${t.name} (${t.unit})`}
-                      value={metricValues[t.name] ?? ''}
-                      onChange={(e) => handleMetricChange(t.name, e.target.value)}
-                      type="number"
-                      min={0}
-                      step="any"
-                    />
-                    {t.name.toLowerCase() === 'water' && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {WATER_STEPS.map((step) => (
-                          <Button
-                            key={step}
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${t.unit} of water`}
-                            onClick={() => handleMetricChange(
-                              t.name,
-                              String(Math.max(0, (Number(metricValues[t.name]) || 0) + step))
-                            )}
-                          >
-                            {step > 0 ? `+${step}` : step}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </FieldGroup>
-            ))}
-          </div>
-        )}
-      </Window>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { trainingsApi } from '../../api/trainings';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
@@ -25,6 +26,8 @@ const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 export default function TrainingsPage() {
   const { registerFab } = useFabContext();
   const toast = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('sessions');
 
   // Sessions: server-side filters and pages. "reload" refreshes without a spinner.
@@ -42,8 +45,8 @@ export default function TrainingsPage() {
   const [saved, setSaved] = useState({ loaded: false, items: [], failed: false });
 
   // Dialogs
-  const [trainingDialog, setTrainingDialog] = useState(null); // { item } (item null = new)
-  const [trainingForm, setTrainingForm] = useState({ training_type: 'power', started_at: '', duration_minutes: '' });
+  const [trainingDialog, setTrainingDialog] = useState(location.state?.create ? { item: null } : null); // { item } (item null = new)
+  const [trainingForm, setTrainingForm] = useState(() => ({ training_type: 'power', started_at: toLocalInput(), duration_minutes: '' }));
   const [templateFor, setTemplateFor] = useState(null);
   const [templateName, setTemplateName] = useState('');
   const [loadFor, setLoadFor] = useState(null);
@@ -54,6 +57,11 @@ export default function TrainingsPage() {
   const [busy, setBusy] = useState(false);
   const [deleteTraining, setDeleteTraining] = useState(null);
   const [deleteTemplate, setDeleteTemplate] = useState(null);
+
+  // Opened from the Dashboard's quick action. Cleared, so a reload doesn't open the dialog again.
+  useEffect(() => {
+    if (location.state?.create) navigate('.', { replace: true, state: null });
+  }, [location.state, navigate]);
 
   useEffect(() => {
     let cancelled = false;

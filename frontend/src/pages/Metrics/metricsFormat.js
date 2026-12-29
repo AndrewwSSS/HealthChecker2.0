@@ -1,5 +1,12 @@
 export const CATEGORY_LABELS = { body: 'Body', activity: 'Activity', nutrition: 'Nutrition' };
 
+/** "body_fat", "%" → "Body fat (%)". The unit is left out when it repeats the name ("Steps"). */
+export function metricLabel({ name, unit }) {
+  const text = name.replaceAll('_', ' ');
+  const label = text.charAt(0).toUpperCase() + text.slice(1);
+  return unit.toLowerCase() === name.toLowerCase() ? label : `${label} (${unit})`;
+}
+
 export { localToday } from '../../utils/dates';
 
 /** YYYY-MM-DD for the local day `days` before today. */

@@ -8,6 +8,7 @@ export { Chip } from './Chip';
 export { ChoiceList } from './ChoiceList';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Dialog } from './Dialog';
+export { Disclosure } from './Disclosure';
 export { Fab } from './Fab';
 export { FieldGroup } from './FieldGroup';
 export { FileField } from './FileField';
