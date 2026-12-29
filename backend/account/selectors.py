@@ -10,7 +10,7 @@ from account.models import Account
 def user_list(*, filters=None) -> QuerySet[Account]:
     filters = filters or {}
 
-    qs = Account.objects.all()
+    qs = Account.objects.order_by("id")
 
     return BaseAccountFilter(filters, qs).qs
 

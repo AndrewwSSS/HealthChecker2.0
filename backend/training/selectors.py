@@ -5,7 +5,7 @@ from training.models import Exercise, SavedTraining, Training
 
 
 def exercise_list(*, user) -> QuerySet[Exercise]:
-    return Exercise.objects.filter(Q(owner__isnull=True) | Q(owner=user))
+    return Exercise.objects.filter(Q(owner__isnull=True) | Q(owner=user)).order_by("name", "id")
 
 
 def training_list(*, user, filters: dict = None) -> QuerySet[Training]:
@@ -43,4 +43,4 @@ def saved_training_list(*, user) -> QuerySet[SavedTraining]:
     ).prefetch_related(
         "saved_exercises__saved_approaches",
         "saved_exercises__exercise",
-    ).order_by("name")
+    ).order_by("name", "id")

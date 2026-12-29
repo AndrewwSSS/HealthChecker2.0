@@ -6,7 +6,7 @@ from meal.models import Meal, SavedMeal
 
 def meal_list(*, user, filters: dict = None) -> QuerySet[Meal]:
     now = timezone.localdate()
-    qs = Meal.objects.filter(user=user)
+    qs = Meal.objects.filter(user=user).order_by("date", "id")
 
     if not filters:
         return qs.filter(date__year=now.year, date__month=now.month)
@@ -33,4 +33,4 @@ def saved_meal_list(*, user) -> QuerySet[SavedMeal]:
     return SavedMeal.objects.filter(user=user).prefetch_related(
         "saved_products__product",
         "saved_dishes__dish",
-    )
+    ).order_by("name", "id")

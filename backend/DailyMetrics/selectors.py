@@ -8,7 +8,7 @@ from DailyMetrics.models import MeasurementType, MeasurementValue
 
 
 def measurement_type_list(*, user) -> QuerySet[MeasurementType]:
-    return MeasurementType.objects.filter(Q(owner__isnull=True) | Q(owner=user))
+    return MeasurementType.objects.filter(Q(owner__isnull=True) | Q(owner=user)).order_by("id")
 
 
 def measurement_analytics(*, user, measurement_type_id: int, date_from: date = None, date_to: date = None) -> dict:
