@@ -147,9 +147,8 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `ActionMenu` | "⋯" button that opens a list of less-used actions (native popover) | `label` (accessible name); `items` (`{label, onSelect, tone}[]`, `tone`: `default`, `danger`) | - | Done |
 | `Chip` | Small framed label, e.g. "420 kcal" | `tone`: `default`, `system`, `gold`, `danger` | status, quests | Done |
 | `ProgressBar` | Thin glowing bar with a label row (name left, value right); announced to screen readers | `value` (0–1); `label`; `valueText` (default: percent); `tone`: `system`, `gold`, `danger` | status, quests | Done |
-| `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `plain` (no box) | status, goals | Done |
+| `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `size` (`md` = supporting number), `plain` (no box) | status, goals | Done |
 | `List` + `ListRow` | Rows with dividers: text on the left, a value on the right; `details` go under the text on phones | `List`: `label`; `ListRow`: `title`, `subtitle`, `photo`, `details`, `aside` | status, daily quest | Done |
-| `Tile` | Small boxed item inside a window, e.g. one recent training; clickable | `title`, `subtitle`, `to` | status | Done |
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
 | `TextField` | Label + input | `label`; `error` (marks the field and shows the text under it); `end` (content inside the right edge); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
@@ -170,7 +169,6 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `ConfirmDialog` | Asks before a delete | `open`, `title`, `message`, `confirmLabel`, `onConfirm`, `onCancel` | goals | Done |
 | `TopBar` | App navigation: brand, page groups, actions. The groups are in the top bar, or in a bar at the bottom of the screen on phones; the pages of the open group are in a second row | `brand`, `brandTo`, `groups` (`{label, icon, links: {to, label}[]}[]`), `actions` | every page | Done |
 | `Pagination` | Previous / Next with "Page 2 of 5"; hidden when there is one page; the page number is announced when it changes | `page` (from 1), `pageCount`, `onChange`, `label` | products | Done |
-| `Fab` | Floating "+" button, bottom right, for a page's main add action | `label` (accessible name), `onClick`, `floating` | list pages | Done |
 | `Spinner` | Loading indicator, announced to screen readers | `label` | every page | Done |
 | `Text` | Text in one of the design's colors, so pages never set colors | `tone`: `default`, `muted`, `system`, `danger`, `gold`; `size`: `sm`, `base`; `as`: `p`, `span` | every page | Done |
 

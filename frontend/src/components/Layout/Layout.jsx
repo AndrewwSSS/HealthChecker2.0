@@ -1,7 +1,7 @@
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
-import { useFabContext } from '../../contexts/fab';
-import { Button, Fab, Screen, TopBar } from '../../ui-kit';
+import { usePageTitle } from '../../utils/usePageTitle';
+import { Button, Screen, TopBar } from '../../ui-kit';
 
 // Icons are SVG paths in a 24 x 24 box.
 const groups = [
@@ -45,7 +45,9 @@ const groups = [
 export default function Layout() {
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const { onClick: fabOnClick } = useFabContext();
+  const { pathname } = useLocation();
+
+  usePageTitle(groups.flatMap((g) => g.links).find((l) => l.to === pathname)?.label);
 
   const handleLogout = () => {
     logout();
@@ -64,13 +66,10 @@ export default function Layout() {
         }
       />
 
-      {/* Extra bottom space on phones and with the + button, so they never cover the last items. */}
-      <main className={`mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-8 ${fabOnClick ? '' : 'md:pb-8'}`}>
+      {/* Extra bottom space on phones, so the bottom bar never covers the last items. */}
+      <main className="mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-8 md:pb-8">
         <Outlet />
       </main>
-
-      {/* Pages register their main "add" action through the FAB context. */}
-      {fabOnClick && <Fab label="Add new item" onClick={fabOnClick} />}
     </Screen>
   );
 }

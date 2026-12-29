@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { metricsApi } from '../../api/metrics';
 import { Alert, Button, List, ListRow, Select, Spinner, StatTile, Text, TextField, Window } from '../../ui-kit';
-import { formatValue, localDaysAgo, localToday, shortDate } from './metricsFormat';
+import { formatValue, localDaysAgo, localToday, metricLabel, metricName, shortDate } from './metricsFormat';
 
 // SVG attributes can't read CSS variables, so the theme colors are repeated here (see ui-kit/theme.css).
 const COLORS = {
@@ -52,7 +52,7 @@ export default function MetricChart({ types, typeId, onTypeChange }) {
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <Select
           label="Measurement"
-          options={[{ value: '', label: 'Pick a measurement' }, ...types.map((t) => ({ value: String(t.id), label: `${t.name} (${t.unit})` }))]}
+          options={[{ value: '', label: 'Pick a measurement' }, ...types.map((t) => ({ value: String(t.id), label: metricLabel(t) }))]}
           value={typeId ? String(typeId) : ''}
           onChange={(e) => onTypeChange(e.target.value ? Number(e.target.value) : null)}
           className="w-full sm:w-60"
@@ -80,7 +80,7 @@ export default function MetricChart({ types, typeId, onTypeChange }) {
           </div>
 
           <Window
-            title={`${data.measurement_type_name} (${unit})`}
+            title={metricLabel({ name: data.measurement_type_name, unit })}
             description={`${shortDate(from)} to ${shortDate(to)}`}
             action={history.length > 0 && (
               <Button size="sm" variant="ghost" onClick={() => setShowList((v) => !v)} aria-expanded={showList}>
@@ -131,7 +131,7 @@ export default function MetricChart({ types, typeId, onTypeChange }) {
                   {history.length} {history.length === 1 ? 'value' : 'values'}. Hover or tap the chart for the value of a day.
                 </Text>
                 {showList && (
-                  <List label={`${data.measurement_type_name} values`} className="mt-4">
+                  <List label={`${metricName(data.measurement_type_name)} values`} className="mt-4">
                     {[...history].reverse().map((h) => (
                       <ListRow key={h.date} title={shortDate(h.date)} aside={<Text as="span" size="sm">{formatValue(h.value)} {unit}</Text>} />
                     ))}

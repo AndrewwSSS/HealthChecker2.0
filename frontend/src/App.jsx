@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
-import { FabProvider } from './contexts/FabContext';
 import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Layout from './components/Layout/Layout';
@@ -26,7 +25,6 @@ const UiKitPreview = import.meta.env.DEV ? lazy(() => import('./ui-kit/preview/U
 export default function App() {
   return (
     <AuthProvider>
-      <FabProvider>
       <ToastProvider>
       <BrowserRouter>
         <Routes>
@@ -74,7 +72,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
       </ToastProvider>
-      </FabProvider>
     </AuthProvider>
   );
 }

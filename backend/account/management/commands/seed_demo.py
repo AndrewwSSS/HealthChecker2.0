@@ -48,25 +48,25 @@ SYSTEM_FIXTURES = [
 
 # Breakfast, lunch, dinner options: (system product name or own dish name, grams).
 BREAKFASTS = [
-    [("Oatmeal with berries", 320), ("Average Greek Yogurt", 150)],
-    [("Average Egg", 120), ("Average Whole Wheat Bread", 70), ("Average Avocado", 60)],
-    [("Oatmeal with berries", 300), ("Average Banana", 120)],
+    [("Oatmeal with berries", 320), ("Greek Yogurt", 150)],
+    [("Egg", 120), ("Whole Wheat Bread", 70), ("Avocado", 60)],
+    [("Oatmeal with berries", 300), ("Banana", 120)],
 ]
 LUNCHES = [
     [("Chicken rice bowl", 420)],
-    [("Average Salmon", 160), ("Average Sweet Potato", 220), ("Average Broccoli", 120)],
-    [("Greek salad", 300), ("Average Whole Wheat Bread", 60), ("Average Tuna (canned)", 100)],
+    [("Salmon", 160), ("Sweet Potato", 220), ("Broccoli", 120)],
+    [("Greek salad", 300), ("Whole Wheat Bread", 60), ("Tuna (canned)", 100)],
 ]
 DINNERS = [
-    [("Average Turkey Breast", 180), ("Average Brown Rice (cooked)", 180), ("Average Spinach", 80)],
-    [("Lentil soup", 400), ("Average Whole Wheat Bread", 50)],
-    [("Average Beef (lean)", 150), ("Average Potato", 250), ("Greek salad", 200)],
-    [("Average Pasta (cooked)", 220), ("Average Chicken Breast", 150), ("Average Tomato", 120)],
+    [("Turkey Breast", 180), ("Brown Rice (cooked)", 180), ("Spinach", 80)],
+    [("Lentil soup", 400), ("Whole Wheat Bread", 50)],
+    [("Beef (lean)", 150), ("Potato", 250), ("Greek salad", 200)],
+    [("Pasta (cooked)", 220), ("Chicken Breast", 150), ("Tomato", 120)],
 ]
 SNACKS = [
-    [("Average Apple", 180), ("Average Almonds", 30)],
-    [("Average Greek Yogurt", 170), ("Average Blueberry", 80)],
-    [("Average Banana", 120), ("Average Peanut Butter", 20)],
+    [("Apple", 180), ("Almonds", 30)],
+    [("Greek Yogurt", 170), ("Blueberry", 80)],
+    [("Banana", 120), ("Peanut Butter", 20)],
 ]
 
 # Own dishes: nutrition per 100 g, ingredients are system products.
@@ -76,28 +76,28 @@ DISHES = [
         "description": "Oats cooked in milk, topped with blueberries and a little honey.",
         "receipt": "Cook 60 g oats in 200 ml milk for 5 minutes. Top with berries and honey.",
         "calories": 128, "proteins": 5, "fats": 4, "carbohydrates": 19,
-        "ingredients": ["Average Oats (dry)", "Average Milk (whole)", "Average Blueberry", "Average Honey"],
+        "ingredients": ["Oats (dry)", "Milk (whole)", "Blueberry", "Honey"],
     },
     {
         "name": "Chicken rice bowl",
         "description": "Grilled chicken, rice, bell pepper and cucumber.",
         "receipt": "Grill the chicken, slice the vegetables, serve on warm rice.",
         "calories": 146, "proteins": 13, "fats": 3, "carbohydrates": 17,
-        "ingredients": ["Average Chicken Breast", "Average White Rice (cooked)", "Average Bell Pepper", "Average Cucumber"],
+        "ingredients": ["Chicken Breast", "White Rice (cooked)", "Bell Pepper", "Cucumber"],
     },
     {
         "name": "Greek salad",
         "description": "Tomato, cucumber, bell pepper and olive oil.",
         "receipt": "Chop the vegetables, dress with olive oil and a pinch of salt.",
         "calories": 92, "proteins": 2, "fats": 7, "carbohydrates": 5,
-        "ingredients": ["Average Tomato", "Average Cucumber", "Average Bell Pepper", "Average Olive Oil"],
+        "ingredients": ["Tomato", "Cucumber", "Bell Pepper", "Olive Oil"],
     },
     {
         "name": "Lentil soup",
         "description": "Red lentils with carrot and tomato.",
         "receipt": "Simmer lentils with diced carrot and tomato for 25 minutes, then blend half.",
         "calories": 84, "proteins": 6, "fats": 1, "carbohydrates": 13,
-        "ingredients": ["Average Lentils (cooked)", "Average Carrot", "Average Tomato"],
+        "ingredients": ["Lentils (cooked)", "Carrot", "Tomato"],
     },
 ]
 

@@ -4,11 +4,11 @@ import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
 import {
-  Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, Select, Spinner, Tabs, Text, TextArea, TextField, Window,
+  ActionMenu, Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, Select, Spinner, Tabs, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 import DailyRecord from './DailyRecord';
 import MetricChart from './MetricChart';
-import { CATEGORY_LABELS } from './metricsFormat';
+import { CATEGORY_LABELS, metricName } from './metricsFormat';
 
 const TABS = [
   { value: 'daily', label: 'Daily record' },
@@ -92,7 +92,7 @@ export default function MetricsPage() {
       await metricsApi.deleteMeasurementType(target.id);
       if (chartTypeId === target.id) setChartTypeId(null);
       setReload((n) => n + 1);
-      toast(`Measurement "${target.name}" deleted.`);
+      toast(`Measurement "${metricName(target.name)}" deleted.`);
     } catch (err) {
       toast(apiErrorMessage(err, 'Could not delete the measurement. Please try again.'), 'danger');
     }
@@ -122,16 +122,19 @@ export default function MetricsPage() {
           ) : (
             <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {types.items.map((t) => (
-                <Window key={t.id} title={t.name} description={t.unit} action={t.is_system ? <Chip>System</Chip> : null}>
+                <Window key={t.id} title={metricName(t.name)} description={t.unit} action={t.is_system ? <Chip>System</Chip> : null}>
                   <Chip tone="system">{CATEGORY_LABELS[t.category] || t.category}</Chip>
                   {t.description && <Text tone="muted" size="sm" className="mt-3 line-clamp-3">{t.description}</Text>}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => openChart(t)} aria-label={`Chart of ${t.name}`}>Chart</Button>
+                  <div className="mt-4 flex justify-between gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => openChart(t)} aria-label={`Chart of ${metricName(t.name)}`}>Chart</Button>
                     {!t.is_system && (
-                      <>
-                        <Button size="sm" variant="ghost" onClick={() => openEdit(t)} aria-label={`Edit ${t.name}`}>Edit</Button>
-                        <Button size="sm" variant="danger" onClick={() => setDeleteTarget(t)} aria-label={`Delete ${t.name}`}>Delete</Button>
-                      </>
+                      <ActionMenu
+                        label={`More actions for ${metricName(t.name)}`}
+                        items={[
+                          { label: 'Edit', onSelect: () => openEdit(t) },
+                          { label: 'Delete', tone: 'danger', onSelect: () => setDeleteTarget(t) },
+                        ]}
+                      />
                     )}
                   </div>
                 </Window>
@@ -162,7 +165,7 @@ export default function MetricsPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete measurement"
-        message={`Delete "${deleteTarget?.name ?? ''}" and every value you recorded for it, on all days? This cannot be undone.`}
+        message={`Delete "${metricName(deleteTarget?.name ?? '')}" and every value you recorded for it, on all days? This cannot be undone.`}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
