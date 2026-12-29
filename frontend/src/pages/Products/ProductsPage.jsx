@@ -3,12 +3,11 @@ import { productsApi } from '../../api/products';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
-import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl, Spinner, Text,
-  TextArea, TextField, Window,
+  ActionMenu, Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, FileField, List, ListRow, PageTitle,
+  Pagination, SegmentedControl, Spinner, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
 const PAGE_SIZE = 12;
@@ -30,33 +29,35 @@ const SHOW_OPTIONS = [
 // "120" or "120.7" → "120"; anything else (empty, negative, text) → null, so the filter is not sent.
 const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
 
-function ProductWindow({ product, isMine, onEdit, onDelete }) {
+function ProductRow({ product, isMine, onEdit, onDelete }) {
   return (
-    <Window
-      title={product.name}
-      action={
-        product.owner_id == null ? <Chip>System</Chip>
-        : product.is_public ? <Chip tone="system">Public</Chip>
-        : null
+    <ListRow
+      title={
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          {product.name}
+          {product.owner_id != null && product.is_public && <Chip tone="system">Public</Chip>}
+        </span>
       }
-    >
-      {product.photo && (
-        <img src={product.photo} alt="" loading="lazy" className="mb-3 aspect-video w-full border border-system/16 object-cover" />
+      subtitle={product.description && <span className="line-clamp-1">{product.description}</span>}
+      photo={product.photo}
+      details={
+        <NutritionChips
+          calories={product.calories}
+          proteins={product.proteins}
+          fats={product.fats}
+          carbohydrates={product.carbohydrates}
+        />
+      }
+      aside={isMine && (
+        <ActionMenu
+          label={`More actions for ${product.name}`}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(product) },
+            { label: 'Delete', tone: 'danger', onSelect: () => onDelete(product) },
+          ]}
+        />
       )}
-      {product.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-2">{product.description}</Text>}
-      <NutritionChips
-        calories={product.calories}
-        proteins={product.proteins}
-        fats={product.fats}
-        carbohydrates={product.carbohydrates}
-      />
-      {isMine && (
-        <div className="mt-4 flex gap-2">
-          <Button size="sm" variant="ghost" onClick={() => onEdit(product)} aria-label={`Edit ${product.name}`}>Edit</Button>
-          <Button size="sm" variant="danger" onClick={() => onDelete(product)} aria-label={`Delete ${product.name}`}>Delete</Button>
-        </div>
-      )}
-    </Window>
+    />
   );
 }
 
@@ -123,8 +124,6 @@ export default function ProductsPage() {
     setFormError('');
     setDialogOpen(true);
   };
-
-  useFab(openCreate);
 
   const openEdit = (item) => {
     setEditItem(item);
@@ -206,7 +205,11 @@ export default function ProductsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Products" description={"Values are per 100\u00a0g. System products are shared with everyone."} />
+      <PageTitle
+        title="Products"
+        description={"Values are per 100\u00a0g. System products are shared with everyone."}
+        actions={<Button onClick={openCreate}>Add product</Button>}
+      />
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
@@ -223,7 +226,7 @@ export default function ProductsPage() {
           <TextField label="Max kcal" type="number" min={0} step={1} value={calMax}
             onChange={(e) => filterChange(setCalMax)(e.target.value)} className="w-28" />
         </div>
-        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} className="pb-1" />
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} />
       </div>
 
       {result.view !== view ? (
@@ -237,17 +240,19 @@ export default function ProductsPage() {
         </div>
       ) : (
         <>
-          <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {result.items.map((p) => (
-              <ProductWindow
-                key={p.id}
-                product={p}
-                isMine={user != null && p.owner_id === user.id}
-                onEdit={openEdit}
-                onDelete={setDeleteTarget}
-              />
-            ))}
-          </div>
+          <Window>
+            <List label="Products">
+              {result.items.map((p) => (
+                <ProductRow
+                  key={p.id}
+                  product={p}
+                  isMine={user != null && p.owner_id === user.id}
+                  onEdit={openEdit}
+                  onDelete={setDeleteTarget}
+                />
+              ))}
+            </List>
+          </Window>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Product pages" />
         </>
       )}

@@ -264,8 +264,8 @@ export default function TrainingsPage() {
                 onChange={(e) => filterChange(setType)(e.target.value)}
                 className="w-full sm:w-44"
               />
-              <SegmentedControl label="When" options={WHEN_OPTIONS} value={when} onChange={filterChange(setWhen)} className="pb-1" />
-              <SegmentedControl label="Order" options={ORDER_OPTIONS} value={order} onChange={filterChange(setOrder)} className="pb-1" />
+              <SegmentedControl label="When" options={WHEN_OPTIONS} value={when} onChange={filterChange(setWhen)} />
+              <SegmentedControl label="Order" options={ORDER_OPTIONS} value={order} onChange={filterChange(setOrder)} />
             </div>
 
             {result.view !== view ? (

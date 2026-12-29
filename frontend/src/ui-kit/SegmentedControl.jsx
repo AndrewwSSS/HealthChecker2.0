@@ -20,7 +20,7 @@ export function SegmentedControl({ label, options, value, onChange, className })
         <label
           key={o.value}
           className={cx(
-            'inline-flex cursor-pointer items-center border px-4 py-1.5 font-display text-sm pointer-coarse:min-h-11',
+            'inline-flex min-h-11 cursor-pointer items-center border px-4 font-display text-sm',
             'has-checked:border-system has-checked:bg-system/10 has-checked:text-system',
             'border-system/16 text-mist hover:border-system/55 hover:text-frost active:bg-system/16',
             'has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-gold',

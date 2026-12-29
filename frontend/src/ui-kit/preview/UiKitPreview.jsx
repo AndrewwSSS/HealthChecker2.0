@@ -144,6 +144,12 @@ export default function UiKitPreview() {
                 <ListRow title="Breakfast" subtitle="3 items" aside={<Chip tone="system">420 kcal</Chip>} />
                 <ListRow title="Lunch" subtitle="4 items" aside={<Chip tone="system">780 kcal</Chip>} />
                 <ListRow title="Snack" subtitle="2 items" aside={<Chip tone="system">440 kcal</Chip>} />
+                <ListRow
+                  title="Rice bowl"
+                  subtitle="With rice, chicken"
+                  details={<Chip tone="system">146 kcal</Chip>}
+                  aside={<ActionMenu label="More actions for Rice bowl" items={[{ label: 'Edit', onSelect: () => {} }]} />}
+                />
               </List>
             </Window>
             <Window title="Active goals" action={<TextLink to="/ui-kit">View all</TextLink>}>

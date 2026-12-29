@@ -4,12 +4,11 @@ import { productsApi } from '../../api/products';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
-import { useFab } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
-  Alert, Button, Checkbox, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl,
-  Spinner, Text, TextArea, TextField, Window,
+  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, List,
+  ListRow, PageTitle, Pagination, SegmentedControl, Spinner, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
 const PAGE_SIZE = 12;
@@ -38,30 +37,37 @@ const SHOW_OPTIONS = [
 const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
-function DishWindow({ dish, isMine, onEdit, onDelete }) {
+function DishRow({ dish, isMine, onEdit, onDelete }) {
   const ingredients = (dish.products || []).map((p) => p.name).join(', ');
+  const subtitle = ingredients ? `With ${ingredients}` : dish.description;
   return (
-    <Window
-      title={dish.name}
-      action={
-        dish.owner_id == null ? <Chip>System</Chip>
-        : dish.is_public ? <Chip tone="system">Public</Chip>
-        : null
+    <ListRow
+      title={
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          {dish.name}
+          {dish.owner_id != null && dish.is_public && <Chip tone="system">Public</Chip>}
+        </span>
       }
-    >
-      {dish.photo && (
-        <img src={dish.photo} alt="" loading="lazy" className="mb-3 aspect-video w-full border border-system/16 object-cover" />
+      subtitle={subtitle && <span className="line-clamp-1">{subtitle}</span>}
+      photo={dish.photo}
+      details={
+        <NutritionChips
+          calories={dish.calories}
+          proteins={dish.proteins}
+          fats={dish.fats}
+          carbohydrates={dish.carbohydrates}
+        />
+      }
+      aside={isMine && (
+        <ActionMenu
+          label={`More actions for ${dish.name}`}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(dish) },
+            { label: 'Delete', tone: 'danger', onSelect: () => onDelete(dish) },
+          ]}
+        />
       )}
-      {dish.description && <Text tone="muted" size="sm" className="mb-3 line-clamp-2">{dish.description}</Text>}
-      <NutritionChips calories={dish.calories} proteins={dish.proteins} fats={dish.fats} carbohydrates={dish.carbohydrates} />
-      {ingredients && <Text tone="muted" size="sm" className="mt-3 line-clamp-2">With {ingredients}</Text>}
-      {isMine && (
-        <div className="mt-4 flex gap-2">
-          <Button size="sm" variant="ghost" onClick={() => onEdit(dish)} aria-label={`Edit ${dish.name}`}>Edit</Button>
-          <Button size="sm" variant="danger" onClick={() => onDelete(dish)} aria-label={`Delete ${dish.name}`}>Delete</Button>
-        </div>
-      )}
-    </Window>
+    />
   );
 }
 
@@ -178,8 +184,6 @@ export default function DishesPage() {
     setDialogOpen(true);
   };
 
-  useFab(openCreate);
-
   const openEdit = (item) => {
     setEditItem(item);
     setForm({
@@ -293,7 +297,11 @@ export default function DishesPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Dishes" description={"Recipes made from products. Values are per 100\u00a0g."} />
+      <PageTitle
+        title="Dishes"
+        description={"Recipes made from products. Values are per 100\u00a0g."}
+        actions={<Button onClick={openCreate}>Add dish</Button>}
+      />
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <TextField
@@ -310,7 +318,7 @@ export default function DishesPage() {
           <TextField label="Max kcal" type="number" min={0} step={1} value={calMax}
             onChange={(e) => filterChange(setCalMax)(e.target.value)} className="w-28" />
         </div>
-        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} className="pb-1" />
+        <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} />
       </div>
 
       {result.view !== view ? (
@@ -324,17 +332,19 @@ export default function DishesPage() {
         </div>
       ) : (
         <>
-          <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {result.items.map((d) => (
-              <DishWindow
-                key={d.id}
-                dish={d}
-                isMine={user != null && d.owner_id === user.id}
-                onEdit={openEdit}
-                onDelete={setDeleteTarget}
-              />
-            ))}
-          </div>
+          <Window>
+            <List label="Dishes">
+              {result.items.map((d) => (
+                <DishRow
+                  key={d.id}
+                  dish={d}
+                  isMine={user != null && d.owner_id === user.id}
+                  onEdit={openEdit}
+                  onDelete={setDeleteTarget}
+                />
+              ))}
+            </List>
+          </Window>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Dish pages" />
         </>
       )}

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
-import { useFabContext } from '../../contexts/fab';
 import { useToast } from '../../contexts/toast';
 import {
   Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, Select, Spinner, Tabs, Text, TextArea, TextField, Window,
@@ -21,7 +20,6 @@ const EMPTY_TYPE = { name: '', unit: '', category: 'body', description: '' };
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 export default function MetricsPage() {
-  const { registerFab } = useFabContext();
   const toast = useToast();
   const [tab, setTab] = useState('daily');
   const [reload, setReload] = useState(0);
@@ -50,11 +48,6 @@ export default function MetricsPage() {
     setFormError('');
     setDialogOpen(true);
   };
-
-  useEffect(() => {
-    registerFab(tab === 'types' ? openCreate : null);
-    return () => registerFab(null);
-  }, [tab, registerFab]);
 
   const openEdit = (t) => {
     setEditType(t);
@@ -107,7 +100,11 @@ export default function MetricsPage() {
 
   return (
     <div className="grid gap-7">
-      <PageTitle title="Metrics" description="Daily body, activity and nutrition values, and how they change." />
+      <PageTitle
+        title="Metrics"
+        description="Daily body, activity and nutrition values, and how they change."
+        actions={tab === 'types' && <Button onClick={openCreate}>Add measurement type</Button>}
+      />
 
       {!types.loaded ? (
         <div className="grid place-items-center pt-10"><Spinner label="Loading metrics" /></div>
