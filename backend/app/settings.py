@@ -144,7 +144,7 @@ STATIC_URL = "static/"
 
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        "BACKEND": "common.storage.PrivateS3Storage",
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
@@ -155,11 +155,15 @@ AWS_ACCESS_KEY_ID = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
 AWS_SECRET_ACCESS_KEY = os.getenv("MINIO_SECRET_KEY", "minioadmin")
 AWS_STORAGE_BUCKET_NAME = os.getenv("MINIO_BUCKET_NAME", "healthchecker")
 AWS_S3_ENDPOINT_URL = os.getenv("MINIO_ENDPOINT_URL", "http://minio:9000")
-AWS_S3_CUSTOM_DOMAIN = os.getenv("MINIO_PUBLIC_URL", "localhost:9000/healthchecker")
+# The address of the storage for the browser; links to photos are signed for it.
+AWS_S3_PUBLIC_ENDPOINT_URL = os.getenv("MINIO_PUBLIC_ENDPOINT_URL", "http://localhost:9000")
 AWS_S3_FILE_OVERWRITE = False
-AWS_DEFAULT_ACL = "public-read"
+# Seconds until a link to a photo stops working.
+AWS_QUERYSTRING_EXPIRE = 3600
+AWS_S3_SIGNATURE_VERSION = "s3v4"
+# MinIO has the bucket in the path (host/bucket/file), not in the host name.
+AWS_S3_ADDRESSING_STYLE = "path"
 AWS_S3_VERIFY = False
-AWS_S3_URL_PROTOCOL = "http:"
 
 # AI provider settings
 AI_PROVIDER = os.getenv("AI_PROVIDER", "openai")
