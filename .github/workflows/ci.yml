@@ -41,6 +41,8 @@ jobs:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: "5432"
       DJANGO_SECRET_KEY: ci-only-dummy-key-that-is-long-enough-for-signing-tokens
+      MINIO_ACCESS_KEY: ci-only-dummy-access
+      MINIO_SECRET_KEY: ci-only-dummy-secret
       AI_PROVIDER: stub
 
     defaults:
