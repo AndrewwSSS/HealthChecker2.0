@@ -5,10 +5,10 @@ import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
 import { useToast } from '../../contexts/toast';
-import NutritionChips from '../../components/common/NutritionChips';
+import NutritionTable from '../../components/common/NutritionTable';
 import {
-  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ConfirmDialog, Dialog, FileField, List,
-  ListRow, PageTitle, Pagination, SegmentedControl, Spinner, Text, TextArea, TextField, Window,
+  Alert, Button, Checkbox, CheckboxList, ConfirmDialog, Dialog, FileField, PageTitle, Pagination,
+  SegmentedControl, Spinner, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
 const PAGE_SIZE = 12;
@@ -37,38 +37,10 @@ const SHOW_OPTIONS = [
 const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
 
-function DishRow({ dish, isMine, onEdit, onDelete }) {
+/** The ingredients, or the description when there are none. */
+function describeDish(dish) {
   const ingredients = (dish.products || []).map((p) => p.name).join(', ');
-  const subtitle = ingredients ? `With ${ingredients}` : dish.description;
-  return (
-    <ListRow
-      title={
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {dish.name}
-          {dish.owner_id != null && dish.is_public && <Chip tone="system">Public</Chip>}
-        </span>
-      }
-      subtitle={subtitle && <span className="line-clamp-1">{subtitle}</span>}
-      photo={dish.photo}
-      details={
-        <NutritionChips
-          calories={dish.calories}
-          proteins={dish.proteins}
-          fats={dish.fats}
-          carbohydrates={dish.carbohydrates}
-        />
-      }
-      aside={isMine && (
-        <ActionMenu
-          label={`More actions for ${dish.name}`}
-          items={[
-            { label: 'Edit', onSelect: () => onEdit(dish) },
-            { label: 'Delete', tone: 'danger', onSelect: () => onDelete(dish) },
-          ]}
-        />
-      )}
-    />
-  );
+  return ingredients ? `With ${ingredients}` : dish.description;
 }
 
 /** Search products and tick the ones the dish contains. Picked ones stay at the top. */
@@ -130,6 +102,7 @@ export default function DishesPage() {
   const [calMin, setCalMin] = useState('');
   const [calMax, setCalMax] = useState('');
   const [show, setShow] = useState('');
+  const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState({ view: null, items: [], count: 0, failed: false });
@@ -145,7 +118,7 @@ export default function DishesPage() {
 
   const min = wholeNumber(calMin);
   const max = wholeNumber(calMax);
-  const view = [page, search, min, max, show].join('|');
+  const view = [page, search, min, max, show, sort].join('|');
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -157,7 +130,7 @@ export default function DishesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, ordering: sort };
     if (search) params.search = search;
     if (min !== null) params.calories_min = min;
     if (max !== null) params.calories_max = max;
@@ -170,9 +143,9 @@ export default function DishesPage() {
           : { items: data?.results || [], count: data?.count || 0, failed: false };
       })
       .catch(() => ({ items: [], count: 0, failed: true }))
-      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show].join('|'), ...r }); });
+      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show, sort].join('|'), ...r }); });
     return () => { cancelled = true; };
-  }, [page, search, min, max, show, reload]);
+  }, [page, search, min, max, show, sort, reload]);
 
   const filterChange = (setter) => (value) => { setter(value); setPage(1); };
   const refresh = () => setReload((n) => n + 1);
@@ -292,6 +265,7 @@ export default function DishesPage() {
     }
   };
 
+  const loading = result.view !== view;
   const pageCount = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
   const filtered = Boolean(search || min !== null || max !== null || show);
 
@@ -321,7 +295,7 @@ export default function DishesPage() {
         <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} />
       </div>
 
-      {result.view !== view ? (
+      {loading && result.items.length === 0 ? (
         <div className="grid place-items-center pt-10"><Spinner label="Loading dishes" /></div>
       ) : result.failed ? (
         <Alert>Could not load the dishes. Please reload the page.</Alert>
@@ -333,17 +307,17 @@ export default function DishesPage() {
       ) : (
         <>
           <Window>
-            <List label="Dishes">
-              {result.items.map((d) => (
-                <DishRow
-                  key={d.id}
-                  dish={d}
-                  isMine={user != null && d.owner_id === user.id}
-                  onEdit={openEdit}
-                  onDelete={setDeleteTarget}
-                />
-              ))}
-            </List>
+            <NutritionTable
+              label="Dishes"
+              items={result.items}
+              describe={describeDish}
+              canEdit={(item) => user != null && item.owner_id === user.id}
+              onEdit={openEdit}
+              onDelete={setDeleteTarget}
+              sort={sort}
+              onSort={filterChange(setSort)}
+              busy={loading}
+            />
           </Window>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Dish pages" />
         </>
