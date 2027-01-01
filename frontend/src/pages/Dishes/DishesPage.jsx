@@ -10,7 +10,7 @@ import {
   SegmentedControl, Spinner, Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 50;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 const NUTRIENTS = [
