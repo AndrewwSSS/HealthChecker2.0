@@ -4,6 +4,7 @@ import { mealsApi } from '../../api/meals';
 import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
+import { dayTotal } from '../../utils/nutrition';
 import { useToast } from '../../contexts/toast';
 import NutritionChips from '../../components/common/NutritionChips';
 import {
@@ -17,7 +18,6 @@ const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 // Today in the user's time zone, as YYYY-MM-DD.
 const asList = (data) => (Array.isArray(data) ? data : data?.results || []);
-const sum = (meals, field) => meals.reduce((s, m) => s + (m[field] || 0), 0);
 
 const TABS = [
   { value: 'daily', label: 'Daily meals' },
@@ -218,7 +218,7 @@ export default function MealsPage() {
   };
 
   const meals = daily.meals;
-  const dayCalories = sum(meals, 'total_calories') + sum(meals, 'ai_calories');
+  const dayCalories = dayTotal(meals, 'calories');
 
   return (
     <div className="grid gap-7">
@@ -259,9 +259,9 @@ export default function MealsPage() {
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                     <StatTile plain value={Math.round(dayCalories).toLocaleString('en-US')} unit="kcal" />
                     <NutritionChips
-                      proteins={sum(meals, 'total_proteins')}
-                      fats={sum(meals, 'total_fats')}
-                      carbohydrates={sum(meals, 'total_carbohydrates')}
+                      proteins={dayTotal(meals, 'proteins')}
+                      fats={dayTotal(meals, 'fats')}
+                      carbohydrates={dayTotal(meals, 'carbohydrates')}
                     />
                   </div>
                 </Window>

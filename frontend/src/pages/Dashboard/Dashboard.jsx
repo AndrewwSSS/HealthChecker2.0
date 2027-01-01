@@ -4,6 +4,7 @@ import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
 import { metricsApi } from '../../api/metrics';
 import { localToday, localTodayRange } from '../../utils/dates';
+import { dayTotal } from '../../utils/nutrition';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
 import { metricLabel } from '../Metrics/metricsFormat';
 import {
@@ -13,12 +14,11 @@ import {
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 // Logged every day, so always visible. The other measurements are in a closed section.
 const DAILY_METRICS = ['weight', 'steps', 'water'];
-const MACROS = [['Protein', 'total_proteins'], ['Fat', 'total_fats'], ['Carbs', 'total_carbohydrates']];
+const MACROS = [['Protein', 'proteins'], ['Fat', 'fats'], ['Carbs', 'carbohydrates']];
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const sum = (meals, field) => meals.reduce((total, m) => total + (m[field] || 0), 0);
 
 const METRICS_SAVE_DELAY_MS = 1500;
 
@@ -146,7 +146,7 @@ export default function Dashboard() {
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const status = SAVE_STATUS[metricsStatus];
-  const totalCalories = Math.round(sum(meals, 'total_calories') + sum(meals, 'ai_calories'));
+  const totalCalories = Math.round(dayTotal(meals, 'calories'));
   const calorieGoal = goals.find((g) => g.goal_type === 'calories' && goalStatsMap[g.id]);
   const hasCalorieGoal = goals.some((g) => g.goal_type === 'calories');
   const calorieShare = calorieGoal ? totalCalories / calorieGoal.target_value : 0;
@@ -188,12 +188,12 @@ export default function Dashboard() {
               label="Calories"
               className="max-lg:col-span-3"
             />
-            {MACROS.map(([label, field]) => (
+            {MACROS.map(([label, nutrient]) => (
               <StatTile
-                key={field}
+                key={nutrient}
                 plain
                 size="md"
-                value={Math.round(sum(meals, field))}
+                value={Math.round(dayTotal(meals, nutrient))}
                 unit="g"
                 label={label}
                 className="border-l border-system/16 pl-3 sm:pl-5 max-lg:nth-2:border-l-0 max-lg:nth-2:pl-0"
