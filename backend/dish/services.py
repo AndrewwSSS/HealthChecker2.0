@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
 from account.models import Account
+from common.files import delete_file_after_commit
 from common.services import model_update
 from dish.models import Dish, Product
 from dish.selectors import product_list
@@ -26,7 +27,10 @@ def product_update(*, product: Product, data: dict) -> Product:
     if "name" in data:
         _check_name_free(Product, name=data["name"], owner=product.owner, exclude_id=product.id)
     fields = ["name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo"]
+    old_photo = product.photo
     product, _ = model_update(instance=product, fields=fields, data=data)
+    if product.photo != old_photo:
+        delete_file_after_commit(old_photo)
     return product
 
 
@@ -63,7 +67,10 @@ def dish_update(*, dish: Dish, data: dict) -> Dish:
         # Only the owner can update a dish, so their visibility applies.
         product_ids = _usable_product_ids(product_ids, dish.owner)
     fields = ["name", "description", "receipt", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo"]
+    old_photo = dish.photo
     dish, _ = model_update(instance=dish, fields=fields, data=data)
+    if dish.photo != old_photo:
+        delete_file_after_commit(old_photo)
     if product_ids is not None:
         dish.products.set(product_ids)
     return dish
