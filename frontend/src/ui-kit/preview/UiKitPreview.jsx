@@ -14,6 +14,11 @@ const PRODUCTS = [
   { value: 3, label: 'Greek yogurt', description: '59 kcal / 100 g' },
 ];
 
+const ICONS = [
+  'body', 'activity', 'nutrition', 'scale', 'shoe', 'glass', 'flame', 'egg', 'drop', 'wheat', 'sunrise', 'sun', 'moon',
+  'apple', 'dumbbell', 'running', 'walking', 'bike', 'swimming', 'yoga',
+];
+
 const FOODS = [
   { id: 1, name: 'Chicken breast', calories: 165 },
   { id: 2, name: 'Brown rice', calories: 111 },
@@ -320,10 +325,24 @@ export default function UiKitPreview() {
         </Section>
 
         <Section title="Icon">
-          <div className="flex gap-4 text-system">
-            <Icon name="body" />
-            <Icon name="activity" />
-            <Icon name="nutrition" />
+          <div className="flex flex-wrap gap-4 text-system">
+            {ICONS.map((icon) => <Icon key={icon} name={icon} />)}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {ICONS.map((icon) => <Icon key={icon} name={icon} framed />)}
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Window title="Breakfast" icon="sunrise" action={<Chip tone="system">420 kcal</Chip>}>
+              <List label="Trainings with icons">
+                <ListRow icon="dumbbell" title="Power" subtitle="Nov 7" />
+                <ListRow icon="bike" title="Cycling" subtitle="Nov 6" />
+              </List>
+            </Window>
+            <div className="grid content-start gap-5">
+              <StatTile icon="flame" value="1,480" unit="kcal" label="Calories" />
+              <StatTile icon="egg" size="md" plain value="96" unit="g" label="Protein" />
+              <ProgressBar icon="shoe" label="10,000 steps" value={0.82} />
+            </div>
           </div>
         </Section>
 

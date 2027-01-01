@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NutritionChips from '../../components/common/NutritionChips';
+import { MEAL_ICONS } from '../../utils/typeIcons';
 import { ActionMenu, Button, Chip, List, ListRow, Text, TextField, Window } from '../../ui-kit';
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -56,7 +57,7 @@ export default function MealWindow({ meal, onAddItem, onUpdateItem, onRemoveItem
   ];
 
   return (
-    <Window title={type} action={<Chip tone="system">{round(kcal)} kcal</Chip>}>
+    <Window title={type} icon={MEAL_ICONS[meal.meal_type]} action={<Chip tone="system">{round(kcal)} kcal</Chip>}>
       {items.length > 0 && (
         <NutritionChips
           proteins={meal.total_proteins}

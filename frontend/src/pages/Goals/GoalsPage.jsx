@@ -4,6 +4,7 @@ import { goalsApi } from '../../api/goals';
 import { metricsApi } from '../../api/metrics';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
+import { GOAL_ICONS } from '../../utils/typeIcons';
 import { useToast } from '../../contexts/toast';
 import {
   ActionMenu, Alert, Button, Chip, ConfirmDialog, Dialog, PageTitle, ProgressBar, SegmentedControl, Select, Spinner,
@@ -85,7 +86,7 @@ function GoalCard({ goal, stat, onEdit, onDelete }) {
   const showsPath = goal.direction === 'decrease' && goal.start_value != null;
 
   return (
-    <Window title={goal.name}>
+    <Window title={goal.name} icon={GOAL_ICONS[goal.goal_type]}>
       {status === 'achieved' && <StatusRibbon>Achieved</StatusRibbon>}
       {status === 'over_limit' && <StatusRibbon tone="danger">Over limit</StatusRibbon>}
 

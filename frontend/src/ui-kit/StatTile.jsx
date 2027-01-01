@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { cx } from './cx';
+import { Icon } from './Icon';
 
 /**
  * Big number with a label. Clickable when `to` is given.
@@ -10,13 +11,14 @@ import { cx } from './cx';
  * @param {string} [label] E.g. "Today's calories".
  * @param {string} [to] Route to open on click.
  * @param {'lg'|'md'} [size] md = a supporting number next to an lg one, e.g. protein next to calories.
+ * @param {string} [icon] Name of an Icon, shown in a frame before the number (above it on phones with size md).
  * @param {boolean} [plain] No box around it (e.g. the big value on a goal card).
  * @param {string} [className] Outer layout only.
  */
-export function StatTile({ value, unit, label, target, to, size = 'lg', plain = false, className }) {
+export function StatTile({ value, unit, label, target, to, size = 'lg', icon, plain = false, className }) {
   const unitText = unit && <span className="ml-1 text-base font-normal text-mist">{unit}</span>;
   const number = cx('font-display leading-tight font-semibold tabular-nums', size === 'md' ? 'text-2xl sm:text-3xl' : 'text-4xl');
-  const content = (
+  const text = (
     <>
       {target == null ? (
         <span className={cx(number, 'text-frost')}>
@@ -48,6 +50,12 @@ export function StatTile({ value, unit, label, target, to, size = 'lg', plain = 
       {label && <span className="text-sm text-mist">{label}</span>}
     </>
   );
+  const content = icon ? (
+    <span className={cx('flex gap-2 sm:items-center sm:gap-3', size === 'md' ? 'max-sm:flex-col' : 'items-center')}>
+      <Icon name={icon} framed />
+      <span className="grid gap-0.5">{text}</span>
+    </span>
+  ) : text;
   const box = plain ? 'grid gap-0.5' : 'grid h-full gap-0.5 border border-system/16 bg-void/45 px-4.5 py-3.5';
 
   if (!to) return <div className={cx(box, className)}>{content}</div>;

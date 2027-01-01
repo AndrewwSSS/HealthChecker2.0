@@ -1,4 +1,5 @@
 import { cx } from './cx';
+import { Icon } from './Icon';
 
 /**
  * List with dividers between rows. Children are ListRow.
@@ -17,13 +18,15 @@ export function List({ label, className, children }) {
  * Row with text on the left and a value on the right. With details, the subtitle gets its own column on wide screens.
  * @param {React.ReactNode} title
  * @param {React.ReactNode} [subtitle]
+ * @param {string} [icon] Name of an Icon, shown in a frame before the text.
  * @param {string} [photo] Image URL, shown as a small thumbnail after the text.
  * @param {React.ReactNode} [details] E.g. chips. Right of the text, or under it on phones.
  * @param {React.ReactNode} [aside] E.g. a Chip or an ActionMenu.
  */
-export function ListRow({ title, subtitle, photo, details, aside }) {
+export function ListRow({ title, subtitle, icon, photo, details, aside }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
+      {icon && <Icon name={icon} framed />}
       <div className="grid min-w-0 flex-1 gap-2 sm:flex sm:items-center sm:gap-4">
         <span className={cx('grid min-w-0 flex-1', details && 'lg:grid-cols-2 lg:items-baseline lg:gap-4')}>
           <span className="font-display font-semibold text-frost">{title}</span>
