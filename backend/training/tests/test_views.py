@@ -207,6 +207,22 @@ class SavedTrainingViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 2)
 
+    def test_list_marks_only_own_templates_as_own(self):
+        other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
+        public = saved_training_create_from_training(
+            training=training_create(user=other), name="Public Plan", user=other
+        )
+        public.is_public = True
+        public.save()
+        saved_training_create_from_training(training=self.training, name="My Plan", user=self.user)
+
+        response = self.client.get(reverse("saved-training-list-create"))
+
+        self.assertEqual(
+            {t["name"]: t["is_own"] for t in response.data["results"]},
+            {"My Plan": True, "Public Plan": False},
+        )
+
     def test_list_excludes_private_other_users(self):
         other = Account.objects.create_user(username="o", email="o@t.com", password="pass")
         other_training = training_create(user=other)
