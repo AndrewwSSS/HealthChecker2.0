@@ -222,99 +222,103 @@ export default function Dashboard() {
       </Window>
 
       <div className="grid items-start gap-7 lg:grid-cols-2">
-        <Window
-          title="Today's metrics"
-          action={
-            <span className="flex items-center gap-3">
-              {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
-              <TextLink to="/metrics">Manage</TextLink>
-            </span>
-          }
-        >
-          {measurementTypes.length === 0 ? (
-            <Text tone="muted">
-              No measurement types yet. <TextLink to="/metrics">Create some</TextLink>
-            </Text>
-          ) : (
-            <div className="grid gap-4">
-              <div className="grid gap-4 sm:grid-cols-3">{dailyTypes.map(metricField)}</div>
-              {water && (
-                <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                  {WATER_STEPS.map((step) => (
-                    <Button
-                      key={step}
-                      size="sm"
-                      variant="ghost"
-                      aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${water.unit} of water`}
-                      onClick={() => handleMetricChange(
-                        water.name,
-                        String(Math.max(0, (Number(metricValues[water.name]) || 0) + step))
-                      )}
-                    >
-                      {step > 0 ? `+${step}` : step}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {otherTypes.length > 0 && (
-                <Disclosure label={`More measurements (${otherTypes.length})`}>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{otherTypes.map(metricField)}</div>
-                </Disclosure>
-              )}
-            </div>
-          )}
-        </Window>
+        <div className="grid grid-cols-1 gap-7">
+          <Window
+            title="Today's metrics"
+            action={
+              <span className="flex items-center gap-3">
+                {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
+                <TextLink to="/metrics">Manage</TextLink>
+              </span>
+            }
+          >
+            {measurementTypes.length === 0 ? (
+              <Text tone="muted">
+                No measurement types yet. <TextLink to="/metrics">Create some</TextLink>
+              </Text>
+            ) : (
+              <div className="grid gap-4">
+                <div className="grid gap-4 sm:grid-cols-3">{dailyTypes.map(metricField)}</div>
+                {water && (
+                  <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                    {WATER_STEPS.map((step) => (
+                      <Button
+                        key={step}
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${water.unit} of water`}
+                        onClick={() => handleMetricChange(
+                          water.name,
+                          String(Math.max(0, (Number(metricValues[water.name]) || 0) + step))
+                        )}
+                      >
+                        {step > 0 ? `+${step}` : step}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {otherTypes.length > 0 && (
+                  <Disclosure label={`More measurements (${otherTypes.length})`}>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{otherTypes.map(metricField)}</div>
+                  </Disclosure>
+                )}
+              </div>
+            )}
+          </Window>
 
-        <Window title="Active goals" action={<TextLink to="/goals">View all</TextLink>}>
-          {goals.length === 0 ? (
-            <Text tone="muted">No active goals.</Text>
-          ) : (
-            <div className="grid gap-3.5">
-              {goals.map((g) => (
-                <ProgressBar
-                  key={g.id}
-                  label={g.name}
-                  {...progressBarProps(goalStatsMap[g.id])}
-                  valueText={goalValueText(g, goalStatsMap[g.id])}
-                />
-              ))}
-            </div>
-          )}
-        </Window>
+          <Window title="Today's meals" action={<TextLink to="/meals">View all</TextLink>}>
+            {meals.length === 0 ? (
+              <Text tone="muted">No meals logged today.</Text>
+            ) : (
+              <List>
+                {meals.map((m) => (
+                  <ListRow
+                    key={m.id}
+                    title={capitalize(m.meal_type)}
+                    subtitle={plural((m.products?.length || 0) + (m.dishes?.length || 0), 'item')}
+                    aside={<Chip tone="system">{Math.round((m.total_calories || 0) + (m.ai_calories || 0))} kcal</Chip>}
+                  />
+                ))}
+              </List>
+            )}
+          </Window>
+        </div>
 
-        <Window title="Today's meals" action={<TextLink to="/meals">View all</TextLink>}>
-          {meals.length === 0 ? (
-            <Text tone="muted">No meals logged today.</Text>
-          ) : (
-            <List>
-              {meals.map((m) => (
-                <ListRow
-                  key={m.id}
-                  title={capitalize(m.meal_type)}
-                  subtitle={plural((m.products?.length || 0) + (m.dishes?.length || 0), 'item')}
-                  aside={<Chip tone="system">{Math.round((m.total_calories || 0) + (m.ai_calories || 0))} kcal</Chip>}
-                />
-              ))}
-            </List>
-          )}
-        </Window>
+        <div className="grid grid-cols-1 gap-7">
+          <Window title="Active goals" action={<TextLink to="/goals">View all</TextLink>}>
+            {goals.length === 0 ? (
+              <Text tone="muted">No active goals.</Text>
+            ) : (
+              <div className="grid gap-3.5">
+                {goals.map((g) => (
+                  <ProgressBar
+                    key={g.id}
+                    label={g.name}
+                    {...progressBarProps(goalStatsMap[g.id])}
+                    valueText={goalValueText(g, goalStatsMap[g.id])}
+                  />
+                ))}
+              </div>
+            )}
+          </Window>
 
-        <Window title="Recent trainings" action={<TextLink to="/trainings">View all</TextLink>}>
-          {trainings.length === 0 ? (
-            <Text tone="muted">No trainings logged yet.</Text>
-          ) : (
-            <List>
-              {trainings.slice(0, 5).map((t) => (
-                <ListRow
-                  key={t.id}
-                  title={capitalize(t.training_type)}
-                  subtitle={t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  aside={t.duration_minutes != null && <Text as="span" size="sm" tone="muted">{t.duration_minutes} min</Text>}
-                />
-              ))}
-            </List>
-          )}
-        </Window>
+          <Window title="Recent trainings" action={<TextLink to="/trainings">View all</TextLink>}>
+            {trainings.length === 0 ? (
+              <Text tone="muted">No trainings logged yet.</Text>
+            ) : (
+              <List>
+                {trainings.slice(0, 5).map((t) => (
+                  <ListRow
+                    key={t.id}
+                    title={capitalize(t.training_type)}
+                    subtitle={t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    aside={t.duration_minutes != null && <Text as="span" size="sm" tone="muted">{t.duration_minutes} min</Text>}
+                  />
+                ))}
+              </List>
+            )}
+          </Window>
+        </div>
       </div>
     </div>
   );
