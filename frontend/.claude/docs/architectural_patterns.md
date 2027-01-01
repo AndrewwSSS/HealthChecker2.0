@@ -24,15 +24,9 @@
 
 **No external state library** — the project intentionally uses only React built-ins. Keep it that way.
 
-## Input Sanitization ([src/utils/sanitize.js](../../src/utils/sanitize.js))
+## User Text and XSS
 
-All user-supplied data must pass through `sanitizeFormData()` before being sent to the API. This applies to forms in every page and in `AuthContext`. `File` objects are passed through unchanged; all strings are run through DOMPurify.
-
-Pattern used in pages:
-```
-const sanitized = sanitizeFormData(formState);
-await api.create(sanitized);
-```
+User text is sent exactly as typed and shown as `{text}`, which React escapes. Never use `dangerouslySetInnerHTML`. Full rules: [docs/architecture.md](../../docs/architecture.md#user-text-and-xss).
 
 ## UI Patterns
 

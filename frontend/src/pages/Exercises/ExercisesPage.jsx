@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { trainingsApi } from '../../api/trainings';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
 import {
@@ -102,7 +101,7 @@ export default function ExercisesPage() {
     if (!name) { setFormError('Name is required.'); return; }
     if (!TRACKS.some(([key]) => form[key])) { setFormError('Pick at least one thing to track.'); return; }
 
-    const data = sanitizeFormData({ ...form, name });
+    const data = { ...form, name };
     setSaving(true);
     setFormError('');
     try {

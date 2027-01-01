@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { trainingsApi } from '../../api/trainings';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
 import {
@@ -111,11 +110,11 @@ export default function TrainingsPage() {
       return;
     }
     // The field holds local time; the API stores UTC.
-    const data = sanitizeFormData({
+    const data = {
       training_type: trainingForm.training_type,
       started_at: new Date(trainingForm.started_at).toISOString(),
       duration_minutes: minutes === '' ? null : Number(minutes),
-    });
+    };
     setBusy(true);
     setDialogError('');
     try {
@@ -156,7 +155,7 @@ export default function TrainingsPage() {
     if (!name) { setDialogError('Enter a name for the template.'); return; }
     setBusy(true);
     try {
-      await trainingsApi.saveTraining(sanitizeFormData({ training_id: templateFor.id, name }));
+      await trainingsApi.saveTraining({ training_id: templateFor.id, name });
       setTemplateFor(null);
       setSavedReload((n) => n + 1);
       toast(`Template "${name}" saved.`);
@@ -178,10 +177,10 @@ export default function TrainingsPage() {
     if (!loadForm.started_at) { setDialogError('Pick when the training started.'); return; }
     setBusy(true);
     try {
-      await trainingsApi.loadSaved(loadFor.id, sanitizeFormData({
+      await trainingsApi.loadSaved(loadFor.id, {
         training_type: loadForm.training_type,
         started_at: new Date(loadForm.started_at).toISOString(),
-      }));
+      });
       setLoadFor(null);
       setTab('sessions');
       setType('');
@@ -212,7 +211,7 @@ export default function TrainingsPage() {
       // Only send a changed name: the server refuses a name that is already taken, even your own.
       const data = { is_public: editTemplateForm.is_public };
       if (name !== editTemplate.name) data.name = name;
-      await trainingsApi.updateSaved(editTemplate.id, sanitizeFormData(data));
+      await trainingsApi.updateSaved(editTemplate.id, data);
       setEditTemplate(null);
       setSavedReload((n) => n + 1);
       toast(`Template "${name}" saved.`);

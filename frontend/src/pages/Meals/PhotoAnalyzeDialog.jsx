@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { mealsApi } from '../../api/meals';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import NutritionChips from '../../components/common/NutritionChips';
 import { Alert, Button, Dialog, FileField, Text } from '../../ui-kit';
@@ -50,7 +49,7 @@ export default function PhotoAnalyzeDialog({ meal, onClose, onApplied }) {
     setError('');
     try {
       const { calories, proteins, fats, carbohydrates, explanation } = guess;
-      await mealsApi.updateAiNutrition(meal.id, sanitizeFormData({ calories, proteins, fats, carbohydrates, explanation }));
+      await mealsApi.updateAiNutrition(meal.id, { calories, proteins, fats, carbohydrates, explanation });
       onApplied();
     } catch (err) {
       setError(apiErrorMessage(err, 'Could not save the result. Please try again.'));

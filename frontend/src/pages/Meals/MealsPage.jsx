@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { mealsApi } from '../../api/meals';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { dayTotal } from '../../utils/nutrition';
@@ -115,7 +114,7 @@ export default function MealsPage() {
     setBusy(true);
     setCreateError('');
     try {
-      await mealsApi.create(sanitizeFormData({ date: `${date}T12:00:00Z`, meal_type: newType }));
+      await mealsApi.create({ date: `${date}T12:00:00Z`, meal_type: newType });
       setCreateOpen(false);
       refresh();
       toast(`${capitalize(newType)} added.`);
@@ -168,7 +167,7 @@ export default function MealsPage() {
     if (!templateName.trim()) { setTemplateError('Enter a name for the template.'); return; }
     setBusy(true);
     try {
-      await mealsApi.saveMeal(sanitizeFormData({ meal_id: saveFor.id, name: templateName.trim() }));
+      await mealsApi.saveMeal({ meal_id: saveFor.id, name: templateName.trim() });
       setSaveFor(null);
       setSavedReload((n) => n + 1);
       toast(`Template "${templateName.trim()}" saved.`);
@@ -191,7 +190,7 @@ export default function MealsPage() {
     setBusy(true);
     setLoadError('');
     try {
-      await mealsApi.loadSaved(loadFor.id, sanitizeFormData({ date: `${loadDate}T12:00:00Z`, meal_type: loadType }));
+      await mealsApi.loadSaved(loadFor.id, { date: `${loadDate}T12:00:00Z`, meal_type: loadType });
       setLoadFor(null);
       setDate(loadDate);
       setFilterType('');
