@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, Dialog, Disclosure, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, DataTable, Dialog, Disclosure, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   TopBar, Window, WindowTag,
 } from '..';
@@ -12,6 +12,16 @@ const PRODUCTS = [
   { value: 1, label: 'Chicken breast', description: '165 kcal / 100 g' },
   { value: 2, label: 'Brown rice', description: '111 kcal / 100 g' },
   { value: 3, label: 'Greek yogurt', description: '59 kcal / 100 g' },
+];
+
+const FOODS = [
+  { id: 1, name: 'Chicken breast', calories: 165 },
+  { id: 2, name: 'Brown rice', calories: 111 },
+  { id: 3, name: 'Greek yogurt', calories: 59 },
+];
+const FOOD_COLUMNS = [
+  { key: 'name', label: 'Name', sortable: true, rowHeader: true, render: (f) => f.name },
+  { key: 'calories', label: 'Kcal', sortable: true, descendingFirst: true, numeric: true, className: 'w-28', render: (f) => f.calories },
 ];
 
 function Section({ title, children }) {
@@ -34,6 +44,9 @@ export default function UiKitPreview() {
   const [setDone, setSetDone] = useState(true);
   const [photo, setPhoto] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('-calories');
+  const sortKey = sort.replace('-', '');
+  const foods = FOODS.toSorted((a, b) => (sort === sortKey ? 1 : -1) * (a[sortKey] > b[sortKey] ? 1 : -1));
   const [goalType, setGoalType] = useState('weight');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -159,6 +172,9 @@ export default function UiKitPreview() {
               <ListRow title="Leg day" subtitle="Nov 7" aside={<Text as="span" tone="muted" size="sm">62 min</Text>} />
               <ListRow title="Morning run" subtitle="Nov 6" aside={<Text as="span" tone="muted" size="sm">35 min</Text>} />
             </List>
+          </Window>
+          <Window title="Foods per 100 g">
+            <DataTable label="Foods" columns={FOOD_COLUMNS} rows={foods} sort={sort} onSort={setSort} />
           </Window>
           <Window title="Today's metrics" action={<Text tone="gold" size="sm" as="span">Saved</Text>}>
             <div className="grid gap-5 md:grid-cols-3">
