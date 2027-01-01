@@ -33,3 +33,11 @@ class PrivateS3StorageTests(SimpleTestCase):
         storage.url("trainings/IMG_1.jpg")
 
         self.assertEqual(storage.connection.meta.client.meta.endpoint_url, "http://internal:9000")
+
+    def test_both_connections_follow_the_tls_setting(self):
+        for verify in [True, False]:
+            with self.subTest(verify=verify), override_settings(AWS_S3_VERIFY=verify):
+                storage = PrivateS3Storage()
+
+                self.assertIs(storage.verify, verify)
+                self.assertIs(storage._public.verify, verify)
