@@ -129,6 +129,7 @@ Styles that plain Tailwind classes can't express. They're defined with `@utility
 | `window-brackets` | Glowing corner brackets, top left and bottom right | `Window` (all but `default`) |
 | `brackets-<color>` | Color of the brackets, e.g. `brackets-danger` | `Window` |
 | `autofill-dark` | Covers the browser's yellow autofill background and keeps the text light | `TextField` |
+| `no-spinner` | Hides the browser's own arrows in number inputs | `TextField` |
 
 - **No rounded corners.** System windows are sharp. Only circles use `rounded-full`.
 - **Depth levels:** page (`void`) → window (`glass`, thin border) → main window (`shadow-glow`) → floating window (`shadow-glow-lg`). Inside a window, nested boxes are darker (`bg-void/45`), not lighter.
@@ -150,7 +151,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `StatTile` | Big number with a label; clickable | `value`, `unit`, `label`, `to`, `size` (`md` = supporting number), `plain` (no box) | status, goals | Done |
 | `List` + `ListRow` | Rows with dividers: text on the left, a value on the right; `details` go under the text on phones | `List`: `label`; `ListRow`: `title`, `subtitle`, `photo`, `details`, `aside` | status, daily quest | Done |
 | `FieldGroup` | Titled group of fields (Body, Activity, Nutrition) | `legend`; pass the field grid in `className` | status | Done |
-| `TextField` | Label + input | `label`; `error` (marks the field and shows the text under it); `end` (content inside the right edge); standard input props | status, quests, login | Done |
+| `TextField` | Label + input | `label`; `error` (marks the field and shows the text under it); `end` (content inside the right edge); `stepper` (up and down arrows for small numbers such as reps; other number inputs show none); standard input props | status, quests, login | Done |
 | `PasswordField` | `TextField` with a Show/Hide button | same as `TextField` | login | Done |
 | `TextArea` | Label + multi-line input, looks like `TextField`; optional character counter | `label`, `rows` (default 4), `error` (marks the field and shows the text under it); `maxLength` (shows `12 / 500` when `value` is given); standard textarea props | profile | Done |
 | `Select` | Label + native select | `label`, `error` (marks the field and shows the text under it); `options` (`{value, label}[]`); standard select props | goals | Done |
