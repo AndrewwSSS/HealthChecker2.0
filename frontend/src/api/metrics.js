@@ -4,6 +4,7 @@ export const metricsApi = {
   listDaily: (params) => api.get('/api/v1/daily-metrics/', { params }),
   getOrCreate: (data) => api.post('/api/v1/daily-metrics/get-or-create', data),
   update: (data) => api.post('/api/v1/daily-metrics/update', data),
+  latest: (params) => api.get('/api/v1/daily-metrics/latest/', { params }),
   analytics: (params) =>
     api.get('/api/v1/daily-metrics/analytics/', { params }),
 

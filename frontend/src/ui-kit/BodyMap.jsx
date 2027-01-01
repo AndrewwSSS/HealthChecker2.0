@@ -8,15 +8,15 @@ const FIGURE_TOP = 28;
 
 // The columns get their height from the drawing, so the lines meet the fields at every size.
 const SIDES = [
-  { name: 'left', places: LEFT_PLACES, direction: -1, columnHeight: (HEIGHT * 5) / 7, className: 'col-start-1 h-5/7' },
+  { name: 'left', places: LEFT_PLACES, direction: -1, columnHeight: (HEIGHT * 3) / 4, className: 'col-start-1 h-3/4' },
   { name: 'right', places: RIGHT_PLACES, direction: 1, columnHeight: HEIGHT, className: 'col-start-3 h-full' },
 ];
 
-// Distances from the middle of the drawing. A narrow space shows only its middle 220 units (see w-20/11 below).
-// inputOffset: from the middle of a labelled field to the middle of its input.
+// Distances from the middle of the drawing. A narrow space shows only its middle 190 units (see w-40/19 below).
+// inputOffset: from the middle of a field with a label and a hint to the middle of its input.
 const LAYOUTS = [
-  { name: 'narrow', bend: 96, edge: 110, inputOffset: 18, className: '@xl:hidden' },
-  { name: 'wide', bend: 135, edge: 200, inputOffset: 13, className: 'hidden @xl:block' },
+  { name: 'narrow', bend: 87, edge: 95, inputOffset: 6, className: '@xl:hidden' },
+  { name: 'wide', bend: 135, edge: 200, inputOffset: 4, className: 'hidden @xl:block' },
 ];
 
 function Leader({ spot, index, count, side, layout }) {
@@ -40,7 +40,7 @@ function Leader({ spot, index, count, side, layout }) {
  * A body figure with a line from each measured place to its field. In a narrow space the figure and the
  * fields are smaller, so use it for short values. The figure is decoration: the fields need their own labels.
  * @param {{place: 'neck'|'chest'|'waist'|'biceps'|'hips'|'thigh'|'calf', field: React.ReactNode}[]} items
- *   field is one labelled field, e.g. a TextField. The order comes from the body, top to bottom.
+ *   field is a TextField with a label and a hint ('' when there is none). The order comes from the body, top to bottom.
  * @param {string} [className] Outer layout only.
  */
 export function BodyMap({ items, className }) {
@@ -55,7 +55,7 @@ export function BodyMap({ items, className }) {
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             aria-hidden="true"
-            className="relative left-1/2 block w-20/11 -translate-x-1/2 @xl:w-full"
+            className="relative left-1/2 block w-40/19 -translate-x-1/2 @xl:w-full"
           >
             <defs>
               <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1" className="text-system">
@@ -67,8 +67,8 @@ export function BodyMap({ items, className }) {
               </pattern>
             </defs>
 
-            <ellipse cx={WIDTH / 2} cy="528" rx="110" ry="16" className="fill-system/8 stroke-system/55" />
-            <ellipse cx={WIDTH / 2} cy="528" rx="78" ry="10" className="fill-none stroke-system/35" />
+            <ellipse cx={WIDTH / 2} cy="528" rx="92" ry="14" className="fill-system/8 stroke-system/55" />
+            <ellipse cx={WIDTH / 2} cy="528" rx="66" ry="9" className="fill-none stroke-system/35" />
 
             <g transform={`translate(${WIDTH / 2} ${FIGURE_TOP})`}>
               {[FIGURE.body, FIGURE.head].map((d) => (

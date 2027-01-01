@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { Alert, BodyMap, Button, Drawing, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
+import { fetchLatestValues, latestFieldProps, latestFor } from './latestValues';
 import { drawingProps } from './metricDrawings';
 import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
 
@@ -41,9 +42,11 @@ export default function DailyRecord({ types }) {
   const [date, setDate] = useState(localToday);
   const [record, setRecord] = useState({ date: null, failed: false });
   const [values, setValues] = useState({});
+  const [latest, setLatest] = useState({});
   const [status, setStatus] = useState(null);
   const pending = useRef(null); // { date, values } waiting to be saved
   const timer = useRef(null);
+  const saving = useRef(null); // the last save, so a new day's latest values include it
 
   const save = async ({ date: d, values: vals }) => {
     setStatus('saving');
@@ -62,7 +65,7 @@ export default function DailyRecord({ types }) {
     if (pending.current) {
       const p = pending.current;
       pending.current = null;
-      save(p);
+      saving.current = save(p);
     }
   };
 
@@ -70,10 +73,14 @@ export default function DailyRecord({ types }) {
 
   useEffect(() => {
     let cancelled = false;
-    metricsApi.getOrCreate({ date })
-      .then((res) => {
+    Promise.all([
+      metricsApi.getOrCreate({ date }),
+      Promise.resolve(saving.current).then(() => fetchLatestValues(date)),
+    ])
+      .then(([res, lastValues]) => {
         if (cancelled) return;
         setValues(res.data?.measurements || {});
+        setLatest(lastValues);
         setRecord({ date, failed: false });
       })
       .catch(() => { if (!cancelled) setRecord({ date, failed: true }); });
@@ -104,6 +111,8 @@ export default function DailyRecord({ types }) {
   const body = BODY_PLACES.map((name) => builtIn.get(name)).filter(Boolean);
   const other = types.filter((t) => !daily.includes(t) && !body.includes(t));
 
+  const lastValue = (t) => latestFor(t, values[t.name], latest);
+
   const metricField = (t) => (
     <TextField
       label={metricLabel(t)}
@@ -112,6 +121,7 @@ export default function DailyRecord({ types }) {
       step="any"
       value={values[t.name] ?? ''}
       onChange={(e) => change(t.name, e.target.value)}
+      {...latestFieldProps(lastValue(t))}
     />
   );
 
@@ -161,7 +171,7 @@ export default function DailyRecord({ types }) {
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
                 {daily.map((t) => (
                   <div key={t.id} className={cardClasses[t.name] ?? cardClasses.default}>
-                    <Drawing {...drawingProps[t.name](values[t.name] ?? '')} className="h-26" />
+                    <Drawing {...drawingProps[t.name](lastValue(t)?.value ?? values[t.name] ?? '')} className="h-26" />
                     {t.name === 'water' ? (
                       <div className="grid items-end gap-x-4 gap-y-3 sm:grid-cols-2">
                         {metricField(t)}

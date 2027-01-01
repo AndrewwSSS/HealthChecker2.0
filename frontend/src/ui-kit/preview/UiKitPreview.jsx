@@ -351,7 +351,7 @@ export default function UiKitPreview() {
             <BodyMap
               items={['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'].map((place) => ({
                 place,
-                field: <TextField label={`${place[0].toUpperCase()}${place.slice(1)} (cm)`} type="number" />,
+                field: <TextField label={`${place[0].toUpperCase()}${place.slice(1)} (cm)`} type="number" placeholder="81" hint="Dec 28" />,
               }))}
             />
           </Window>

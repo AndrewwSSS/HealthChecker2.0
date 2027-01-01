@@ -11,6 +11,16 @@ def measurement_type_list(*, user) -> QuerySet[MeasurementType]:
     return MeasurementType.objects.filter(Q(owner__isnull=True) | Q(owner=user)).order_by("id")
 
 
+def measurement_latest_values(*, user, before: date) -> QuerySet[MeasurementValue]:
+    """The user's last value of each measurement type recorded before the given day."""
+    return (
+        MeasurementValue.objects.filter(record__user=user, record__date__lt=before)
+        .select_related("record", "measurement_type")
+        .order_by("measurement_type_id", "-record__date")
+        .distinct("measurement_type_id")
+    )
+
+
 def measurement_analytics(*, user, measurement_type_id: int, date_from: date = None, date_to: date = None) -> dict:
     mt = get_object_or_404(
         MeasurementType,
