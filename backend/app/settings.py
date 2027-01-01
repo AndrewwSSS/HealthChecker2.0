@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from datetime import timedelta
 
 from common.env import env_bool, env_list
+from common.weak_secrets import DEFAULT_STORAGE_KEY, refuse_weak_secrets
 
 load_dotenv()
 
@@ -151,8 +152,10 @@ STORAGES = {
     },
 }
 
-AWS_ACCESS_KEY_ID = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
-AWS_SECRET_ACCESS_KEY = os.getenv("MINIO_SECRET_KEY", "minioadmin")
+AWS_ACCESS_KEY_ID = os.getenv("MINIO_ACCESS_KEY", DEFAULT_STORAGE_KEY)
+AWS_SECRET_ACCESS_KEY = os.getenv("MINIO_SECRET_KEY", DEFAULT_STORAGE_KEY)
+if not DEBUG:
+    refuse_weak_secrets(SECRET_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
 AWS_STORAGE_BUCKET_NAME = os.getenv("MINIO_BUCKET_NAME", "healthchecker")
 AWS_S3_ENDPOINT_URL = os.getenv("MINIO_ENDPOINT_URL", "http://minio:9000")
 # The address of the storage for the browser; links to photos are signed for it.
