@@ -57,6 +57,8 @@ Then open http://localhost:3000 and log in as `demo` / `Demo-pass-2026`.
 
 For the AI features, put an `OPENAI_API_KEY` in `.env`, or set `AI_PROVIDER=stub` to get sample answers without a key. `make test` runs the backend tests.
 
+To find photo files that nothing uses any more, run `docker compose exec django python manage.py delete_orphan_photos`. It only lists them; add `--delete` to delete them.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md)
