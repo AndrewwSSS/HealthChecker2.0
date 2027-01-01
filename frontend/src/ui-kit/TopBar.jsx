@@ -13,7 +13,7 @@ const isInside = (pathname, to) => pathname === to || (to !== '/' && pathname.st
  * @param {string} brand
  * @param {string} [brandTo] Route the brand links to.
  * @param {{label: string, icon: string, links: {to: string, label: string}[]}[]} groups
- *   A group opens its first link. icon is an SVG path in a 24 x 24 box, shown on phones.
+ *   A group opens its first link. icon is an SVG path in a 24 x 24 box, shown on phones and from 1024px (lg).
  * @param {React.ReactNode} [actions] E.g. a "Log out" button.
  */
 export function TopBar({ brand, brandTo = '/', groups, actions }) {
@@ -52,7 +52,7 @@ export function TopBar({ brand, brandTo = '/', groups, actions }) {
                     className={cx(
                       'font-display active:bg-system/16',
                       'max-md:grid max-md:min-h-15 max-md:content-center max-md:justify-items-center max-md:gap-1 max-md:border-t-2 max-md:text-xs',
-                      'focus-visible:-outline-offset-2 md:block md:border md:px-3 md:py-1.5 md:text-sm md:focus-visible:outline-offset-2',
+                      'focus-visible:-outline-offset-2 md:flex md:items-center md:gap-2 md:border md:px-3 md:py-1.5 md:text-sm md:focus-visible:outline-offset-2',
                       focusRing,
                       active
                         ? 'border-system bg-system/8 text-system md:border-system/55'
@@ -62,7 +62,7 @@ export function TopBar({ brand, brandTo = '/', groups, actions }) {
                     <svg
                       viewBox="0 0 24 24"
                       aria-hidden="true"
-                      className="size-5 md:hidden"
+                      className="size-5 flex-none md:max-lg:hidden lg:size-4.5"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="1.75"

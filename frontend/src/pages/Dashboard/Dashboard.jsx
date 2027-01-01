@@ -6,15 +6,17 @@ import { metricsApi } from '../../api/metrics';
 import { localToday, localTodayRange } from '../../utils/dates';
 import { dayTotal } from '../../utils/nutrition';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
+import { GOAL_ICONS, MEAL_ICONS, TRAINING_ICONS } from '../../utils/typeIcons';
+import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
 import {
-  Button, Chip, Disclosure, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
+  Button, Chip, Disclosure, Drawing, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
 
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 // Logged every day, so always visible. The other measurements are in a closed section.
 const DAILY_METRICS = ['weight', 'steps', 'water'];
-const MACROS = [['Protein', 'proteins'], ['Fat', 'fats'], ['Carbs', 'carbohydrates']];
+const MACROS = [['Protein', 'proteins', 'egg'], ['Fat', 'fats', 'drop'], ['Carbs', 'carbohydrates', 'wheat']];
 
 const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
@@ -180,19 +182,21 @@ export default function Dashboard() {
             <Text tone="muted" size="sm">{plural(meals.length, 'meal')}, {plural(todayTrainingsCount, 'training')} today</Text>
           </div>
 
-          <div className="grid grid-cols-3 items-end gap-x-4 gap-y-4 sm:col-span-2 lg:grid-cols-4">
+          <div className="grid grid-cols-3 items-end gap-x-4 gap-y-4 sm:col-span-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
             <StatTile
               plain
+              icon="flame"
               value={totalCalories.toLocaleString('en-US')}
               unit={calorieGoal ? `/ ${formatGoalValue(calorieGoal.target_value, 'calories')} kcal` : 'kcal'}
               label="Calories"
               className="max-lg:col-span-3"
             />
-            {MACROS.map(([label, nutrient]) => (
+            {MACROS.map(([label, nutrient, icon]) => (
               <StatTile
                 key={nutrient}
                 plain
                 size="md"
+                icon={icon}
                 value={Math.round(dayTotal(meals, nutrient))}
                 unit="g"
                 label={label}
@@ -238,7 +242,14 @@ export default function Dashboard() {
               </Text>
             ) : (
               <div className="grid gap-4">
-                <div className="grid gap-4 sm:grid-cols-3">{dailyTypes.map(metricField)}</div>
+                <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                  {dailyTypes.map((t) => (
+                    <div key={t.id} className="grid content-between gap-2">
+                      <Drawing {...drawingProps[t.name.toLowerCase()](metricValues[t.name] ?? '')} className="h-16 sm:h-20" />
+                      {metricField(t)}
+                    </div>
+                  ))}
+                </div>
                 {water && (
                   <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                     {WATER_STEPS.map((step) => (
@@ -274,6 +285,7 @@ export default function Dashboard() {
                 {meals.map((m) => (
                   <ListRow
                     key={m.id}
+                    icon={MEAL_ICONS[m.meal_type]}
                     title={capitalize(m.meal_type)}
                     subtitle={plural((m.products?.length || 0) + (m.dishes?.length || 0), 'item')}
                     aside={<Chip tone="system">{Math.round((m.total_calories || 0) + (m.ai_calories || 0))} kcal</Chip>}
@@ -293,6 +305,7 @@ export default function Dashboard() {
                 {goals.map((g) => (
                   <ProgressBar
                     key={g.id}
+                    icon={GOAL_ICONS[g.goal_type]}
                     label={g.name}
                     {...progressBarProps(goalStatsMap[g.id])}
                     valueText={goalValueText(g, goalStatsMap[g.id])}
@@ -310,6 +323,7 @@ export default function Dashboard() {
                 {trainings.slice(0, 5).map((t) => (
                   <ListRow
                     key={t.id}
+                    icon={TRAINING_ICONS[t.training_type]}
                     title={capitalize(t.training_type)}
                     subtitle={t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     aside={t.duration_minutes != null && <Text as="span" size="sm" tone="muted">{t.duration_minutes} min</Text>}

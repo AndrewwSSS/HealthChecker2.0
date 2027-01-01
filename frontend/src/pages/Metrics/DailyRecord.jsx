@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { Alert, BodyMap, Button, Drawing, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
-import { CATEGORY_LABELS, formatValue, localToday, metricLabel } from './metricsFormat';
+import { drawingProps } from './metricDrawings';
+import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
 // Built-in metrics with a drawing, in the order they are shown.
 const DAILY_METRICS = ['weight', 'body_fat', 'steps', 'water'];
 const BODY_PLACES = ['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'];
-const FULL_GLASS_ML = 2000;
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 const SAVE_DELAY_MS = 1500;
 
@@ -27,15 +27,6 @@ const cardClasses = {
   default: card,
   steps: `${card} max-lg:col-span-2`,
   water: `${card} col-span-2`,
-};
-
-const drawingText = (value) => formatValue(value === '' ? null : value);
-
-const drawingProps = {
-  weight: (value) => ({ name: 'scale', text: drawingText(value) }),
-  body_fat: (value) => ({ name: 'gauge', text: value === '' ? drawingText(value) : `${drawingText(value)}%`, share: Number(value) / 100 }),
-  steps: () => ({ name: 'shoe' }),
-  water: (value) => ({ name: 'glass', share: Number(value) / FULL_GLASS_ML }),
 };
 
 // Only real numbers are sent; empty or invalid fields are left out.

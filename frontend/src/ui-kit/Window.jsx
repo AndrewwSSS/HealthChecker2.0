@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cx } from './cx';
+import { Icon } from './Icon';
 import { WindowTag } from './WindowTag';
 
 // Glow, brackets and the opening animation mean "the System is speaking", so quiet windows have none.
@@ -19,6 +20,7 @@ const variants = {
  * @param {string} [tag] Label at the top (NOTIFICATION, WARNING).
  * @param {'alert'|'none'} [tagIcon]
  * @param {string} [title]
+ * @param {string} [icon] Name of an Icon, shown in a frame before the title.
  * @param {string} [description] Short line under the title.
  * @param {1|2|3} [headingLevel] Heading level of the title (1 on a page with one window).
  * @param {boolean} [centered] Center the title and description (notification style).
@@ -31,6 +33,7 @@ export function Window({
   tag,
   tagIcon = 'alert',
   title,
+  icon,
   description,
   headingLevel = 2,
   centered = false,
@@ -60,8 +63,9 @@ export function Window({
       )}
 
       {(title || description || action) && (
-        <div className={cx('mb-4', !centered && 'flex items-baseline justify-between gap-3')}>
-          <div className={cx(centered && 'text-center')}>
+        <div className={cx('mb-4', !centered && 'flex justify-between gap-3', !centered && (icon ? 'items-center' : 'items-baseline'))}>
+          {icon && <Icon name={icon} framed />}
+          <div className={cx(centered && 'text-center', icon && 'min-w-0 flex-1')}>
             {title && (
               <Heading
                 id={titleId}

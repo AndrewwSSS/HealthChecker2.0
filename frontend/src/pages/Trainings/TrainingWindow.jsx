@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { trainingsApi } from '../../api/trainings';
 import { apiErrorMessage } from '../../utils/apiErrors';
+import { TRAINING_ICONS } from '../../utils/typeIcons';
 import { useToast } from '../../contexts/toast';
 import { ActionMenu, Alert, Button, Chip, ChoiceList, Dialog, FileField, Text, TextField, Window } from '../../ui-kit';
 import ExerciseSets from './ExerciseSets';
@@ -127,6 +128,7 @@ export default function TrainingWindow({ training, exercises, onChanged, onEdit,
   return (
     <Window
       title={type}
+      icon={TRAINING_ICONS[training.training_type]}
       description={formatStart(training.started_at)}
       action={training.duration_minutes ? <Chip tone="system">{training.duration_minutes} min</Chip> : null}
     >

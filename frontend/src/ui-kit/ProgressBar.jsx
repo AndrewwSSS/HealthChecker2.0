@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { cx } from './cx';
+import { Icon } from './Icon';
 
 const fills = {
   system: 'from-system-deep to-system shadow-bar-system',
@@ -13,16 +14,17 @@ const fills = {
  * @param {string} label Shown on the left and used as the accessible name.
  * @param {string} [valueText] Shown on the right, e.g. "62%". Defaults to the percent.
  * @param {'system'|'gold'|'danger'} [tone]
+ * @param {string} [icon] Name of an Icon, shown in a frame before the bar.
  * @param {string} [className] Outer layout only.
  */
-export function ProgressBar({ value, label, valueText, tone = 'system', className }) {
+export function ProgressBar({ value, label, valueText, tone = 'system', icon, className }) {
   const id = useId();
   const v = Math.min(1, Math.max(0, Number(value) || 0));
   const percent = Math.round(v * 100);
   const shown = valueText ?? `${percent}%`;
 
-  return (
-    <div className={cx('grid gap-1', className)}>
+  const bar = (
+    <div className={cx('grid gap-1', icon ? 'min-w-0 flex-1' : className)}>
       <div className="flex justify-between gap-3 text-sm">
         <span id={id} className="text-frost">{label}</span>
         <span className="text-mist tabular-nums">{shown}</span>
@@ -41,6 +43,14 @@ export function ProgressBar({ value, label, valueText, tone = 'system', classNam
           style={{ transform: `scaleX(${v})` }}
         />
       </div>
+    </div>
+  );
+
+  if (!icon) return bar;
+  return (
+    <div className={cx('flex items-center gap-3', className)}>
+      <Icon name={icon} framed />
+      {bar}
     </div>
   );
 }
