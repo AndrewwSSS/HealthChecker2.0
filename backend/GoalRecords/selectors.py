@@ -129,12 +129,13 @@ def goal_statistics(*, user: Account, for_date: date = None) -> dict:
 
         if goal.goal_type in MEAL_GOAL_FIELDS:
             if meal_totals is None:
+                # AI photo estimates are added to the items, as the frontend does (utils/nutrition.js).
                 meals = Meal.objects.with_totals().filter(user=user, date__date=for_date)
                 meal_totals = {
-                    "total_calories": sum(m.total_calories or 0 for m in meals),
-                    "total_carbohydrates": sum(m.total_carbohydrates or 0 for m in meals),
-                    "total_proteins": sum(m.total_proteins or 0 for m in meals),
-                    "total_fats": sum(m.total_fats or 0 for m in meals),
+                    "total_calories": sum(m.total_calories + (m.ai_calories or 0) for m in meals),
+                    "total_carbohydrates": sum(m.total_carbohydrates + (m.ai_carbohydrates or 0) for m in meals),
+                    "total_proteins": sum(m.total_proteins + (m.ai_proteins or 0) for m in meals),
+                    "total_fats": sum(m.total_fats + (m.ai_fats or 0) for m in meals),
                 }
             actual = meal_totals.get(MEAL_GOAL_FIELDS[goal.goal_type], 0.0)
 

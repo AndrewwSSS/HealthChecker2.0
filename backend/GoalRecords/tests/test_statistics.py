@@ -110,6 +110,45 @@ class GoalStatisticsServiceTests(TestCase):
         stat = result["statistics"][0]
         self.assertEqual(stat["actual_value"], 600.0)
 
+    def _actual_nutrition(self):
+        for goal_type in ["calories", "protein", "fats", "carbohydrates"]:
+            DailyGoalRecord.objects.create(
+                user=self.user, goal_type=goal_type, target_value=1000, start_date=self.today
+            )
+        result = goal_statistics(user=self.user, for_date=self.today)
+        return {stat["goal_type"]: stat["actual_value"] for stat in result["statistics"]}
+
+    def _add_ai_estimate(self, meal):
+        meal.ai_calories = 600
+        meal.ai_proteins = 30
+        meal.ai_fats = 20
+        meal.ai_carbohydrates = 70
+        meal.save()
+
+    def test_meal_with_only_an_ai_estimate_counts(self):
+        self._add_ai_estimate(Meal.objects.create(date=timezone.now(), user=self.user))
+
+        self.assertEqual(
+            self._actual_nutrition(),
+            {"calories": 600, "protein": 30, "fats": 20, "carbohydrates": 70},
+        )
+
+    def test_ai_estimate_is_added_to_the_products(self):
+        self._add_ai_estimate(self._create_meal_with_product(grams=100))
+
+        self.assertEqual(
+            self._actual_nutrition(),
+            {"calories": 800, "protein": 70, "fats": 24, "carbohydrates": 70},
+        )
+
+    def test_meal_without_an_ai_estimate_counts_only_products(self):
+        self._create_meal_with_product(grams=100)
+
+        self.assertEqual(
+            self._actual_nutrition(),
+            {"calories": 200, "protein": 40, "fats": 4, "carbohydrates": 0},
+        )
+
 
 class GoalStatisticsViewTests(APITestCase):
     def setUp(self):
