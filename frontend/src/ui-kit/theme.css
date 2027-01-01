@@ -143,6 +143,17 @@
   --bracket-color: --value(--color-*);
 }
 
+/* Hides the browser's own up and down arrows in number inputs. The arrow keys still work. */
+@utility no-spinner {
+  &[type="number"] {
+    appearance: textfield;
+  }
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
 
 /* Browsers paint autofilled inputs with their own yellow or light-blue background
    and black text, which we can't change directly. An inner shadow in the field's

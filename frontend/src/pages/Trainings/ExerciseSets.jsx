@@ -52,6 +52,7 @@ function SetForm({ fields, initial, submitLabel, onSubmit, onCancel, exerciseNam
             label={label}
             aria-label={`${label}, ${exerciseName}`}
             type="number"
+            stepper
             min={0}
             step={step}
             value={vals[key]}

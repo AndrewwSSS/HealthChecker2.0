@@ -248,6 +248,14 @@ export default function UiKitPreview() {
           </Tabs>
         </Section>
 
+        <Section title="Number fields">
+          <div className="flex flex-wrap gap-4">
+            <TextField label="Steps" type="number" min={0} defaultValue="8420" className="w-28" />
+            <TextField label="Reps" type="number" stepper min={0} step={1} defaultValue="12" className="w-28" />
+            <TextField label="Disabled" type="number" stepper disabled defaultValue="12" className="w-28" />
+          </div>
+        </Section>
+
         <Section title="Disclosure">
           <Disclosure label="More measurements (2)" className="max-w-md">
             <div className="grid gap-3">
