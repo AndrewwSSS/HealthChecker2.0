@@ -4,13 +4,13 @@ import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
 import { useToast } from '../../contexts/toast';
-import NutritionChips from '../../components/common/NutritionChips';
+import NutritionTable from '../../components/common/NutritionTable';
 import {
-  ActionMenu, Alert, Button, Checkbox, Chip, ConfirmDialog, Dialog, FileField, List, ListRow, PageTitle,
-  Pagination, SegmentedControl, Spinner, Text, TextArea, TextField, Window,
+  Alert, Button, Checkbox, ConfirmDialog, Dialog, FileField, PageTitle, Pagination, SegmentedControl, Spinner,
+  Text, TextArea, TextField, Window,
 } from '../../ui-kit';
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 50;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 const NUTRIENTS = [
@@ -29,38 +29,6 @@ const SHOW_OPTIONS = [
 // "120" or "120.7" → "120"; anything else (empty, negative, text) → null, so the filter is not sent.
 const wholeNumber = (v) => (v !== '' && Number(v) >= 0 ? String(Math.trunc(Number(v))) : null);
 
-function ProductRow({ product, isMine, onEdit, onDelete }) {
-  return (
-    <ListRow
-      title={
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          {product.name}
-          {product.owner_id != null && product.is_public && <Chip tone="system">Public</Chip>}
-        </span>
-      }
-      subtitle={product.description && <span className="line-clamp-1">{product.description}</span>}
-      photo={product.photo}
-      details={
-        <NutritionChips
-          calories={product.calories}
-          proteins={product.proteins}
-          fats={product.fats}
-          carbohydrates={product.carbohydrates}
-        />
-      }
-      aside={isMine && (
-        <ActionMenu
-          label={`More actions for ${product.name}`}
-          items={[
-            { label: 'Edit', onSelect: () => onEdit(product) },
-            { label: 'Delete', tone: 'danger', onSelect: () => onDelete(product) },
-          ]}
-        />
-      )}
-    />
-  );
-}
-
 export default function ProductsPage() {
   const { user } = useAuth();
   const toast = useToast();
@@ -71,6 +39,7 @@ export default function ProductsPage() {
   const [calMin, setCalMin] = useState('');
   const [calMax, setCalMax] = useState('');
   const [show, setShow] = useState('');
+  const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState({ view: null, items: [], count: 0, failed: false });
@@ -85,7 +54,7 @@ export default function ProductsPage() {
 
   const min = wholeNumber(calMin);
   const max = wholeNumber(calMax);
-  const view = [page, search, min, max, show].join('|');
+  const view = [page, search, min, max, show, sort].join('|');
 
   // Wait until typing pauses before searching.
   useEffect(() => {
@@ -98,7 +67,7 @@ export default function ProductsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE };
+    const params = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, ordering: sort };
     if (search) params.search = search;
     if (min !== null) params.calories_min = min;
     if (max !== null) params.calories_max = max;
@@ -111,9 +80,9 @@ export default function ProductsPage() {
           : { items: data?.results || [], count: data?.count || 0, failed: false };
       })
       .catch(() => ({ items: [], count: 0, failed: true }))
-      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show].join('|'), ...r }); });
+      .then((r) => { if (!cancelled) setResult({ view: [page, search, min, max, show, sort].join('|'), ...r }); });
     return () => { cancelled = true; };
-  }, [page, search, min, max, show, reload]);
+  }, [page, search, min, max, show, sort, reload]);
 
   const filterChange = (setter) => (value) => { setter(value); setPage(1); };
   const refresh = () => setReload((n) => n + 1);
@@ -200,6 +169,7 @@ export default function ProductsPage() {
     }
   };
 
+  const loading = result.view !== view;
   const pageCount = Math.max(1, Math.ceil(result.count / PAGE_SIZE));
   const filtered = Boolean(search || min !== null || max !== null || show);
 
@@ -229,7 +199,7 @@ export default function ProductsPage() {
         <SegmentedControl label="Show" options={SHOW_OPTIONS} value={show} onChange={filterChange(setShow)} />
       </div>
 
-      {result.view !== view ? (
+      {loading && result.items.length === 0 ? (
         <div className="grid place-items-center pt-10"><Spinner label="Loading products" /></div>
       ) : result.failed ? (
         <Alert>Could not load the products. Please reload the page.</Alert>
@@ -241,17 +211,17 @@ export default function ProductsPage() {
       ) : (
         <>
           <Window>
-            <List label="Products">
-              {result.items.map((p) => (
-                <ProductRow
-                  key={p.id}
-                  product={p}
-                  isMine={user != null && p.owner_id === user.id}
-                  onEdit={openEdit}
-                  onDelete={setDeleteTarget}
-                />
-              ))}
-            </List>
+            <NutritionTable
+              label="Products"
+              items={result.items}
+              describe={(p) => p.description}
+              canEdit={(item) => user != null && item.owner_id === user.id}
+              onEdit={openEdit}
+              onDelete={setDeleteTarget}
+              sort={sort}
+              onSort={filterChange(setSort)}
+              busy={loading}
+            />
           </Window>
           <Pagination page={page} pageCount={pageCount} onChange={setPage} label="Product pages" />
         </>

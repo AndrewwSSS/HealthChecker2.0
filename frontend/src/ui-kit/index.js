@@ -7,6 +7,7 @@ export { CheckboxList } from './CheckboxList';
 export { Chip } from './Chip';
 export { ChoiceList } from './ChoiceList';
 export { ConfirmDialog } from './ConfirmDialog';
+export { DataTable } from './DataTable';
 export { Dialog } from './Dialog';
 export { Disclosure } from './Disclosure';
 export { FieldGroup } from './FieldGroup';

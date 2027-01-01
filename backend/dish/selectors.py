@@ -3,9 +3,23 @@ from django.db.models import Q, QuerySet
 from account.models import Account
 from dish.models import Dish, Product
 
+NUTRITION_SORT_FIELDS = ("name", "calories", "proteins", "fats", "carbohydrates")
+# "calories" is ascending, "-calories" is descending.
+NUTRITION_ORDERINGS = [f"{sign}{field}" for field in NUTRITION_SORT_FIELDS for sign in ("", "-")]
+
+
+def _nutrition_order(filters: dict | None) -> tuple[str, ...]:
+    """Order of a product or dish list. Equal values are sorted by name, then by id, so pages stay stable."""
+    ordering = (filters or {}).get("ordering") or "name"
+    if ordering.lstrip("-") == "name":
+        return ordering, "id"
+    return ordering, "name", "id"
+
 
 def product_list(*, user: Account, filters: dict = None) -> QuerySet[Product]:
-    qs = Product.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by("name", "id")
+    qs = Product.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by(
+        *_nutrition_order(filters)
+    )
 
     if not filters:
         return qs
@@ -32,7 +46,9 @@ def product_list(*, user: Account, filters: dict = None) -> QuerySet[Product]:
 
 
 def dish_list(*, user: Account, filters: dict = None) -> QuerySet[Dish]:
-    qs = Dish.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by("name", "id")
+    qs = Dish.objects.filter(Q(owner=user) | Q(owner__isnull=True) | Q(is_public=True)).order_by(
+        *_nutrition_order(filters)
+    )
 
     if not filters:
         return qs

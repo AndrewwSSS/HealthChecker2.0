@@ -12,7 +12,7 @@ from common.mixins import ApiAuthMixin
 from common.throttles import AiThrottleMixin
 from common.validators import validate_photo_size
 from dish.models import Dish, Product
-from dish.selectors import dish_list, product_list
+from dish.selectors import NUTRITION_ORDERINGS, dish_list, product_list
 from dish.services import dish_create, dish_update, product_create, product_update
 
 
@@ -24,6 +24,7 @@ class NutritionListFilterSerializer(serializers.Serializer):
     calories_max = serializers.IntegerField(required=False)
     # default=None: a missing boolean in query params would otherwise mean False.
     is_system = serializers.BooleanField(required=False, allow_null=True, default=None)
+    ordering = serializers.ChoiceField(choices=NUTRITION_ORDERINGS, required=False)
 
 
 # Per 100 g; the AI suggestion endpoints use the same rule.

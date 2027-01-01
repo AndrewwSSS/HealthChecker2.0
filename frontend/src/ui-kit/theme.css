@@ -7,6 +7,8 @@
 @layer base {
   html {
     color-scheme: dark;
+    /* Height of TopBar with its second row, for content that sticks under it. */
+    --top-bar-height: 6.5rem;
     /* Keeps a focused element from hiding under the navigation: the bottom bar on phones, the top bar above. */
     scroll-padding-block: 1rem 5rem;
 
