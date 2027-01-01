@@ -1,6 +1,7 @@
 // Public UI kit API. Pages import only from here. See frontend/docs/ui-kit.md.
 export { ActionMenu } from './ActionMenu';
 export { Alert } from './Alert';
+export { BodyMap } from './BodyMap';
 export { Button } from './Button';
 export { Checkbox } from './Checkbox';
 export { CheckboxList } from './CheckboxList';
@@ -10,8 +11,10 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { DataTable } from './DataTable';
 export { Dialog } from './Dialog';
 export { Disclosure } from './Disclosure';
+export { Drawing } from './Drawing';
 export { FieldGroup } from './FieldGroup';
 export { FileField } from './FileField';
+export { Icon } from './Icon';
 export { List, ListRow } from './List';
 export { PageTitle } from './PageTitle';
 export { Pagination } from './Pagination';
