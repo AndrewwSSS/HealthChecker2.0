@@ -13,7 +13,6 @@
     "@fontsource/chakra-petch": "^5.3.0",
     "@fontsource/saira": "^5.3.0",
     "axios": "^1.21.1",
-    "dompurify": "^3.4.17",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.18.5",

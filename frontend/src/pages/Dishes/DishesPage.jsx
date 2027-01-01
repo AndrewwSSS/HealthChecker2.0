@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dishesApi } from '../../api/dishes';
 import { productsApi } from '../../api/products';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
 import { useToast } from '../../contexts/toast';
@@ -216,15 +215,14 @@ export default function DishesPage() {
     const bad = NUTRIENTS.find(([key]) => !/^\d+$/.test(String(form[key]).trim()));
     if (bad) { setFormError(`${bad[1]} must be a whole number, 0 or more.`); return; }
 
-    const fields = sanitizeFormData({
+    const data = {
       name: form.name.trim(),
       description: form.description,
       receipt: form.receipt,
       is_public: form.is_public,
       ...Object.fromEntries(NUTRIENTS.map(([key]) => [key, Number(form[key])])),
-    });
-    // IDs are numbers, so they don't need cleaning.
-    const data = { ...fields, product_ids: form.ingredients.map((p) => p.id) };
+      product_ids: form.ingredients.map((p) => p.id),
+    };
 
     setSaving(true);
     try {
@@ -240,11 +238,11 @@ export default function DishesPage() {
           await dishesApi.update(saved?.id ?? editItem.id, upload);
           refresh();
         } catch (err) {
-          toast(`Dish "${fields.name}" saved, but the photo upload failed: ${apiErrorMessage(err, 'please try again.')}`, 'danger');
+          toast(`Dish "${data.name}" saved, but the photo upload failed: ${apiErrorMessage(err, 'please try again.')}`, 'danger');
           return;
         }
       }
-      toast(`Dish "${fields.name}" ${editItem ? 'updated' : 'created'}.`);
+      toast(`Dish "${data.name}" ${editItem ? 'updated' : 'created'}.`);
     } catch (err) {
       setFormError(apiErrorMessage(err, 'Could not save the dish. Please try again.'));
     } finally {

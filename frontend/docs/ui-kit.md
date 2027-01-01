@@ -181,7 +181,7 @@ App-level pieces (the top bar, `ProtectedRoute`) stay in `src/components/` and a
 **What a kit component is**
 
 - Presentational only: props in, markup out. No API calls, no app contexts, no knowledge of meals, goals or trainings.
-- No sanitizing inside the kit. The page sanitizes before it sends data (see [architecture.md](architecture.md#input-sanitizing)).
+- Show text as `{text}`, never as raw HTML (see [architecture.md](architecture.md#user-text-and-xss)).
 - Plain JavaScript and JSX, like the rest of the project. Describe the props in a short JSDoc comment above the component.
 
 **Styling**

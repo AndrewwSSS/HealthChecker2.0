@@ -22,7 +22,6 @@ function useNotice() {
 }
 
 export default function ProfilePage() {
-  // The context sanitizes the data before it calls the API.
   const { user, updateMe, changePassword } = useAuth();
 
   const [profile, setProfile] = useState({

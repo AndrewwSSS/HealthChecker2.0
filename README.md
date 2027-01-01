@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/78daa902-54e0-4a24-a2a6-81f427cb166a
 - Database unique constraints back up the service checks, and a central DRF error handler turns a race on them into a normal 400.
 - Per-user rate limit on AI endpoints, per-IP limit on sign-up, with readable messages.
 - AI behind a provider interface (OpenAI or an offline stub); tests can never call the paid API.
-- Input sanitizing, a strict Content Security Policy and upload size limits on the frontend side; the charts page is lazy-loaded.
+- User text shown only as plain text, a strict Content Security Policy and upload size limits on the frontend side; the charts page is lazy-loaded.
 
 </details>
 

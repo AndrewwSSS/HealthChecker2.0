@@ -55,20 +55,14 @@ Page scripts can't read the cookie, so an XSS bug can't steal it. Requests to th
 - Add a new context only for state that is really shared across pages.
 - No state library. React's built-in tools are enough here.
 
-## Input sanitizing
+## User text and XSS
 
-Code: [`src/utils/sanitize.js`](../src/utils/sanitize.js)
+User text is sent and stored exactly as typed. It is made safe when it is shown, not when it is saved:
 
-Every piece of user data goes through `sanitizeFormData()` before it is sent to the API, in every page and in `AuthContext`. Strings are cleaned with DOMPurify; `File` objects pass through unchanged.
-
-```js
-const sanitized = sanitizeFormData(formState);
-await mealsApi.create(sanitized);
-```
-
-**Passwords are the one exception:** they are sent exactly as typed. DOMPurify would change them (`My&Pass-1` becomes `My&amp;Pass-1`, `<` parts are removed), so a user's real password would differ from what they typed. A password is never shown on a page, so it can't cause XSS. `AuthContext` handles this; pages pass passwords to it as they are.
-
-UI kit components never sanitize or send data; that stays in the page.
+- React shows `{text}` as plain text, so typed HTML is visible but never runs.
+- Never use `dangerouslySetInnerHTML`; the lint check refuses it.
+- React does not check link addresses. Before using user text in `href` or `src`, allow only `http:` and `https:` addresses.
+- The Content Security Policy in [`index.html`](../index.html) is a second layer. Don't weaken it.
 
 ## UI patterns
 

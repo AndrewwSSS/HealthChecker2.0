@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { productsApi } from '../../api/products';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useAuth } from '../../contexts/auth';
 import { useToast } from '../../contexts/toast';
@@ -132,12 +131,11 @@ export default function ProductsPage() {
 
     const fields = { name: form.name.trim(), description: form.description, is_public: form.is_public };
     for (const [key] of NUTRIENTS) if (form[key] !== '') fields[key] = Number(form[key]);
-    const safe = sanitizeFormData(fields);
 
-    let payload = safe;
+    let payload = fields;
     if (form.photo) {
       payload = new FormData();
-      Object.entries(safe).forEach(([k, v]) => payload.append(k, v));
+      Object.entries(fields).forEach(([k, v]) => payload.append(k, v));
       payload.append('photo', form.photo);
     }
 

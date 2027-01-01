@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { goalsApi } from '../../api/goals';
 import { metricsApi } from '../../api/metrics';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { localToday } from '../../utils/dates';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
@@ -235,7 +234,7 @@ export default function GoalsPage() {
     }
 
     const isDecrease = form.direction === 'decrease';
-    const safe = sanitizeFormData({
+    const data = {
       name: form.name,
       goal_type: form.goal_type,
       direction: form.direction,
@@ -243,14 +242,14 @@ export default function GoalsPage() {
       start_value: isDecrease ? Number(form.start_value) : null,
       start_date: form.start_date,
       end_date: form.end_date || undefined,
-    });
+    };
 
     setSaving(true);
     try {
       if (editItem) {
-        await goalsApi.update(editItem.id, safe);
+        await goalsApi.update(editItem.id, data);
       } else {
-        await goalsApi.create(safe);
+        await goalsApi.create(data);
       }
       setDialogOpen(false);
       setReload((n) => n + 1);

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
-import { sanitizeFormData } from '../../utils/sanitize';
 import { apiErrorMessage } from '../../utils/apiErrors';
 import { useToast } from '../../contexts/toast';
 import {
@@ -72,7 +71,7 @@ export default function MetricsPage() {
     setSaving(true);
     setFormError('');
     try {
-      const data = sanitizeFormData({ ...form, name, unit });
+      const data = { ...form, name, unit };
       if (editType) await metricsApi.updateMeasurementType(editType.id, data);
       else await metricsApi.createMeasurementType(data);
       setDialogOpen(false);

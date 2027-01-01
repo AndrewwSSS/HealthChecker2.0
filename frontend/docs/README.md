@@ -4,7 +4,7 @@ How we build the HealthChecker frontend. For running the app, see the [root READ
 
 | Document | What it covers |
 | --- | --- |
-| [architecture.md](architecture.md) | API client, auth tokens, state, sanitizing, UI patterns |
+| [architecture.md](architecture.md) | API client, auth tokens, state, user text and XSS, UI patterns |
 | [ui-kit.md](ui-kit.md) | The UI kit: the "kit first" rule, design tokens, components, Tailwind setup |
 
 ## How the UI is built

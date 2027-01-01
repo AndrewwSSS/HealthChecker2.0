@@ -23,6 +23,11 @@ export default defineConfig([
       },
     },
     rules: {
+      // React shows text as plain text; raw HTML would let user text run as code.
+      'no-restricted-syntax': ['error', {
+        selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"], Property[key.name="dangerouslySetInnerHTML"]',
+        message: 'Show text as {text}. Raw HTML can run scripts (XSS).',
+      }],
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
