@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
@@ -106,7 +106,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         products = serializers.SerializerMethodField()
 
         def get_products(self, obj):
-            return list(obj.products.values("id", "name"))
+            return [{"id": product.id, "name": product.name} for product in obj.products.all()]
 
         class Meta:
             model = Dish
@@ -124,7 +124,8 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
     def get_queryset(self):
         filters = NutritionListFilterSerializer(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
-        return dish_list(user=self.request.user, filters=filters.validated_data)
+        ingredients = Prefetch("products", queryset=Product.objects.only("id", "name"))
+        return dish_list(user=self.request.user, filters=filters.validated_data).prefetch_related(ingredients)
 
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):

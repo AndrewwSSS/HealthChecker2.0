@@ -1,3 +1,5 @@
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -199,6 +201,56 @@ class DishIngredientAccessTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(dish.products.exists())
+
+
+class DishIngredientListTests(APITestCase):
+    NUTRITION = {"calories": 100, "proteins": 5, "fats": 3, "carbohydrates": 12}
+
+    def setUp(self):
+        self.user = Account.objects.create_user(username="u", email="u@example.com", password="password123")
+        self.client.force_authenticate(user=self.user)
+        self.products = [Product.objects.create(name=name, owner=self.user, **self.NUTRITION) for name in ("Oats", "Milk")]
+
+    def _dish(self, name, products=()) -> Dish:
+        dish = Dish.objects.create(name=name, owner=self.user, **self.NUTRITION)
+        dish.products.set(products)
+        return dish
+
+    def _list_query_count(self) -> int:
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(reverse("dish-list"))
+        return len(queries)
+
+    def test_list_needs_the_same_number_of_queries_for_1_and_20_dishes(self):
+        self._dish("Dish 0", self.products)
+        one_dish = self._list_query_count()
+        for i in range(1, 20):
+            self._dish(f"Dish {i}", self.products)
+
+        self.assertEqual(self._list_query_count(), one_dish)
+
+    def test_list_shows_the_ingredients_of_each_dish(self):
+        oats, milk = self.products
+        self._dish("Porridge", [oats, milk])
+        self._dish("Water")
+
+        results = self.client.get(reverse("dish-list")).data["results"]
+
+        ingredients = {dish["name"]: dish["products"] for dish in results}
+        self.assertCountEqual(
+            ingredients["Porridge"], [{"id": oats.id, "name": "Oats"}, {"id": milk.id, "name": "Milk"}]
+        )
+        self.assertEqual(ingredients["Water"], [])
+
+    def test_update_returns_the_new_ingredients(self):
+        oats, milk = self.products
+        dish = self._dish("Porridge", [oats])
+
+        response = self.client.put(
+            reverse("dish-detail", kwargs={"pk": dish.id}), {"product_ids": [milk.id]}, format="json"
+        )
+
+        self.assertEqual(response.data["products"], [{"id": milk.id, "name": "Milk"}])
 
 
 class DuplicateNameTests(APITestCase):
