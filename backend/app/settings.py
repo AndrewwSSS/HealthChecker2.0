@@ -163,7 +163,7 @@ AWS_QUERYSTRING_EXPIRE = 3600
 AWS_S3_SIGNATURE_VERSION = "s3v4"
 # MinIO has the bucket in the path (host/bucket/file), not in the host name.
 AWS_S3_ADDRESSING_STYLE = "path"
-AWS_S3_VERIFY = False
+AWS_S3_VERIFY = not env_bool("MINIO_SKIP_TLS_VERIFY", default=False)
 
 # AI provider settings
 AI_PROVIDER = os.getenv("AI_PROVIDER", "openai")
