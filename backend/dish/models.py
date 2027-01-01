@@ -9,7 +9,7 @@ class Product(models.Model):
     description = models.TextField(blank=True)
 
     owner = models.ForeignKey(
-        "account.Account", on_delete=models.SET_NULL, null=True, blank=True
+        "account.Account", on_delete=models.CASCADE, null=True, blank=True
     )
     is_public = models.BooleanField(default=False)
 
@@ -44,7 +44,7 @@ class Dish(models.Model):
     receipt = models.TextField(blank=True)
 
     owner = models.ForeignKey(
-        "account.Account", on_delete=models.SET_NULL, null=True, blank=True
+        "account.Account", on_delete=models.CASCADE, null=True, blank=True
     )
     is_public = models.BooleanField(default=False)
 
