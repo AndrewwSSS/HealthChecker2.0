@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
-import { Alert, Button, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
-import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
+import { Alert, BodyMap, Button, Drawing, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
+import { CATEGORY_LABELS, formatValue, localToday, metricLabel } from './metricsFormat';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
+// Built-in metrics with a drawing, in the order they are shown.
+const DAILY_METRICS = ['weight', 'body_fat', 'steps', 'water'];
+const BODY_PLACES = ['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'];
+const FULL_GLASS_ML = 2000;
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 const SAVE_DELAY_MS = 1500;
 
@@ -17,6 +21,22 @@ const STATUS = {
 const groupByCategory = (types) => CATEGORY_ORDER
   .map((cat) => ({ cat, types: types.filter((t) => (t.category || 'body') === cat) }))
   .filter((g) => g.types.length > 0);
+
+const card = 'grid content-between gap-3 border border-system/16 bg-void/45 p-4';
+const cardClasses = {
+  default: card,
+  steps: `${card} max-lg:col-span-2`,
+  water: `${card} col-span-2`,
+};
+
+const drawingText = (value) => formatValue(value === '' ? null : value);
+
+const drawingProps = {
+  weight: (value) => ({ name: 'scale', text: drawingText(value) }),
+  body_fat: (value) => ({ name: 'gauge', text: value === '' ? drawingText(value) : `${drawingText(value)}%`, share: Number(value) / 100 }),
+  steps: () => ({ name: 'shoe' }),
+  water: (value) => ({ name: 'glass', share: Number(value) / FULL_GLASS_ML }),
+};
 
 // Only real numbers are sent; empty or invalid fields are left out.
 const toMeasurements = (values) => Object.fromEntries(
@@ -87,21 +107,55 @@ export default function DailyRecord({ types }) {
 
   const shown = STATUS[status];
 
+  // Users can name their own metrics, so only the built-in ones get a drawing or a place on the body.
+  const builtIn = new Map(types.filter((t) => t.is_system).map((t) => [t.name, t]));
+  const daily = DAILY_METRICS.map((name) => builtIn.get(name)).filter(Boolean);
+  const body = BODY_PLACES.map((name) => builtIn.get(name)).filter(Boolean);
+  const other = types.filter((t) => !daily.includes(t) && !body.includes(t));
+
+  const metricField = (t) => (
+    <TextField
+      label={metricLabel(t)}
+      type="number"
+      min={0}
+      step="any"
+      value={values[t.name] ?? ''}
+      onChange={(e) => change(t.name, e.target.value)}
+    />
+  );
+
+  const waterButtons = (t) => (
+    <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-1.5">
+      {WATER_STEPS.map((step) => (
+        <Button
+          key={step}
+          size="sm"
+          variant="ghost"
+          aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${t.unit} of water`}
+          onClick={() => change(t.name, String(Math.max(0, (Number(values[t.name]) || 0) + step)))}
+        >
+          {step > 0 ? `+${step}` : step}
+        </Button>
+      ))}
+    </div>
+  );
+
   return (
-    <Window
-      title="Daily record"
-      description="Values save by themselves a moment after you stop typing."
-      action={shown && <Text as="span" size="sm" tone={shown.tone} role="status">{shown.text}</Text>}
-    >
-      <TextField
-        label="Date"
-        type="date"
-        value={date}
-        onChange={(e) => changeDate(e.target.value)}
-        min="2000-01-01"
-        max="2099-12-31"
-        className="mb-6 w-full sm:w-48"
-      />
+    <div className="grid gap-7">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <TextField
+          label="Date"
+          type="date"
+          value={date}
+          onChange={(e) => changeDate(e.target.value)}
+          min="2000-01-01"
+          max="2099-12-31"
+          className="w-full sm:w-48"
+        />
+        <Text size="sm" tone={shown?.tone ?? 'muted'} role="status" className="sm:pb-2.5">
+          {shown?.text ?? 'Values save by themselves a moment after you stop typing.'}
+        </Text>
+      </div>
 
       {types.length === 0 ? (
         <Text tone="muted">No measurement types yet. Add some in the Measurement types tab.</Text>
@@ -110,41 +164,49 @@ export default function DailyRecord({ types }) {
       ) : record.failed ? (
         <Alert>Could not load this day. Please reload the page.</Alert>
       ) : (
-        <div className="grid gap-6 md:grid-cols-3">
-          {groupByCategory(types).map(({ cat, types: group }) => (
-            <FieldGroup key={cat} legend={CATEGORY_LABELS[cat]} className="grid content-start gap-3">
-              {group.map((t) => (
-                <div key={t.id} className="grid gap-1.5">
-                  <TextField
-                    label={metricLabel(t)}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={values[t.name] ?? ''}
-                    onChange={(e) => change(t.name, e.target.value)}
-                  />
-                  {t.description && <Text tone="muted" size="sm">{t.description}</Text>}
-                  {t.name.toLowerCase() === 'water' && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {WATER_STEPS.map((step) => (
-                        <Button
-                          key={step}
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`${step > 0 ? 'Add' : 'Remove'} ${Math.abs(step)} ${t.unit} of water`}
-                          onClick={() => change(t.name, String(Math.max(0, (Number(values[t.name]) || 0) + step)))}
-                        >
-                          {step > 0 ? `+${step}` : step}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </FieldGroup>
-          ))}
-        </div>
+        <>
+          {daily.length > 0 && (
+            <Window title="Every day">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+                {daily.map((t) => (
+                  <div key={t.id} className={cardClasses[t.name] ?? cardClasses.default}>
+                    <Drawing {...drawingProps[t.name](values[t.name] ?? '')} className="h-26" />
+                    {t.name === 'water' ? (
+                      <div className="grid items-end gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {metricField(t)}
+                        {waterButtons(t)}
+                      </div>
+                    ) : metricField(t)}
+                  </div>
+                ))}
+              </div>
+            </Window>
+          )}
+
+          {body.length > 0 && (
+            <Window variant="main" title="Body measurements">
+              <BodyMap items={body.map((t) => ({ place: t.name, field: metricField(t) }))} />
+            </Window>
+          )}
+
+          {other.length > 0 && (
+            <Window title="Other metrics">
+              <div className="grid gap-6 md:grid-cols-3">
+                {groupByCategory(other).map(({ cat, types: group }) => (
+                  <FieldGroup key={cat} legend={CATEGORY_LABELS[cat]} icon={cat} className="grid content-start gap-3">
+                    {group.map((t) => (
+                      <div key={t.id} className="grid gap-1.5">
+                        {metricField(t)}
+                        {t.description && <Text tone="muted" size="sm">{t.description}</Text>}
+                      </div>
+                    ))}
+                  </FieldGroup>
+                ))}
+              </div>
+            </Window>
+          )}
+        </>
       )}
-    </Window>
+    </div>
   );
 }

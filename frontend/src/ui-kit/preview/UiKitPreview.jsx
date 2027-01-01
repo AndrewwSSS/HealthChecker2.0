@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/toast';
 import {
-  ActionMenu, Alert, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, DataTable, Dialog, Disclosure, FieldGroup, FileField, List, ListRow, PageTitle, Pagination, PasswordField,
+  ActionMenu, Alert, BodyMap, Button, Checkbox, CheckboxList, Chip, ChoiceList, ConfirmDialog, DataTable, Dialog, Disclosure, Drawing, FieldGroup, FileField, Icon, List, ListRow, PageTitle, Pagination, PasswordField,
   ProgressBar, Screen, SegmentedControl, Select, Spinner, StatTile, StatusRibbon, Tabs, Text, TextArea, TextField, TextLink,
   TopBar, Window, WindowTag,
 } from '..';
@@ -181,7 +181,7 @@ export default function UiKitPreview() {
               <FieldGroup legend="Body" className="grid gap-3">
                 <TextField label="Weight (kg)" type="number" defaultValue="78.2" />
               </FieldGroup>
-              <FieldGroup legend="Activity" className="grid gap-3">
+              <FieldGroup legend="Activity" icon="activity" className="grid gap-3">
                 <TextField label="Steps" type="number" defaultValue="8420" />
               </FieldGroup>
               <FieldGroup legend="Nutrition" className="grid gap-3">
@@ -304,6 +304,38 @@ export default function UiKitPreview() {
             onChange={setIngredients}
             className="max-w-md"
           />
+        </Section>
+
+        <Section title="Drawing">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Drawing name="scale" text="72.4" className="h-26" />
+            <Drawing name="gauge" text="18%" share={0.18} className="h-26" />
+            <Drawing name="shoe" className="h-26" />
+            <Drawing name="glass" share={0.6} className="h-26" />
+            <Drawing name="scale" text="-" className="h-26" />
+            <Drawing name="gauge" text="-" className="h-26" />
+            <Drawing name="glass" className="h-26" />
+            <Drawing name="glass" share={1} className="h-26" />
+          </div>
+        </Section>
+
+        <Section title="Icon">
+          <div className="flex gap-4 text-system">
+            <Icon name="body" />
+            <Icon name="activity" />
+            <Icon name="nutrition" />
+          </div>
+        </Section>
+
+        <Section title="BodyMap">
+          <Window>
+            <BodyMap
+              items={['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'].map((place) => ({
+                place,
+                field: <TextField label={`${place[0].toUpperCase()}${place.slice(1)} (cm)`} type="number" />,
+              }))}
+            />
+          </Window>
         </Section>
 
         <Section title="FileField">
