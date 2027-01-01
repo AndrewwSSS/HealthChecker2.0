@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
 from DailyMetrics.models import DailyMetricsRecord, MeasurementType
-from DailyMetrics.selectors import measurement_analytics, measurement_type_list
+from DailyMetrics.selectors import measurement_analytics, measurement_latest_values, measurement_type_list
 from DailyMetrics.serializers import DailyMetricsRecordReadSerializer, DailyMetricsSerializer
 from DailyMetrics.services import (
     measurement_type_create,
@@ -53,6 +53,24 @@ class DailyMetricsListApi(ApiAuthMixin, APIView):
             request=request,
             view=self,
         )
+
+
+class DailyMetricsLatestApi(ApiAuthMixin, APIView):
+    class OutputSerializer(serializers.Serializer):
+        measurement_type_id = serializers.IntegerField()
+        name = serializers.CharField(source="measurement_type.name")
+        value = serializers.FloatField()
+        date = serializers.DateField(source="record.date")
+
+    class FilterSerializer(serializers.Serializer):
+        before = serializers.DateField()
+
+    def get(self, request) -> Response:
+        filters = self.FilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+
+        values = measurement_latest_values(user=request.user, **filters.validated_data)
+        return Response(self.OutputSerializer(values, many=True).data)
 
 
 class DailyMetricsUpdateApi(ApiAuthMixin, APIView):

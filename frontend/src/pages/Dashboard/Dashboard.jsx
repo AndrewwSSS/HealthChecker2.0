@@ -7,6 +7,7 @@ import { localToday, localTodayRange } from '../../utils/dates';
 import { dayTotal } from '../../utils/nutrition';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
 import { GOAL_ICONS, MEAL_ICONS, TRAINING_ICONS } from '../../utils/typeIcons';
+import { fetchLatestValues, latestFieldProps, latestFor } from '../Metrics/latestValues';
 import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
 import {
@@ -41,6 +42,7 @@ export default function Dashboard() {
   // Metrics state
   const [measurementTypes, setMeasurementTypes] = useState([]);
   const [metricValues, setMetricValues] = useState({});
+  const [latestValues, setLatestValues] = useState({});
   const [metricsStatus, setMetricsStatus] = useState('idle'); // 'idle'|'saving'|'saved'|'error'
   const pendingMetrics = useRef(null); // values waiting to be saved
   const metricsTimer = useRef(null);
@@ -98,6 +100,7 @@ export default function Dashboard() {
     metricsApi.getOrCreate({ date: todayStr })
       .then((res) => setMetricValues(res.data.measurements || {}))
       .catch(() => setMetricValues({}));
+    fetchLatestValues(todayStr).then(setLatestValues);
   }, [todayStr]);
 
   const saveMetrics = async (values) => {
@@ -157,6 +160,8 @@ export default function Dashboard() {
   const dailyTypes = DAILY_METRICS.map((name) => measurementTypes.find((t) => t.name.toLowerCase() === name)).filter(Boolean);
   const otherTypes = measurementTypes.filter((t) => !dailyTypes.includes(t));
 
+  const lastValue = (t) => latestFor(t, metricValues[t.name], latestValues);
+
   const metricField = (t) => (
     <TextField
       key={t.id}
@@ -166,6 +171,7 @@ export default function Dashboard() {
       type="number"
       min={0}
       step="any"
+      {...latestFieldProps(lastValue(t))}
     />
   );
   const water = dailyTypes.find((t) => t.name.toLowerCase() === 'water');
@@ -245,7 +251,7 @@ export default function Dashboard() {
                 <div className="grid grid-cols-3 gap-3 sm:gap-4">
                   {dailyTypes.map((t) => (
                     <div key={t.id} className="grid content-between gap-2">
-                      <Drawing {...drawingProps[t.name.toLowerCase()](metricValues[t.name] ?? '')} className="h-16 sm:h-20" />
+                      <Drawing {...drawingProps[t.name.toLowerCase()](lastValue(t)?.value ?? metricValues[t.name] ?? '')} className="h-16 sm:h-20" />
                       {metricField(t)}
                     </div>
                   ))}
