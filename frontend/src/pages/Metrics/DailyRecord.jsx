@@ -77,8 +77,10 @@ export default function DailyRecord({ types }) {
     />
   );
 
+  // The input is 4px below the middle of its field (label above, empty hint line under it).
+  // The negative margin moves the buttons down by the same 4px, whatever their height.
   const waterButtons = (t) => (
-    <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-1.5">
+    <div role="group" aria-label="Change water" className="grid grid-cols-3 gap-1.5 sm:-mb-2">
       {WATER_STEPS.map((step) => (
         <Button
           key={step}
@@ -125,7 +127,7 @@ export default function DailyRecord({ types }) {
                   <div key={t.id} className={cardClasses[t.name] ?? cardClasses.default}>
                     <Drawing {...drawingProps[t.name](lastValue(t)?.value ?? values[t.name] ?? '')} className="h-26" />
                     {t.name === 'water' ? (
-                      <div className="grid items-end gap-x-4 gap-y-3 sm:grid-cols-2">
+                      <div className="grid items-center gap-x-4 gap-y-3 sm:grid-cols-2">
                         {metricField(t)}
                         {waterButtons(t)}
                       </div>
