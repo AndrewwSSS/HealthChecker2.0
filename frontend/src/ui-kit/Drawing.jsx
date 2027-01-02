@@ -20,18 +20,16 @@ function Gauge({ fill, text, share }) {
   return (
     <>
       <circle cx="100" cy="60" r="44" fill={fill} className="stroke-system/35" strokeWidth="8" />
-      {share > 0 && (
-        <circle
-          cx="100"
-          cy="60"
-          r="44"
-          pathLength="1"
-          strokeDasharray={`${share} 1`}
-          transform="rotate(-90 100 60)"
-          className="fill-none stroke-gold"
-          strokeWidth="8"
-        />
-      )}
+      <circle
+        cx="100"
+        cy="60"
+        r="44"
+        pathLength="1"
+        strokeDasharray={`${share} 1`}
+        transform="rotate(-90 100 60)"
+        className="fill-none stroke-gold motion-safe:transition-[stroke-dasharray] motion-safe:duration-500 motion-safe:ease-out-expo"
+        strokeWidth="8"
+      />
       <text x="100" y="67" textAnchor="middle" fontSize="20" className="fill-frost font-display font-semibold">{text}</text>
     </>
   );
