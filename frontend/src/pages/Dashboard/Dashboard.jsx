@@ -8,6 +8,7 @@ import { dayTotal } from '../../utils/nutrition';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
 import { GOAL_ICONS, MEAL_ICONS, TRAINING_ICONS } from '../../utils/typeIcons';
 import { fetchLatestValues, latestFieldProps, latestFor } from '../Metrics/latestValues';
+import { readMeasurement, toMeasurements } from '../Metrics/measurementInput';
 import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
 import {
@@ -104,12 +105,8 @@ export default function Dashboard() {
   }, [todayStr]);
 
   const saveMetrics = async (values) => {
-    const measurements = {};
-    Object.entries(values).forEach(([k, v]) => {
-      if (v !== '' && v !== undefined && !isNaN(Number(v))) measurements[k] = Number(v);
-    });
     try {
-      await metricsApi.update({ date: todayStr, measurements });
+      await metricsApi.update({ date: todayStr, measurements: toMeasurements(values) });
       // A newer change may be waiting; its own timer will report it.
       if (pendingMetrics.current) return;
       setMetricsStatus('saved');
@@ -167,7 +164,8 @@ export default function Dashboard() {
       key={t.id}
       label={metricLabel(t)}
       value={metricValues[t.name] ?? ''}
-      onChange={(e) => handleMetricChange(t.name, e.target.value)}
+      // onChange is skipped when "-" is deleted, because the input's value is '' before and after.
+      onInput={(e) => handleMetricChange(t.name, readMeasurement(e.currentTarget))}
       type="number"
       min={0}
       step="any"
