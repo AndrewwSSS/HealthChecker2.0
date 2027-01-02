@@ -181,7 +181,7 @@ export default function UiKitPreview() {
           <Window title="Foods per 100 g">
             <DataTable label="Foods" columns={FOOD_COLUMNS} rows={foods} sort={sort} onSort={setSort} />
           </Window>
-          <Window title="Today's metrics" action={<Text tone="gold" size="sm" as="span">Saved</Text>}>
+          <Window title="Today's metrics">
             <div className="grid gap-5 md:grid-cols-3">
               <FieldGroup legend="Body" className="grid gap-3">
                 <TextField label="Weight (kg)" type="number" defaultValue="78.2" />
@@ -251,6 +251,7 @@ export default function UiKitPreview() {
             <Button size="sm" variant="ghost" onClick={() => toast('Could not delete the meal. Please try again.', 'danger')}>
               Show error
             </Button>
+            <Button size="sm" variant="ghost" onClick={() => toast('Saving…', 'system', 'preview')}>Show progress</Button>
           </div>
         </Section>
 

@@ -26,13 +26,6 @@ const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const SAVE_STATUS = {
-  pending: { tone: 'system', text: 'Saving…' },
-  saving: { tone: 'system', text: 'Saving…' },
-  saved: { tone: 'gold', text: 'Saved', hideAfterMs: 2000 },
-  error: { tone: 'danger', text: 'Save failed', hideAfterMs: 3000 },
-};
-
 export default function Dashboard() {
   const [meals, setMeals] = useState([]);
   const [goals, setGoals] = useState([]);
@@ -45,7 +38,7 @@ export default function Dashboard() {
   const [measurementTypes, setMeasurementTypes] = useState([]);
   const [metricValues, setMetricValues] = useState({});
   const [latestValues, setLatestValues] = useState({});
-  const { status: saveStatus, clearStatus, schedule, flush } = useMeasurementSave();
+  const { schedule, flush } = useMeasurementSave();
   // The user's local date when the page opened: everything here, saves included, is for this day.
   const [todayStr] = useState(localToday);
 
@@ -103,13 +96,6 @@ export default function Dashboard() {
     fetchLatestValues(todayStr).then(setLatestValues);
   }, [todayStr]);
 
-  useEffect(() => {
-    const hideAfter = SAVE_STATUS[saveStatus]?.hideAfterMs;
-    if (!hideAfter) return undefined;
-    const timer = setTimeout(clearStatus, hideAfter);
-    return () => clearTimeout(timer);
-  }, [saveStatus, clearStatus]);
-
   const handleMetricChange = (name, val) => {
     const next = { ...metricValues, [name]: val };
     setMetricValues(next);
@@ -125,7 +111,6 @@ export default function Dashboard() {
   }
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const status = SAVE_STATUS[saveStatus];
   const totalCalories = Math.round(dayTotal(meals, 'calories'));
   const calorieGoal = goals.find((g) => g.goal_type === 'calories' && goalStatsMap[g.id]);
   const hasCalorieGoal = goals.some((g) => g.goal_type === 'calories');
@@ -215,12 +200,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-7">
           <Window
             title="Today's metrics"
-            action={
-              <span className="flex items-center gap-3">
-                {status && <Text as="span" size="sm" tone={status.tone} role="status">{status.text}</Text>}
-                <TextLink to="/metrics">Manage</TextLink>
-              </span>
-            }
+            action={<TextLink to="/metrics">Manage</TextLink>}
           >
             {measurementTypes.length === 0 ? (
               <Text tone="muted">

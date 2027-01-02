@@ -87,6 +87,7 @@ Tailwind's default color palette is switched off (`--color-*: initial`), so clas
 | `danger` | `#ff4060` | Warnings, failed goals, time running out |
 | `danger-deep` | `#3c0a18` | Background of danger windows |
 | `gold` | `#ffd27a` | Achieved goals, keyboard focus ring |
+| `success` | `#3ddc97` | Pop-up messages about a successful action |
 
 Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't put `system-deep` text on dark backgrounds. Field borders use `mist/65`, which keeps 3:1 contrast on every surface (WCAG 1.4.11).
 
@@ -111,6 +112,7 @@ Text contrast on `glass`: `frost` and `mist` both pass WCAG AA (4.5:1). Don't pu
 | `shadow-glow` | blue edge + soft blue glow + dark drop shadow | `Window` `main` |
 | `shadow-glow-lg` | stronger version of `shadow-glow` | Floating windows: notifications, dialogs |
 | `shadow-glow-danger` | the same in red | Warning windows |
+| `shadow-glow-success` | the same in green | Success messages |
 | `shadow-bar-system`, `shadow-bar-gold`, `shadow-bar-danger` | small glow under a progress fill | `ProgressBar` |
 | `inset-shadow-glow`, `inset-shadow-glow-danger` | soft inner glow | Window tags |
 | `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Hover lift, press |
@@ -167,7 +169,7 @@ Everything the mockups need. Build them as pages need them (kit first); update t
 | `Tabs` | Tabs with one panel (the page passes the selected tab's content as children); arrow keys, Home and End move between tabs | `label`, `tabs` (`{value, label}[]`), `value`, `onChange` | daily quest, meals | Done |
 | `StatusRibbon` | Diagonal corner ribbon on a window | `tone`: `gold` (Achieved), `danger` | goals | Done |
 | `Alert` | Message box: errors are announced right away, success messages politely | `tone`: `danger`, `system` | login, goals | Done |
-| `ToastStack` | Short pop-up messages under the top bar (✓ success, ! error), slide in and out; announced to screen readers. Pages don't render it: they call `useToast()` (see [architecture.md](architecture.md#ui-patterns)) | `toasts` (`{id, text, tone, leaving}[]`), `onDismiss` | meals | Done |
+| `ToastStack` | Short pop-up messages in the top right corner, full width on phones (green ✓ success, red ! error, blue … in progress), slide in and out; announced to screen readers. Pages don't render it: they call `useToast()` (see [architecture.md](architecture.md#ui-patterns)) | `toasts` (`{id, text, tone, leaving}[]`), `onDismiss` | meals | Done |
 | `TextLink` | Inline link to a route, always underlined | `to` | login | Done |
 | `Dialog` | Modal window for forms, built on native `<dialog>` (focus stays inside; Escape or a click outside the window closes it) | `open`, `onClose`, `title`, `variant`, `actions` | goals | Done |
 | `Disclosure` | Section that is closed until opened, for content most people rarely need (native `<details>`) | `label` | - | Done |

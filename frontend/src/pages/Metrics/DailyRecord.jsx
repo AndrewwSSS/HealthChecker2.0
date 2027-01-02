@@ -13,13 +13,6 @@ const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
 const DAILY_METRICS = ['weight', 'body_fat', 'steps', 'water'];
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 
-const STATUS = {
-  pending: { tone: 'muted', text: 'Saving soon…' },
-  saving: { tone: 'system', text: 'Saving…' },
-  saved: { tone: 'gold', text: 'All changes saved' },
-  error: { tone: 'danger', text: 'Save failed. Change a value to try again.' },
-};
-
 const groupByCategory = (types) => CATEGORY_ORDER
   .map((cat) => ({ cat, types: types.filter((t) => (t.category || 'body') === cat) }))
   .filter((g) => g.types.length > 0);
@@ -37,7 +30,7 @@ export default function DailyRecord({ types }) {
   const [record, setRecord] = useState({ date: null, failed: false });
   const [values, setValues] = useState({});
   const [latest, setLatest] = useState({});
-  const { status, clearStatus, schedule, flush } = useMeasurementSave();
+  const { schedule, flush } = useMeasurementSave();
 
   useEffect(() => {
     let cancelled = false;
@@ -63,11 +56,8 @@ export default function DailyRecord({ types }) {
   const changeDate = (d) => {
     if (!d || d === date) return;
     flush();
-    clearStatus();
     setDate(d);
   };
-
-  const shown = STATUS[status];
 
   const { daily, body, other } = splitMetrics(types, DAILY_METRICS);
 
@@ -115,8 +105,8 @@ export default function DailyRecord({ types }) {
           max="2099-12-31"
           className="w-full sm:w-48"
         />
-        <Text size="sm" tone={shown?.tone ?? 'muted'} role="status" className="sm:pb-2.5">
-          {shown?.text ?? 'Values save by themselves a moment after you stop typing.'}
+        <Text size="sm" tone="muted" className="sm:pb-2.5">
+          Values save by themselves a moment after you stop typing.
         </Text>
       </div>
 

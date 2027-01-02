@@ -31,6 +31,7 @@
   --color-danger: #ff4060;
   --color-danger-deep: #3c0a18;
   --color-gold: #ffd27a;
+  --color-success: #3ddc97;
 
   --font-display: "Chakra Petch", "Segoe UI", sans-serif;
   --font-body: "Saira", "Segoe UI", sans-serif;
@@ -50,6 +51,9 @@
   --shadow-glow-danger:
     0 0 0 1px rgb(255 64 96 / 0.6), 0 0 18px rgb(255 64 96 / 0.35),
     0 0 48px rgb(255 64 96 / 0.12), 0 24px 60px rgb(30 0 10 / 0.6);
+  --shadow-glow-success:
+    0 0 0 1px rgb(61 220 151 / 0.55), 0 0 12px rgb(61 220 151 / 0.25),
+    0 8px 24px rgb(0 20 60 / 0.5);
 
   --shadow-bar-system: 0 0 10px rgb(79 195 255 / 0.7);
   --shadow-bar-gold: 0 0 10px rgb(255 210 122 / 0.7);
