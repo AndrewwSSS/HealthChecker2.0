@@ -1,12 +1,9 @@
-from rest_framework import serializers
-from django.db.models import Q
+from django.db import transaction
 from django.utils import timezone
+from rest_framework import serializers
 
-from DailyMetrics.models import (
-    DailyMetricsRecord,
-    MeasurementType,
-    MeasurementValue
-)
+from DailyMetrics.models import DailyMetricsRecord
+from DailyMetrics.services import daily_metrics_update, measurement_values_save
 
 
 class DailyMetricsSerializer(serializers.ModelSerializer):
@@ -18,42 +15,19 @@ class DailyMetricsSerializer(serializers.ModelSerializer):
         fields = ["date", "measurements"]
 
     def create(self, validated_data):
-        user = self.context["request"].user
-        measurements = validated_data.pop("measurements", {}) 
-
-        record, _ = DailyMetricsRecord.objects.get_or_create(
-            user=user,
-            date=validated_data["date"]
+        return daily_metrics_update(
+            date=validated_data["date"],
+            user=self.context["request"].user,
+            data=validated_data.get("measurements", {}),
         )
 
-        self._save_measurements(record, measurements)
-
-        return record
-
+    @transaction.atomic
     def update(self, instance, validated_data):
-        values_data = validated_data.pop("measurements", {})
-
         instance.date = validated_data.get("date", instance.date)
         instance.save()
-
-        self._save_measurements(instance, values_data)
-
+        measurement_values_save(record=instance, data=validated_data.get("measurements", {}))
         return instance
 
-    def _save_measurements(self, record, values_data):
-        user = self.context["request"].user
-        for name, value in values_data.items():
-            measurement_type = MeasurementType.objects.filter(
-                Q(owner__isnull=True) | Q(owner=user), name=name
-            ).first()
-            if measurement_type is None:
-                raise serializers.ValidationError(f"Measurement type '{name}' not found.")
-
-            MeasurementValue.objects.update_or_create(
-                record=record,
-                measurement_type=measurement_type,
-                defaults={"value": value},
-            )
 
 class DailyMetricsRecordReadSerializer(serializers.ModelSerializer):
     measurements = serializers.SerializerMethodField()

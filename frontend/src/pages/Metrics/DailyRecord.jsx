@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { Alert, BodyMap, Button, Drawing, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
 import { fetchLatestValues, latestFieldProps, latestFor } from './latestValues';
+import { readMeasurement, toMeasurements } from './measurementInput';
 import { drawingProps } from './metricDrawings';
 import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
 
@@ -29,13 +30,6 @@ const cardClasses = {
   steps: `${card} max-lg:col-span-2`,
   water: `${card} col-span-2`,
 };
-
-// Only real numbers are sent; empty or invalid fields are left out.
-const toMeasurements = (values) => Object.fromEntries(
-  Object.entries(values)
-    .filter(([, v]) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0)
-    .map(([k, v]) => [k, Number(v)]),
-);
 
 /** One day's values. Saves by itself 1.5 s after the last change. */
 export default function DailyRecord({ types }) {
@@ -120,7 +114,8 @@ export default function DailyRecord({ types }) {
       min={0}
       step="any"
       value={values[t.name] ?? ''}
-      onChange={(e) => change(t.name, e.target.value)}
+      // onChange is skipped when "-" is deleted, because the input's value is '' before and after.
+      onInput={(e) => change(t.name, readMeasurement(e.currentTarget))}
       {...latestFieldProps(lastValue(t))}
     />
   );
