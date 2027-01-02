@@ -24,6 +24,15 @@ The UI uses **Tailwind CSS and our own UI kit** in `src/ui-kit/`, with the "Syst
 | loads data or knows about one feature | that feature's folder in `src/pages/` |
 | is part of the app frame (top bar, route guards) | `src/components/`, built from kit components |
 
+## Tests
+
+`npm test` runs the tests once, `npx vitest` keeps them running while you work. They run in Chromium through [Vitest](https://vitest.dev/guide/browser/) and Playwright, because dialogs, popovers, scrolling and number fields need a real browser. The first time, install it with `npx playwright install --only-shell chromium`.
+
+- A test sits next to the code it checks: `useMeasurementSave.js` and `useMeasurementSave.test.jsx`.
+- No server is needed. [`src/test/fakeApi.js`](../src/test/fakeApi.js) answers every request of the app: `fakeApi({ 'GET /api/v1/meals/': [meal] })`. A request without an answer fails the test.
+- Find elements the way a user does, by label, role or text, and check what the user sees or what is sent to the server.
+- For exact times (a pause before saving, how long a pop-up stays) use `vi.useFakeTimers()`.
+
 ## Commits
 
 - UI kit changes get their own commit with the `ui-kit` scope, before the page that uses them: `feat(ui-kit): add ProgressBar`, then `feat(goals): move goals page to UI kit`.

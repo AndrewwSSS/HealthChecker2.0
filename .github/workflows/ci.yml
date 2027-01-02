@@ -67,7 +67,7 @@ jobs:
         run: python manage.py test
 
   frontend:
-    name: Frontend lint and build
+    name: Frontend lint, tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -91,6 +91,12 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Test
+        run: npm test
 
       - name: Build
         run: npm run build
