@@ -71,6 +71,7 @@ User text is sent and stored exactly as typed. It is made safe when it is shown,
 - **Confirm before deleting.** Every delete asks for confirmation first, with the kit's `ConfirmDialog`. Its message says what else goes with the item (e.g. "and every value you recorded for it").
 - **Nutrition chips.** Protein, carbs, fat and calories are always shown with [`NutritionChips`](../src/components/common/NutritionChips.jsx) (built from the kit `Chip`).
 - **Pagination and filters.** Long lists (Products, Dishes, Trainings) send their filters with `limit` and `offset` to the API and show the kit's `Pagination`. Changing a filter goes back to page 1. Products and Dishes are also sorted by the API (`ordering`, e.g. `-calories`), because the browser has only one page of the list; both use `NutritionTable`. Short lists (Exercises) load everything and filter in the browser.
+- **Scroll position.** A page opened from a link starts at its top; Back and Forward return to the earlier position once the page's data has loaded. [`ScrollManager`](../src/components/common/ScrollManager.jsx) does this for every route, so pages don't handle it themselves.
 
 ## Styling
 
