@@ -335,7 +335,7 @@ export default function UiKitPreview() {
           <div className="grid gap-5 md:grid-cols-2">
             <Window title="Breakfast" icon="sunrise" action={<Chip tone="system">420 kcal</Chip>}>
               <List label="Trainings with icons">
-                <ListRow icon="dumbbell" title="Power" subtitle="Nov 7" />
+                <ListRow icon="dumbbell" title="Strength" subtitle="Nov 7" />
                 <ListRow icon="bike" title="Cycling" subtitle="Nov 6" />
               </List>
             </Window>

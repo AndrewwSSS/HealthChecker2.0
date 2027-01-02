@@ -116,10 +116,10 @@ try {
   const typeBox = await type.boundingBox();
   await glide(typeBox.x + typeBox.width / 2, typeBox.y + typeBox.height / 2);
   await type.selectOption('power');
-  const powerHeading = page.getByRole('heading', { name: 'Power' }).first();
-  await powerHeading.waitFor();
+  const strengthHeading = page.getByRole('heading', { name: 'Strength' }).first();
+  await strengthHeading.waitFor();
   await pause(800);
-  const session = powerHeading.locator('xpath=ancestor::*[.//button[normalize-space()="Show exercises"]][1]');
+  const session = strengthHeading.locator('xpath=ancestor::*[.//button[normalize-space()="Show exercises"]][1]');
   await click(session.getByRole('button', { name: 'Show exercises' }));
   await pause(700);
   await page.evaluate(() => window.scrollBy({ top: 520, behavior: 'smooth' }));

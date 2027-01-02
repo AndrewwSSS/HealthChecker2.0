@@ -5,7 +5,7 @@ import { TRAINING_ICONS } from '../../utils/typeIcons';
 import { useToast } from '../../contexts/toast';
 import { ActionMenu, Alert, Button, Chip, ChoiceList, Dialog, FileField, Text, TextField, Window } from '../../ui-kit';
 import ExerciseSets from './ExerciseSets';
-import { capitalize, formatStart } from './trainingFormat';
+import { formatStart, trainingTypeName } from './trainingFormat';
 
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
@@ -104,7 +104,7 @@ export default function TrainingWindow({ training, exercises, onChanged, onEdit,
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(null); // 'exercise' | 'photo' | null
 
-  const type = capitalize(training.training_type);
+  const type = trainingTypeName(training.training_type);
   const items = training.training_exercises || [];
   const sets = items.flatMap((te) => te.approaches || []);
   const done = sets.filter((s) => s.is_complete).length;

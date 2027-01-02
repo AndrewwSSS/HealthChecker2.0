@@ -8,14 +8,14 @@ import {
   Spinner, Tabs, Text, TextField, Window,
 } from '../../ui-kit';
 import TrainingWindow from './TrainingWindow';
-import { TRAINING_TYPES, capitalize, formatStart, localTodayRange, setLabel, toLocalInput } from './trainingFormat';
+import { TRAINING_TYPES, formatStart, localTodayRange, setLabel, toLocalInput, trainingTypeName } from './trainingFormat';
 
 const PAGE_SIZE = 10;
 const TABS = [
   { value: 'sessions', label: 'Sessions' },
   { value: 'saved', label: 'Saved templates' },
 ];
-const TYPE_OPTIONS = TRAINING_TYPES.map((t) => ({ value: t, label: capitalize(t) }));
+const TYPE_OPTIONS = TRAINING_TYPES.map((t) => ({ value: t, label: trainingTypeName(t) }));
 const TYPE_FILTER_OPTIONS = [{ value: '', label: 'All types' }, ...TYPE_OPTIONS];
 const WHEN_OPTIONS = [{ value: 'all', label: 'All' }, { value: 'today', label: 'Today' }];
 const ORDER_OPTIONS = [{ value: 'newest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' }];
@@ -122,7 +122,7 @@ export default function TrainingsPage() {
       else await trainingsApi.create(data);
       setTrainingDialog(null);
       refresh();
-      toast(`${capitalize(data.training_type)} training ${item ? 'updated' : 'logged'}.`);
+      toast(`${trainingTypeName(data.training_type)} training ${item ? 'updated' : 'logged'}.`);
     } catch (err) {
       setDialogError(apiErrorMessage(err, 'Could not save the training. Please try again.'));
     } finally {
@@ -137,7 +137,7 @@ export default function TrainingsPage() {
       await trainingsApi.delete(target.id);
       if (result.items.length === 1 && page > 1) setPage(page - 1);
       else refresh();
-      toast(`${capitalize(target.training_type)} training deleted.`);
+      toast(`${trainingTypeName(target.training_type)} training deleted.`);
     } catch (err) {
       toast(apiErrorMessage(err, 'Could not delete the training.'), 'danger');
     }
@@ -188,7 +188,7 @@ export default function TrainingsPage() {
       setOrder('newest');
       setPage(1);
       refresh();
-      toast(`"${loadFor.name}" added as a ${loadForm.training_type} training.`);
+      toast(`"${loadFor.name}" added as a ${trainingTypeName(loadForm.training_type).toLowerCase()} training.`);
     } catch (err) {
       setDialogError(apiErrorMessage(err, 'Could not add the training.'));
     } finally {
@@ -378,7 +378,7 @@ export default function TrainingsPage() {
 
       <Dialog open={Boolean(templateFor)} onClose={() => setTemplateFor(null)} title="Save as template">
         <form onSubmit={handleSaveTemplate} noValidate className="grid gap-4">
-          {templateFor && <Text tone="muted" size="sm">{capitalize(templateFor.training_type)}, {formatStart(templateFor.started_at)}</Text>}
+          {templateFor && <Text tone="muted" size="sm">{trainingTypeName(templateFor.training_type)}, {formatStart(templateFor.started_at)}</Text>}
           <TextField
             label="Template name"
             value={templateName}
@@ -436,7 +436,7 @@ export default function TrainingsPage() {
         open={Boolean(deleteTraining)}
         title="Delete training"
         message={deleteTraining
-          ? `Delete the ${deleteTraining.training_type} training of ${formatStart(deleteTraining.started_at)}, with its sets and photos? This cannot be undone.`
+          ? `Delete the ${trainingTypeName(deleteTraining.training_type).toLowerCase()} training of ${formatStart(deleteTraining.started_at)}, with its sets and photos? This cannot be undone.`
           : ''}
         onConfirm={handleDeleteTraining}
         onCancel={() => setDeleteTraining(null)}
