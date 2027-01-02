@@ -101,10 +101,9 @@ async function recordedPage(size, options = {}) {
     await pause(400);
   };
 
-  /** Opens a page from the menu, at its top: the app keeps the scroll position of the page before. */
+  /** Opens a page from the menu. */
   const open = async (name) => {
     await click(page.getByRole('link', { name, exact: true }));
-    await page.evaluate(() => window.scrollTo(0, 0));
   };
 
   let start = 0;
