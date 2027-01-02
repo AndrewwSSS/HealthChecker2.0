@@ -5,12 +5,12 @@ import { fetchLatestValues, latestFieldProps, latestFor } from './latestValues';
 import { readMeasurement } from './measurementInput';
 import { drawingProps } from './metricDrawings';
 import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
+import { splitMetrics } from './splitMetrics';
 import { useMeasurementSave } from './useMeasurementSave';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
 // Built-in metrics with a drawing, in the order they are shown.
 const DAILY_METRICS = ['weight', 'body_fat', 'steps', 'water'];
-const BODY_PLACES = ['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'];
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
 
 const STATUS = {
@@ -69,11 +69,7 @@ export default function DailyRecord({ types }) {
 
   const shown = STATUS[status];
 
-  // Users can name their own metrics, so only the built-in ones get a drawing or a place on the body.
-  const builtIn = new Map(types.filter((t) => t.is_system).map((t) => [t.name, t]));
-  const daily = DAILY_METRICS.map((name) => builtIn.get(name)).filter(Boolean);
-  const body = BODY_PLACES.map((name) => builtIn.get(name)).filter(Boolean);
-  const other = types.filter((t) => !daily.includes(t) && !body.includes(t));
+  const { daily, body, other } = splitMetrics(types, DAILY_METRICS);
 
   const lastValue = (t) => latestFor(t, values[t.name], latest);
 

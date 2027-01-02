@@ -11,9 +11,10 @@ import { fetchLatestValues, latestFieldProps, latestFor } from '../Metrics/lates
 import { readMeasurement } from '../Metrics/measurementInput';
 import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
+import { splitMetrics } from '../Metrics/splitMetrics';
 import { useMeasurementSave } from '../Metrics/useMeasurementSave';
 import {
-  Button, Chip, Disclosure, Drawing, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
+  BodyMap, Button, Chip, Disclosure, Drawing, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
 
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
@@ -131,8 +132,7 @@ export default function Dashboard() {
   const calorieShare = calorieGoal ? totalCalories / calorieGoal.target_value : 0;
   const isLimit = calorieGoal?.direction === 'limit';
 
-  const dailyTypes = DAILY_METRICS.map((name) => measurementTypes.find((t) => t.name.toLowerCase() === name)).filter(Boolean);
-  const otherTypes = measurementTypes.filter((t) => !dailyTypes.includes(t));
+  const { daily, body, other } = splitMetrics(measurementTypes, DAILY_METRICS);
 
   const lastValue = (t) => latestFor(t, metricValues[t.name], latestValues);
 
@@ -150,7 +150,11 @@ export default function Dashboard() {
       {...latestFieldProps(lastValue(t))}
     />
   );
-  const water = dailyTypes.find((t) => t.name.toLowerCase() === 'water');
+  const drawing = (t) => (
+    <Drawing {...drawingProps[t.name](lastValue(t)?.value ?? metricValues[t.name] ?? '')} className="h-16 sm:h-20" />
+  );
+  const water = daily.find((t) => t.name === 'water');
+  const bodyFat = other.find((t) => t.is_system && t.name === 'body_fat');
 
   return (
     <div className="grid gap-7">
@@ -225,9 +229,9 @@ export default function Dashboard() {
             ) : (
               <div className="grid gap-4">
                 <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                  {dailyTypes.map((t) => (
+                  {daily.map((t) => (
                     <div key={t.id} className="grid content-between gap-2">
-                      <Drawing {...drawingProps[t.name.toLowerCase()](lastValue(t)?.value ?? metricValues[t.name] ?? '')} className="h-16 sm:h-20" />
+                      {drawing(t)}
                       {metricField(t)}
                     </div>
                   ))}
@@ -250,9 +254,22 @@ export default function Dashboard() {
                     ))}
                   </div>
                 )}
-                {otherTypes.length > 0 && (
-                  <Disclosure label={`More measurements (${otherTypes.length})`}>
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">{otherTypes.map(metricField)}</div>
+                {body.length + other.length > 0 && (
+                  <Disclosure label={`More measurements (${body.length + other.length})`}>
+                    <div className="grid gap-6">
+                      {body.length > 0 && <BodyMap items={body.map((t) => ({ place: t.name, field: metricField(t) }))} />}
+                      {other.length > 0 && (
+                        <div className="grid grid-cols-2 items-center gap-4 sm:grid-cols-3">
+                          {bodyFat && (
+                            <>
+                              {drawing(bodyFat)}
+                              {metricField(bodyFat)}
+                            </>
+                          )}
+                          {other.filter((t) => t !== bodyFat).map(metricField)}
+                        </div>
+                      )}
+                    </div>
                   </Disclosure>
                 )}
               </div>

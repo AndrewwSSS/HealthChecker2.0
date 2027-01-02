@@ -95,7 +95,8 @@ export function BodyMap({ items, className }) {
 
         {sides.map((s) => (
           <div key={s.name} className={cx('row-start-1 flex flex-col justify-around whitespace-nowrap', s.className)}>
-            {s.spots.map(({ place }) => <div key={place}>{fields.get(place)}</div>)}
+            {/* grid-cols-1: a label wider than the column must not stretch its input. */}
+            {s.spots.map(({ place }) => <div key={place} className="*:grid-cols-1">{fields.get(place)}</div>)}
           </div>
         ))}
       </div>
