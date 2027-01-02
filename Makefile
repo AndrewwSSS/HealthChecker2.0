@@ -2,10 +2,10 @@ COMPOSE := docker compose
 MANAGE  := $(COMPOSE) exec django python manage.py
 
 .DEFAULT_GOAL := help
-.PHONY: help env build up down restart rebuild logs ps migrations migrate superuser demo test lint shell bash psql
+.PHONY: help env build up down restart rebuild logs ps migrations migrate superuser demo test test-frontend lint shell bash psql
 
 help: ## Show this list of commands
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example (does not overwrite an existing .env)
 	@if [ -f .env ]; then echo ".env already exists, skipping"; else cp .env.example .env && echo "Created .env, now fill in the values"; fi
@@ -47,6 +47,9 @@ demo: ## Create a demo account (demo / Demo-pass-2026) with four weeks of data (
 
 test: ## Run the backend tests (needs: make up)
 	$(MANAGE) test
+
+test-frontend: ## Run the frontend tests (needs Node.js 22+ on this computer, not Docker)
+	cd frontend && npm ci --no-audit --no-fund && npx playwright install --only-shell chromium && npm test
 
 lint: ## Run ESLint on the frontend (needs: make up)
 	$(COMPOSE) exec frontend npm run lint

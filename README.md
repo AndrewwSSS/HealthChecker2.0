@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/52a71cac-a849-44ba-aa2b-67364d5a6c77
 
 - **Secure accounts.** Logging out really ends the session on the server, and changing the password logs out every other device.
 - **AI costs stay under control.** Each user has a limit on AI requests.
-- **Reliable.** About 400 automated tests check the business rules and the API.
+- **Reliable.** About 500 automated tests check the business rules, the API and the riskiest parts of the interface.
 - **One consistent design.** Every page is built from the same small component library.
 
 <details>
@@ -55,7 +55,7 @@ make demo      # optional: a demo account with a month of data
 
 Then open http://localhost:3000 and log in as `demo` / `Demo-pass-2026`.
 
-For the AI features, put an `OPENAI_API_KEY` in `.env`, or set `AI_PROVIDER=stub` to get sample answers without a key. `make test` runs the backend tests.
+For the AI features, put an `OPENAI_API_KEY` in `.env`, or set `AI_PROVIDER=stub` to get sample answers without a key. `make test` runs the backend tests, and `make test-frontend` the frontend ones.
 
 To find photo files that nothing uses any more, run `docker compose exec django python manage.py delete_orphan_photos`. It only lists them; add `--delete` to delete them.
 
