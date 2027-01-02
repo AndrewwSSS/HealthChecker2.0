@@ -3,7 +3,7 @@ import { ToastStack } from '../ui-kit';
 import { ToastContext } from './toast';
 
 // Errors stay longer: they take more time to read. A 'system' message waits for its result.
-const SHOW_MS = { success: 3500, danger: 7000 };
+const SHOW_MS = { success: 1750, danger: 3500 };
 const LEAVE_MS = 200; // time for the fade-out before removal
 const MAX_TOASTS = 3;
 
