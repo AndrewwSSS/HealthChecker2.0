@@ -8,9 +8,9 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
 from ai.registry import get_ai_provider
+from common.fields import PhotoField
 from common.mixins import ApiAuthMixin
 from common.throttles import AiThrottleMixin
-from common.validators import validate_photo_size
 from dish.models import Dish, Product
 from dish.selectors import NUTRITION_ORDERINGS, dish_list, product_list
 from dish.services import dish_create, dish_update, product_create, product_update
@@ -33,11 +33,12 @@ NUTRITION_KWARGS = {"min_value": 0}
 
 class ProductViewSet(ApiAuthMixin, ModelViewSet):
     class InputSerializer(serializers.ModelSerializer):
+        photo = PhotoField(required=False, allow_null=True, max_length=100)
+
         class Meta:
             model = Product
             fields = ("name", "description", "is_public", "calories", "carbohydrates", "proteins", "fats", "photo")
             extra_kwargs = {
-                "photo": {"validators": [validate_photo_size]},
                 "calories": NUTRITION_KWARGS,
                 "carbohydrates": NUTRITION_KWARGS,
                 "proteins": NUTRITION_KWARGS,
@@ -97,7 +98,7 @@ class DishViewSet(ApiAuthMixin, ModelViewSet):
         carbohydrates = serializers.IntegerField(**NUTRITION_KWARGS)
         proteins = serializers.IntegerField(**NUTRITION_KWARGS)
         fats = serializers.IntegerField(**NUTRITION_KWARGS)
-        photo = serializers.ImageField(required=False, allow_null=True, validators=[validate_photo_size])
+        photo = PhotoField(required=False, allow_null=True)
         product_ids = serializers.ListField(
             child=serializers.IntegerField(), required=False, default=list
         )

@@ -5,10 +5,10 @@ from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.fields import PhotoField
 from common.mixins import ApiAuthMixin
 from common.pagination import get_paginated_response
 from common.throttles import AiThrottleMixin
-from common.validators import validate_photo_size
 from meal.models import Meal, MealType
 from meal.serializers import MealListOutputSerializer, SavedMealOutputSerializer
 from meal.services import (
@@ -242,7 +242,7 @@ class MealAnalyzePhotoApi(ApiAuthMixin, AiThrottleMixin, APIView):
 
     class InputSerializer(serializers.Serializer):
         # The whole photo is read into memory and sent to the AI provider.
-        photo = serializers.ImageField(validators=[validate_photo_size])
+        photo = PhotoField()
 
     class OutputSerializer(serializers.Serializer):
         calories = serializers.IntegerField()
