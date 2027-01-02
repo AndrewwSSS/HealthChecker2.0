@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { mealsApi } from '../../api/meals';
 import { goalsApi } from '../../api/goals';
 import { trainingsApi } from '../../api/trainings';
@@ -8,9 +8,10 @@ import { dayTotal } from '../../utils/nutrition';
 import { formatGoalValue, goalValueText, progressBarProps } from '../Goals/goalFormat';
 import { GOAL_ICONS, MEAL_ICONS, TRAINING_ICONS } from '../../utils/typeIcons';
 import { fetchLatestValues, latestFieldProps, latestFor } from '../Metrics/latestValues';
-import { readMeasurement, toMeasurements } from '../Metrics/measurementInput';
+import { readMeasurement } from '../Metrics/measurementInput';
 import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
+import { useMeasurementSave } from '../Metrics/useMeasurementSave';
 import {
   Button, Chip, Disclosure, Drawing, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
@@ -24,12 +25,11 @@ const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-const METRICS_SAVE_DELAY_MS = 1500;
-
 const SAVE_STATUS = {
+  pending: { tone: 'system', text: 'Saving…' },
   saving: { tone: 'system', text: 'Saving…' },
-  saved: { tone: 'gold', text: 'Saved' },
-  error: { tone: 'danger', text: 'Save failed' },
+  saved: { tone: 'gold', text: 'Saved', hideAfterMs: 2000 },
+  error: { tone: 'danger', text: 'Save failed', hideAfterMs: 3000 },
 };
 
 export default function Dashboard() {
@@ -44,9 +44,7 @@ export default function Dashboard() {
   const [measurementTypes, setMeasurementTypes] = useState([]);
   const [metricValues, setMetricValues] = useState({});
   const [latestValues, setLatestValues] = useState({});
-  const [metricsStatus, setMetricsStatus] = useState('idle'); // 'idle'|'saving'|'saved'|'error'
-  const pendingMetrics = useRef(null); // values waiting to be saved
-  const metricsTimer = useRef(null);
+  const { status: saveStatus, clearStatus, schedule, flush } = useMeasurementSave();
   // The user's local date when the page opened: everything here, saves included, is for this day.
   const [todayStr] = useState(localToday);
 
@@ -104,38 +102,17 @@ export default function Dashboard() {
     fetchLatestValues(todayStr).then(setLatestValues);
   }, [todayStr]);
 
-  const saveMetrics = async (values) => {
-    try {
-      await metricsApi.update({ date: todayStr, measurements: toMeasurements(values) });
-      // A newer change may be waiting; its own timer will report it.
-      if (pendingMetrics.current) return;
-      setMetricsStatus('saved');
-      setTimeout(() => setMetricsStatus('idle'), 2000);
-    } catch {
-      setMetricsStatus('error');
-      setTimeout(() => setMetricsStatus('idle'), 3000);
-    }
-  };
-
-  // Saves a waiting change right away (also when leaving the page), like DailyRecord in Metrics.
-  const flushMetrics = () => {
-    clearTimeout(metricsTimer.current);
-    if (pendingMetrics.current) {
-      const values = pendingMetrics.current;
-      pendingMetrics.current = null;
-      saveMetrics(values);
-    }
-  };
-
-  useEffect(() => () => flushMetrics(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const hideAfter = SAVE_STATUS[saveStatus]?.hideAfterMs;
+    if (!hideAfter) return undefined;
+    const timer = setTimeout(clearStatus, hideAfter);
+    return () => clearTimeout(timer);
+  }, [saveStatus, clearStatus]);
 
   const handleMetricChange = (name, val) => {
     const next = { ...metricValues, [name]: val };
     setMetricValues(next);
-    pendingMetrics.current = next;
-    setMetricsStatus('saving');
-    clearTimeout(metricsTimer.current);
-    metricsTimer.current = setTimeout(flushMetrics, METRICS_SAVE_DELAY_MS);
+    schedule(todayStr, next);
   };
 
   if (loading) {
@@ -147,7 +124,7 @@ export default function Dashboard() {
   }
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-  const status = SAVE_STATUS[metricsStatus];
+  const status = SAVE_STATUS[saveStatus];
   const totalCalories = Math.round(dayTotal(meals, 'calories'));
   const calorieGoal = goals.find((g) => g.goal_type === 'calories' && goalStatsMap[g.id]);
   const hasCalorieGoal = goals.some((g) => g.goal_type === 'calories');
@@ -166,6 +143,7 @@ export default function Dashboard() {
       value={metricValues[t.name] ?? ''}
       // onChange is skipped when "-" is deleted, because the input's value is '' before and after.
       onInput={(e) => handleMetricChange(t.name, readMeasurement(e.currentTarget))}
+      onBlur={flush}
       type="number"
       min={0}
       step="any"

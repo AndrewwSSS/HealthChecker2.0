@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { metricsApi } from '../../api/metrics';
 import { Alert, BodyMap, Button, Drawing, FieldGroup, Spinner, Text, TextField, Window } from '../../ui-kit';
 import { fetchLatestValues, latestFieldProps, latestFor } from './latestValues';
-import { readMeasurement, toMeasurements } from './measurementInput';
+import { readMeasurement } from './measurementInput';
 import { drawingProps } from './metricDrawings';
 import { CATEGORY_LABELS, localToday, metricLabel } from './metricsFormat';
+import { useMeasurementSave } from './useMeasurementSave';
 
 const CATEGORY_ORDER = ['body', 'activity', 'nutrition'];
 // Built-in metrics with a drawing, in the order they are shown.
 const DAILY_METRICS = ['weight', 'body_fat', 'steps', 'water'];
 const BODY_PLACES = ['neck', 'chest', 'waist', 'biceps', 'hips', 'thigh', 'calf'];
 const WATER_STEPS = [-250, -100, -50, 50, 100, 250];
-const SAVE_DELAY_MS = 1500;
 
 const STATUS = {
   pending: { tone: 'muted', text: 'Saving soon…' },
@@ -31,46 +31,19 @@ const cardClasses = {
   water: `${card} col-span-2`,
 };
 
-/** One day's values. Saves by itself 1.5 s after the last change. */
+/** One day's values. Saves by itself. */
 export default function DailyRecord({ types }) {
   const [date, setDate] = useState(localToday);
   const [record, setRecord] = useState({ date: null, failed: false });
   const [values, setValues] = useState({});
   const [latest, setLatest] = useState({});
-  const [status, setStatus] = useState(null);
-  const pending = useRef(null); // { date, values } waiting to be saved
-  const timer = useRef(null);
-  const saving = useRef(null); // the last save, so a new day's latest values include it
-
-  const save = async ({ date: d, values: vals }) => {
-    setStatus('saving');
-    try {
-      await metricsApi.update({ date: d, measurements: toMeasurements(vals) });
-      // A newer change may be waiting; its own timer will report it.
-      setStatus((s) => (pending.current ? s : 'saved'));
-    } catch {
-      setStatus('error');
-    }
-  };
-
-  // Saves a waiting change right away (before switching day or leaving the page).
-  const flush = () => {
-    clearTimeout(timer.current);
-    if (pending.current) {
-      const p = pending.current;
-      pending.current = null;
-      saving.current = save(p);
-    }
-  };
-
-  useEffect(() => () => flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { status, clearStatus, schedule, flush } = useMeasurementSave();
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      metricsApi.getOrCreate({ date }),
-      Promise.resolve(saving.current).then(() => fetchLatestValues(date)),
-    ])
+    // Saves first, so the loaded day and the last values include them.
+    flush()
+      .then(() => Promise.all([metricsApi.getOrCreate({ date }), fetchLatestValues(date)]))
       .then(([res, lastValues]) => {
         if (cancelled) return;
         setValues(res.data?.measurements || {});
@@ -79,21 +52,18 @@ export default function DailyRecord({ types }) {
       })
       .catch(() => { if (!cancelled) setRecord({ date, failed: true }); });
     return () => { cancelled = true; };
-  }, [date]);
+  }, [date, flush]);
 
   const change = (name, value) => {
     const next = { ...values, [name]: value };
     setValues(next);
-    pending.current = { date, values: next };
-    setStatus('pending');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SAVE_DELAY_MS);
+    schedule(date, next);
   };
 
   const changeDate = (d) => {
     if (!d || d === date) return;
     flush();
-    setStatus(null);
+    clearStatus();
     setDate(d);
   };
 
@@ -116,6 +86,7 @@ export default function DailyRecord({ types }) {
       value={values[t.name] ?? ''}
       // onChange is skipped when "-" is deleted, because the input's value is '' before and after.
       onInput={(e) => change(t.name, readMeasurement(e.currentTarget))}
+      onBlur={flush}
       {...latestFieldProps(lastValue(t))}
     />
   );
