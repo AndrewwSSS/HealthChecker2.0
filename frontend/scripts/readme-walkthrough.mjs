@@ -1,6 +1,6 @@
 // Records the README walkthrough video (docs/screenshots/walkthrough.mp4) with the demo account.
-// GitHub plays it only when uploaded through the website: drag it into an issue's text box and put
-// the link it creates in README.md.
+// GitHub plays it only from an upload link: attach it to the pull request
+// (gh pr edit --attach docs/screenshots/walkthrough.mp4) and put the link it creates in README.md.
 // dashboard → add a snack → goals → a strength training → weight chart. The snack it adds is deleted again at the end.
 // Needs the app running (make up), the demo data (make demo) and ffmpeg. From the repo root:
 //   node frontend/scripts/readme-walkthrough.mjs
