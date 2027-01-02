@@ -1,6 +1,9 @@
 export const TRAINING_TYPES = ['power', 'running', 'walking', 'cycling', 'swimming', 'yoga', 'other'];
 
-export const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
+
+/** The name users see for a training type. The API's "power" is shown as "Strength". */
+export const trainingTypeName = (type) => (type === 'power' ? 'Strength' : capitalize(type));
 
 const pad = (n) => String(n).padStart(2, '0');
 

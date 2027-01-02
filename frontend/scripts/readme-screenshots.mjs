@@ -52,11 +52,11 @@ try {
 
   await page.goto(`${base}/trainings`);
   await page.getByLabel('Type').first().selectOption('power');
-  const powerHeading = page.getByRole('heading', { name: 'Power' }).first();
-  await powerHeading.waitFor();
+  const strengthHeading = page.getByRole('heading', { name: 'Strength' }).first();
+  await strengthHeading.waitFor();
   await page.waitForTimeout(800);
   // Open the newest strength training's exercises, keep the page at the top.
-  const card = powerHeading.locator('xpath=ancestor::*[.//button[normalize-space()="Show exercises"]][1]');
+  const card = strengthHeading.locator('xpath=ancestor::*[.//button[normalize-space()="Show exercises"]][1]');
   await card.getByRole('button', { name: 'Show exercises' }).click();
   await settle(page);
   await page.evaluate(() => window.scrollTo(0, 0));

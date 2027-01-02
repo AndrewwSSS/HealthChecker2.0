@@ -13,6 +13,7 @@ import { drawingProps } from '../Metrics/metricDrawings';
 import { metricLabel } from '../Metrics/metricsFormat';
 import { splitMetrics } from '../Metrics/splitMetrics';
 import { useMeasurementSave } from '../Metrics/useMeasurementSave';
+import { trainingTypeName } from '../Trainings/trainingFormat';
 import {
   BodyMap, Button, Chip, Disclosure, Drawing, List, ListRow, ProgressBar, Spinner, StatTile, Text, TextField, TextLink, Window,
 } from '../../ui-kit';
@@ -303,7 +304,7 @@ export default function Dashboard() {
                   <ListRow
                     key={t.id}
                     icon={TRAINING_ICONS[t.training_type]}
-                    title={capitalize(t.training_type)}
+                    title={trainingTypeName(t.training_type)}
                     subtitle={t.started_at && new Date(t.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     aside={t.duration_minutes != null && <Text as="span" size="sm" tone="muted">{t.duration_minutes} min</Text>}
                   />
